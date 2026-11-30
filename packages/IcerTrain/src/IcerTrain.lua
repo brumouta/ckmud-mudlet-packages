@@ -248,6 +248,14 @@ function I.line(l)
   end
   f = l:match("^You have already mastered your (%a+) Form at 100%%%.")
   if f and key(f) then I.mastery[key(f)], I.starting = 100, nil; return I.tick() end
+  -- "Training interrupted at 66% complete. Cooldown: 5:00" (after "Your body is exhausted!")
+  m, s = l:match("^Training interrupted at %d+%% complete%. Cooldown: (%d+):(%d+)")
+  if m then
+    local secs = tonumber(m) * 60 + tonumber(s)
+    if I.session then sessionOver(secs) else I.readyAt = now() + secs end
+    return
+  end
+  if l:find("^You revert to your natural True Form") then I.form = "true"; return end
   if l:find("^Your body is exhausted! You can no longer maintain your evolved form!") then
     I.form = "true"
     if I.session then sessionOver(); if I.on then tempTimer(2, function() if I.on then I.read() end end) end end

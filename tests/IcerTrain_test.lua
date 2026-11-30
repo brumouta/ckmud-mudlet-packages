@@ -134,10 +134,14 @@ expect("wake | transform black | transform train", "cooldown over: wake, transfo
 feed("You sit down and begin focused training on your Black Form.")
 
 -- Exhausted: the session ends, back to True Form; senzu (if ready) instead of sleeping
-feed("Your body is exhausted! You can no longer maintain your evolved form!")
-assert(not ift.session and ift.form == "true")
+feed([[Your body is exhausted! You can no longer maintain your evolved form!
+Training interrupted at 66% complete. Cooldown: 5:00
+Your transformation training is interrupted.
+You revert to your natural True Form, conserving your energy.]])
+assert(not ift.session and ift.form == "true" and ift.readyAt == clock + 300)
+print("OK  exhausted: session over, back in True Form, the 5:00 cooldown read from the game")
 run(); expect("trans")
-feed(trans(100, 100, 40, " - Training Cooldown: 7:30 remaining"))
+feed(trans(100, 100, 40, " - Training Cooldown: 5:00 remaining"))
 prompt(100); ift.tick(); expect("land | sleep", "exhausted: sleeps through the cooldown")
 ift.lastSenzu = nil
 feed("You feel ready to train your form again.")
