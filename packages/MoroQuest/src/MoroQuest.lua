@@ -3,12 +3,15 @@
 --    3 forward), so moving each letter back gives the five names to decipher.
 -- 2. The wanted bulletins: post them at the spaceports of Earth, Vegeta, Namek, Iceria and Konats,
 --    by recall, the Zeno Button and the Grand Atrium's vortexes (no ship).
+-- With `moro auto` on (the default) the whole run chains by itself: say breakout to the Galactic
+-- King, pursue Merus, decipher the names, walk back into his office to report, post the bulletins
+-- and play the transmission.
 -- 3. The recorded transmission: clan recall (`crecall`, Galactic Federation HQ), leave, fly to the Galactic Patrol Station and
 --    walk to its Communications Deck, where Jaco's recording plays (landmark for the Prison Planet).
 moro = moro or {}
 local M = moro
 
-M.auto   = (M.auto == nil) and false or M.auto   -- send the decipher commands as soon as the manifest is read
+M.auto   = (M.auto == nil) and true or M.auto    -- chain every step by itself (off: show the next command only)
 M.attack = M.attack or "de"                      -- used on rivals that jump you on the way
 M.space  = M.space or "crecall"                  -- gets you somewhere you can `leave` into space (clan recall)
 M.names  = M.names or {}
@@ -78,6 +81,7 @@ M.LEGS = {
 }
 M.POSTED = "You pin a bulletin"
 
+local rep, repClear = {}   -- the walk back to Merus (defined further down)
 local run = {}
 local function clear()
   for _, id in ipairs(run.trigs or {}) do killTrigger(id) end
@@ -85,6 +89,7 @@ local function clear()
   run.trigs, run.timer = {}, nil
 end
 function M.stop()
+  repClear()
   local was = run.active
   clear(); run = {}
   if was then info("yellow", "Stopped") end
@@ -258,6 +263,31 @@ function M.rival(name)
   timeout(180, "the fight with " .. name .. " to end")
 end
 
+-- ---------------------------------------------------------------- the chain between steps
+-- Merus takes the report when you walk into his office: pursue him, or if you're already there,
+-- step out (s, the Evidence Laboratory) and back in.
+repClear = function()
+  for _, i in ipairs(rep.trigs or {}) do killTrigger(i) end
+  if rep.timer then killTimer(rep.timer) end
+  rep = {}
+end
+function M.report()
+  repClear()
+  rep.trigs = {}
+  local function onRep(text, fn) rep.trigs[#rep.trigs + 1] = tempTrigger(text, fn) end
+  info("green", "All five deciphered: reporting to Merus")
+  send("pursue merus")
+  onRep("You have successfully tracked down Merus", repClear)
+  onRep("You're already in the same room!!", function() repClear(); send("s"); send("n") end)
+  rep.timer = tempTimer(90, function()
+    rep.timer = nil; repClear()
+    info("yellow", "Couldn't reach Merus: walk into his office (up from the Patrol Concourse)")
+  end)
+end
+
+local lastBreakout = 0
+local function now() return type(getEpoch) == "function" and getEpoch() or os.time() end
+
 -- ---------------------------------------------------------------- every line
 local buf
 function M.line(l)
@@ -266,7 +296,27 @@ function M.line(l)
     return send("look prisonmanifest")
   end
   if l:find("Here are the wanted bulletins", 1, true) then
-    return info("green", "Bulletins for Earth, Vegeta, Namek, Iceria and Konats: moro bulletins posts them all")
+    repClear()
+    if not M.auto then
+      return info("green", "Bulletins for Earth, Vegeta, Namek, Iceria and Konats: moro bulletins posts them all")
+    end
+    info("green", "Bulletins for Earth, Vegeta, Namek, Iceria and Konats: posting them all (moro stop to stop)")
+    M.left = nil   -- Merus just handed them over: all five to post
+    return tempTimer(1, function() M.bulletins() end)
+  end
+  if l:find("Say 'breakout' if you will help", 1, true) then
+    if not M.auto then return info("green", "say breakout to start the questline") end
+    if now() - lastBreakout < 60 then return end   -- he may say it again: answer once
+    lastBreakout = now()
+    return send("say breakout")
+  end
+  if l:find("Agent Merus has the manifest", 1, true) then
+    if M.auto then send("pursue merus") else info("green", "pursue merus for the manifest") end
+    return
+  end
+  if l:find("All five names: report to Merus", 1, true) then
+    if M.auto then return M.report() end
+    return info("green", "All five deciphered: walk into Merus's office to report")
   end
   local landmark = l:match("The recording ends with coordinates: .-landmark (%d+)")
   if landmark then M.landmark = tonumber(landmark) end
@@ -282,9 +332,9 @@ end
 
 -- ---------------------------------------------------------------- `moro` alias
 M.HELP = {
-  { "(automatic)",             "Merus hands you the manifest: looks at it and shows the five names (click to decipher)" },
+  { "(automatic)",             "Walk up to the Galactic King (Command Deck): the rest runs by itself, up to the transmission" },
   { "moro decipher",           "Send decipher for each name" },
-  { "moro auto [on|off]",      "Send the decipher commands as soon as the manifest is read (default off)" },
+  { "moro auto [on|off]",      "Chain every step by itself: breakout, Merus, decipher, report, bulletins (default on)" },
   { "moro decode a d <words>", "Decode words by hand with a key" },
   { "moro bulletins [planet]", "Post the wanted bulletins at every spaceport still to do (or one planet)" },
   { "moro comms",              "Go to the Station's comms deck for the recorded transmission (after the bulletins)" },
@@ -302,7 +352,7 @@ function M.command(c, arg)
   if c == "decipher" or c == "go" then M.decipher()
   elseif c == "auto" then
     if arg == "on" then M.auto = true elseif arg == "off" then M.auto = false else M.auto = not M.auto end
-    info("white", "Auto decipher: " .. (M.auto and "on" or "off"))
+    info("white", "Auto: " .. (M.auto and "on, every step chains by itself" or "off, it only shows the next command"))
   elseif c == "decode" and arg then
     local from, to, words = arg:match("^(%a)%s+(%a)%s+(.+)$")
     if not from then return info("yellow", "moro decode <letter> <reads as> <words>, e.g. moro decode a d Ydqwd") end

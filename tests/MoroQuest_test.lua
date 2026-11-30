@@ -40,6 +40,8 @@ local function run(secs)
 end
 local function ok(c, what) assert(c, what); print("OK  " .. what) end
 dofile("packages/MoroQuest/src/MoroQuest.lua")
+ok(moro.auto == true, "auto is on by default")
+moro.auto = false   -- the manual flow first
 
 -- 1. the manifest --------------------------------------------------------------------
 ok(moro.decode("Ydqwd", "A", "D") == "Vanta", "A reads as D: Ydqwd is Vanta")
@@ -153,3 +155,43 @@ ok(next(temps) == nil and next(timers) == nil, "moro stop cleans up the comms ru
 moro.command("bulletins", "earth"); moro.command("stop")
 ok(next(temps) == nil and next(timers) == nil, "moro stop cleans up")
 print("\nmoro: ALL PASSED")
+
+-- the automatic chain ---------------------------------------------------------------
+moro.stop(); moro.auto = true
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+respond = nil
+sent = {}
+say("the Galactic King says, 'The Galactic Patrol needs every officer it has. Something broke out of our deepest prison. Say 'breakout' if you will help.'")
+run(1)
+ok(sent[1] == "say breakout", "the King asks: says breakout")
+say("the Galactic King says, 'The Galactic Patrol needs every officer it has. Something broke out of our deepest prison. Say 'breakout' if you will help.'")
+run(1)
+ok(#sent == 1, "only once if he repeats it")
+say("the Galactic King says, 'Ten million years that cell held, and now it is empty, along with half the prison. Agent Merus has the manifest; his office is up the stair from the concourse.")
+run(1)
+ok(sent[2] == "pursue merus", "goes to Merus")
+sent = {}
+say("Merus says, 'Here is the prisoner manifest and a Patrol rebreather. The breach scrambled the five priority names.'")
+say("Prisoner manifest. The broken seal prints the Patrol key: A reads as X. Priority names: Sxkqx, Dloorj, Sbpp, Qbhqbh, Pxdxkyl. 0 of 5 deciphered.")
+run(1)
+ok(table.concat(sent, "|") == "look prisonmanifest|decipher Vanta|decipher Gorrum|decipher Vess|decipher Tektek|decipher Saganbo", "looks and deciphers: " .. table.concat(sent, "|"))
+sent = {}
+say("Saganbo. All five names: report to Merus. Walk into his office with the manifest; he will take your report.")
+run(1)
+ok(sent[1] == "pursue merus", "reports: pursues Merus")
+say("You're already in the same room!!")
+run(1)
+ok(table.concat(sent, "|") == "pursue merus|s|n", "already there: steps out and back in")
+sent = {}
+say("Merus says, 'Five names. Four of them we can find. Here are the wanted bulletins: 'post bulletins' at the spaceports of Earth, Vegeta, Namek, Iceria and Konats.'")
+run(2)
+ok(table.concat(sent, "|"):find("^recall|press button|s|s|enter vortex"), "starts the bulletins: " .. table.concat(sent, "|"))
+moro.stop()
+
+-- auto off: only hints
+moro.auto = false; sent = {}; LOG = ""
+say("Saganbo. All five names: report to Merus. Walk into his office with the manifest; he will take your report.")
+say("Merus says, 'Five names. Four of them we can find. Here are the wanted bulletins: 'post bulletins' at the spaceports.'")
+run(2)
+ok(#sent == 0 and LOG:find("moro bulletins", 1, true), "auto off: nothing sent, shows the command")

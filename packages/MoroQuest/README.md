@@ -4,9 +4,9 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 
 | Command | What it does |
 |---|---|
-| (automatic) | When Merus hands you the prisoner manifest it sends `look prisonmanifest`, then shows the five real names; click one to send `decipher <name>` |
+| (automatic) | Walk up to the Galactic King on the Command Deck and the rest runs by itself: `say breakout`, `pursue merus`, `look prisonmanifest`, `decipher` each name, back into Merus's office to report, the five bulletins and the transmission |
 | `moro decipher` | Send `decipher` for each name |
-| `moro auto [on\|off]` | Send them as soon as the manifest is read (default off) |
+| `moro auto [on\|off]` | Chain the steps by itself (default on). Off: it only shows the names (click to decipher) and the next command |
 | `moro decode a d <words>` | Decode words by hand with any key |
 | `moro bulletins [planet]` | Post the wanted bulletins at every spaceport still to do (or just one planet) |
 | `moro comms` | Go to the Station's comms deck for the recorded transmission (runs by itself after the last bulletin) |
