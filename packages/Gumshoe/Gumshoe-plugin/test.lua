@@ -265,6 +265,12 @@ do
     heard[#heard] == 'done' and after:find('Autolearn carries on until the next case') ~= nil, after)
   E.gum.caseOver(); advance(20 * 60 + 6); output(); advance(181)
   check('Mudlet: a hold never released: goes anyway after 3 minutes', jacoTrips(output()) == 1)
+  -- a longer hold (IcerTrain: up to a 10-minute training session)
+  handlers['gumshoe.repeat.starting'] = { function() E.gum.hold('IcerTrain', 600) end }
+  E.gum.running = false; E.gum.caseOver(); advance(20 * 60 + 6); output(); advance(181)
+  check('Mudlet: a 10-minute hold still waits after 3 minutes', jacoTrips(output()) == 0)
+  advance(420); check('Mudlet: and goes once its 10 minutes are up', jacoTrips(output()) == 1)
+  handlers['gumshoe.repeat.starting'] = { function() heard[#heard + 1] = 'starting'; E.gum.hold('Autolearn') end }
   E.gum.running = false; heard = {}
   input('gum repeat off'); local offd = output()
   check('Mudlet: repeat off tells the others (done)', heard[1] == 'done' and offd:find('Repeat off') ~= nil, table.concat(heard, ','))

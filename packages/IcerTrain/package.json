@@ -1,0 +1,38 @@
+{
+  "name": "IcerTrain",
+  "version": "1.0.0",
+  "title": "Icer form trainer for CKMud",
+  "description": "Trains the Icer forms (True, Golden, Black) to 100% mastery: goes to the Iceria gravity room (the Isolation Chamber for Black Form), runs transform train sessions back to back, stands up at 100%, sleeps off fatigue, swallows senzus and fits around Gumshoe's gum repeat cases. Type `ift help`.",
+  "author": "Vorrac",
+  "scripts": [
+    {
+      "name": "IcerTrain",
+      "file": "src/IcerTrain.lua"
+    }
+  ],
+  "aliases": [
+    {
+      "name": "ift",
+      "regex": "^ift(?:\\s+(\\w+)(?:\\s+(.+))?)?$",
+      "script": "if matches[2] == \"update\" then return CKMudUpdate(\"IcerTrain\") end\nlocal function arg(s) if s and s ~= \"\" then return s end end\nift.command(arg(matches[2]), arg(matches[3]))"
+    }
+  ],
+  "triggers": [
+    {
+      "name": "IcerTrain",
+      "folder": true,
+      "children": [
+        {
+          "name": "ift Every line",
+          "patterns": [
+            {
+              "type": "regex",
+              "pattern": "^.*$"
+            }
+          ],
+          "script": "ift.line(type(matches) == \"table\" and matches[1] or line)"
+        }
+      ]
+    }
+  ]
+}

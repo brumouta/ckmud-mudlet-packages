@@ -8,6 +8,7 @@ Self-contained [Mudlet](https://www.mudlet.org/) packages for CKMud: bots, event
 | [Autolearn](packages/Autolearn) | `al help` | Masters all your skills and learns new ones once their prerequisites are mastered. |
 | [Chores](packages/Chores) | `chores` | Automates fishing, the royal cook delivery quest and the gravedigger excavation. |
 | [KaiokenTrain](packages/KaiokenTrain) | `kt` | Trains kaioken to max mastery: raises it step by step, drinks, rests and stops when mastered. |
+| [IcerTrain](packages/IcerTrain) | `ift help` | Trains the **Icer forms** (True, Golden, Black) to 100%: back-to-back `transform train` sessions at max gravity, fatigue and senzus handled, fits around Gumshoe's cases. |
 | [Score](packages/Score) | `score`, `sc` | A richer `score`: real numbers, damage at every boost level, item tier progress, training hints. |
 | [DataLords2](packages/DataLords2) | `dl2 help` | Runs the **Data Lords v2.0** event boss chain (not Data Lords 1 or 3) when *you* requested it, pausing for rivals (yours or your group's). |
 | [Casino](packages/Casino) | `casino` | The **Lucky Monkey Casino**: plays **blackjack** (`bj`), **video poker** (`vp`) and **slots** (`slot`), and advises in the Friday **High Stakes** hold'em tournament (`hs`). Tracks zenni, Lucky Tails and XP. |
@@ -26,7 +27,7 @@ Self-contained [Mudlet](https://www.mudlet.org/) packages for CKMud: bots, event
 | [Gogeta](packages/Gogeta) | `gog help` | Loops **Kami's timeline portal**: counts your Essences and Diamonds, hands them to Kami, kills SSJ4 Goku, SSJ4 Vegeta and Gogeta, fights off rivals, repeats. Also buys Essences from the event shop. |
 | [ZenoButton](packages/ZenoButton) | `zb help`, `pb` | The **Zeno Button** shortcuts: `pbe`, `pbv`, `pbn`, `pbk` and `pbi` take you to the Earth, Vegeta, Namek, Konats or Iceria vortex from anywhere. Replaces the old Zeno Button module. |
 
-Install only the ones you want, plus **MSDP**: Autolearn, Chores, KaiokenTrain, Score and DataLords2 need it, and Casino uses it when it's there. FriezaQuest, YamoshiSpawn, BossHelpers, Gumshoe, CryonFarm, Gogeta, MoroQuest, Majerska, Cumber, FusionQuest and ZenoButton work without it.
+Install only the ones you want, plus **MSDP**: Autolearn, Chores, KaiokenTrain, Score and DataLords2 need it, and Casino uses it when it's there. FriezaQuest, YamoshiSpawn, BossHelpers, Gumshoe, CryonFarm, Gogeta, MoroQuest, Majerska, Cumber, FusionQuest, ZenoButton and IcerTrain work without it.
 
 ## Installing
 
@@ -85,7 +86,7 @@ Needs Lua 5.3+, Python 3 and Node (Node only builds the CKMud client plugins; th
 
 - **Blackjack, CryonFarm, DataLords2, FriezaQuest, Gumshoe, HighStakes, VideoPoker, YamoshiSpawn:** (HighStakes replays a real tournament log from `tests/fixtures/`) Mudlet's API is stubbed and real game output is replayed. YamoshiSpawn walks a model of the temple map, so a wrong turn fails the test. Gumshoe reads a real case and runs a whole one in a fake Briefs house. CryonFarm does a whole run in a fake lab built from the log's exits.
 - **Autolearn:** the real package sources run through a simulated session (connect → MSDP → score and learn sheets → prompts → the bot).
-- **KaiokenTrain, Chores, Score:** real game lines through each package's line reader, and each bot's loop.
+- **KaiokenTrain, IcerTrain, Chores, Score:** real game lines through each package's line reader, and each bot's loop.
 - **Every package:** `tools/build.py` builds it, so a missing script file or a malformed package fails the run.
 
 ## Versioning

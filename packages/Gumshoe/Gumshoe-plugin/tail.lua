@@ -135,13 +135,17 @@ local function cancel(name) if rep[name] then killTimer(rep[name]); rep[name] = 
 
 -- Other Mudlet packages (Autolearn) can step aside for a repeat case. Mudlet events:
 --   gumshoe.repeat.starting  a case is about to start: call gum.hold(name) to make it wait until
---                            gum.release(name) (finish a fight, wake up; at most 3 minutes)
+--                            gum.release(name) (finish a fight, wake up; at most 3 minutes), or
+--                            gum.hold(name, seconds) for longer (IcerTrain: a training session)
 --   gumshoe.repeat.done      back at Jaco after a case (or repeat turned off): set
 --                            gum.rep.claimed = name to carry on instead of the repeat wait commands
 local HOLD_MAX = 180
 local function raise(ev) if type(raiseEvent) == 'function' then pcall(raiseEvent, ev) end end
 rep.holds = rep.holds or {}
-function G.hold(who) rep.holds[who or '?'] = true end
+function G.hold(who, secs)
+  rep.holds[who or '?'] = true
+  if tonumber(secs) then rep.holdFor = math.max(rep.holdFor or HOLD_MAX, tonumber(secs)) end
+end
 function G.release(who)
   rep.holds[who or '?'] = nil
   if rep.go and not next(rep.holds) then local go = rep.go; rep.go = nil; cancel('hold'); go() end
@@ -164,7 +168,7 @@ startCase = function()
     G.info('yellow', 'Repeat: no case finished in 30 minutes, trying again'); startCase()
   end
   rep.watchdog = tempTimer(WATCHDOG, watch)
-  rep.holds, rep.go = {}, nil
+  rep.holds, rep.go, rep.holdFor = {}, nil, nil
   raise('gumshoe.repeat.starting')
   local function go()
     if not rep.on then return end
@@ -177,7 +181,7 @@ startCase = function()
   G.info('white', 'Repeat: waiting for ' .. table.concat(who, ', ') .. ' before the next case')
   rep.go = go
   cancel('hold')
-  rep.hold = tempTimer(HOLD_MAX, function()
+  rep.hold = tempTimer(rep.holdFor or HOLD_MAX, function()
     rep.hold = nil
     if rep.go then rep.holds = {}; local g = rep.go; rep.go = nil; g() end
   end)
