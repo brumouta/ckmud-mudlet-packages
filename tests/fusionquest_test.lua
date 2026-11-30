@@ -46,7 +46,7 @@ local ENEMY = {  -- keyword -> { death line, room it waits in }
   courier = "a nervous courier is dead!  R.I.P.", foreman = "the Bay 9 foreman is dead!  R.I.P.",
   drone = "a Tuffle war drone is dead!  R.I.P.", turles = "Ghost Turles is dead!  R.I.P.",
   slug = "Ghost Lord Slug is dead!  R.I.P.", cooler = "Ghost Cooler is dead!  R.I.P.",
-  frieza = "Ghost Frieza is dead!  R.I.P.", hatchiyack = "Full Power Hatchiyack is dead!  R.I.P.",
+  frieza = "Ghost Frieza is dead!  R.I.P.", soldier = "a ghost soldier is dead!  R.I.P.", hatchiyack = "Full Power Hatchiyack is dead!  R.I.P.",
 }
 local SPAWN = {
   ["Market Stairs Lane"] = { "courier", "A skinny courier with a satchel under his arm comes up the market stairs and freezes." },
@@ -120,15 +120,16 @@ respond = function(c)
     end
     return
   end
-  local function kaiArrives()
+  local function joke()
     say("King Kai exclaims, 'Somen sent you? The dance! Timing is my art. But first: why did the Saiyan bring a ladder to the fight? To reach the next level!'")
     say("King Kai says, '...Well? Go on. Laugh.'")
-    room("King Kai's Living Room")
   end
+  -- by instant transmission he says nothing until you walk out and back in (from a log)
+  local function kaiArrives(byIT) count.laughed = false; room("King Kai's Living Room", "[MENTOR] King Kai is standing here."); if not byIT then joke() end end
   if c == "focus 'instant' king kai" then
     say("Okay.")
     if itFails > 0 then itFails = itFails - 1; say("You failed."); prompt(); return end
-    say("You touch two fingers to your forehead and disappear suddenly."); kaiArrives(); return
+    say("You touch two fingers to your forehead and disappear suddenly."); kaiArrives(true); return
   end
   if c == "crecall" then return room("Capsule Corp Ship") end
   if c == "leave" then room("Outer Space", "You can 'land' here."); return end
@@ -161,7 +162,7 @@ respond = function(c)
     return
   end
   -- the drills and King Kai
-  if c == "laugh" then say("King Kai says, 'HA! You laughed! Nobody laughs! All right, all right, I will teach you. Walk out and back in when you are ready, and I will call the steps.'"); return end
+  if c == "laugh" then count.laughed = true; say("King Kai says, 'HA! You laughed! Nobody laughs! All right, all right, I will teach you. Walk out and back in when you are ready, and I will call the steps.'"); return end
   if drill then
     local want = drill.calls[drill.i]
     assert(c == want, "drill: sent " .. c .. ", wanted " .. tostring(want))
@@ -197,7 +198,8 @@ respond = function(c)
   end
   if fus.stage == "kaikai" and (c == "s" or c == "n") then
     if c == "s" then return room("King Kai's House") end
-    room("King Kai's Living Room")
+    room("King Kai's Living Room", "[MENTOR] King Kai is standing here.")
+    if not count.laughed then return joke() end
     say("King Kai exclaims, 'Listen once, then do it back to me in order, five seconds a step: point, point, step left, swing. Go!'")
     kai = { calls = { "point", "point", "step left", "swing" }, i = 1 }
     return
@@ -242,6 +244,11 @@ respond = function(c)
   end
   -- a move: has to be the next walk, and not in the middle of a fight
   if #c <= 1 then
+    -- a ghost soldier jumps you on the way out of the Executive Hall (from a log)
+    if here == "Executive Hall" and c == "e" and not count.ambush then
+      count.ambush = true; enemy = "soldier"; combat = "a ghost soldier"
+      say("No way!  You're fighting for your life!"); prompt(); return
+    end
     assert(not combat, "moved " .. c .. " while fighting")
     cursor = cursor + 1
     local m = moves[cursor]
@@ -282,11 +289,12 @@ ok(s:find("say gas", 1, true) and s:find("k drone|collect sample", 1, true), "ma
 ok(count.bench == 3, "Bulma's bench: back in until Capsule 211 (3 visits)")
 ok(select(2, s:gsub("listen", "")) == 3, "listened with Sixteen three times")
 ok(s:find("throw 211 n|n|u", 1, true), "Capsule 211 at the tower door, then in")
+ok(count.ambush and s:find("k cooler|shut valve|n|e|k soldier|e|u", 1, true), "jumped by a ghost soldier on the way: fought back, then walked on")
 for _, g in ipairs({ "turles", "slug", "cooler", "frieza" }) do ok(s:find("k " .. g .. "|shut valve", 1, true), g .. " beaten, valve shut") end
 ok(s:find("k hatchiyack|get all", 1, true) and count.loot == 1, "Hatchiyack fought, then all his loot picked up")
 ok(s:find("pursue dr briefs|e|n|watch", 1, true), "Goku's recording watched")
 ok(s:find("recall|fly|fly|survey|survey 5 fly|enter", 1, true), "flies to the Otherworld Tournament Arena")
-ok(s:find("enter|focus 'instant' king kai|laugh|s|n|point|point|step left|swing", 1, true), "King Kai: instant transmission, laugh, out and back in, the dance in order")
+ok(s:find("enter|focus 'instant' king kai|s|n|laugh|s|n|point|point|step left|swing", 1, true), "King Kai: instant transmission, out and back in for the joke, laugh, out and back in, the dance in order")
 ok(s:find("pursue vegeta|e|drill|point|swing|point|step left|step left|point", 1, true), "gravity drill answered call by call")
 ok(s:find("drill|step left|step left|step right|step left|point|point|point|point", 1, true), "hangar drill answered call by call")
 ok(LOG:find("Fuse with another player", 1, true), "ends telling you to fuse with another player")
@@ -303,6 +311,39 @@ s = table.concat(sent, "|")
 ok(s:find("^focus 'instant' king kai|focus 'instant' king kai|crecall|leave|pursue king kai|laugh|s|n|point", 1, false) ~= nil, "two failed instant transmissions, then crecall, leave, pursue king kai, the dance")
 ok(fus.stage == "gravity", "on to the gravity room after King Kai (stage: " .. fus.stage .. ")")
 fus.stop(true)
+
+-- back in the tower after a stop: pursue raichi climbs to the floor with the open valve
+fus.command("stage", "tower")
+sent, LOG = {}, ""
+for i, m in ipairs(moves) do if m.room == "Valve Room, Fourth Floor" then cursor = i end end
+local resume, ri = { { "d", "Upper Stairs, Fourth Floor" }, { "e", "Tank Farm" }, { "s", "Valve Room, Fourth Floor" } }, 0
+local raichi = PURSUE.raichi
+PURSUE.raichi = function()
+  room("Machine Floor Landing", "The haze on the stairs above is too thick to climb through. This floor's valve is still open: beat the ghost in its valve room, then shut the valve.")
+  say("Your path is blocked. You lose the trail.")
+end
+respond = function(c)
+  if fus.stage ~= "tower" then return end
+  if ri < #resume and #c <= 1 then
+    ri = ri + 1; local r = resume[ri]
+    assert(c == r[1], "resume move " .. ri .. ": sent " .. c .. ", wanted " .. r[1])
+    local sp = SPAWN[r[2]]; if sp then enemy = sp[1] end
+    return room(r[2], sp and sp[2] or nil)
+  end
+  model(c)
+end
+fus.command("start"); run(120)
+respond, PURSUE.raichi = model, raichi
+s = table.concat(sent, "|")
+ok(s:find("^pursue raichi|d|e|s|k frieza|shut valve|n|w|u|e|s|k hatchiyack|get all") ~= nil and fus.stage == "report",
+   "resumed in the tower: down to the fourth valve, Frieza, then up to Hatchiyack (stage: " .. fus.stage .. ")")
+fus.stop(true)
+
+-- Capsule 211 picked up while fus wasn't running (you were off doing other quests)
+fus.command("stage", "bench")
+LOG = ""
+fus.line("Bulma holds up a capsule with 211 painted on it in her father's small neat hand.")
+ok(fus.stage == "birds" and LOG:find("Bulma handed over Capsule 211", 1, true), "Capsule 211 seen with fus stopped: on to birds (stage: " .. fus.stage .. ")")
 
 -- stop and resume
 fus.command("stage", "archive")

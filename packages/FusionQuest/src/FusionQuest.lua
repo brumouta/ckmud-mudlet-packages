@@ -155,7 +155,7 @@ F.STAGES = {
     { fight = "drone", dead = "a Tuffle war drone is dead!", spawn = "war drone", timeout = 300 },
     cmd("collect sample", "You cap a vial"),
     pursue("bulma"), seen("Bulma takes the vial", 20)) },
-  { "bench", "Wait for Bulma's bench: Sixteen wakes, Capsule 211", { { special = "bench" } } },
+  { "bench", "Wait for Bulma's bench: Sixteen wakes, Capsule 211", { pursue("bulma"), { special = "bench" } } },
   { "birds", "Listen with Sixteen: the Briefs garden, the Plaza Garden, Dream Land", cat(
     pursue("bulma"), walk(WORKSHOP_TO_NORTH_HALL), walk(rep("w", "Capsule Corp North Hall", 4)),
     walk({ "n", "Briefs Family Garden" }), cmd("listen", LISTEN),
@@ -163,8 +163,9 @@ F.STAGES = {
     walk({ "w", "West Capital Plaza", "s", "Plaza Fountain" }), walk(FOUNTAIN_TO_DREAMLAND),
     cmd("listen", "I remember where it is", { timeout = 15 })) },
   { "tower", "Tongari Tower: Capsule 211, four ghost valves, Hatchiyack", cat(
-    pursue("raichi", { ok = { "Your path is blocked", "You have successfully tracked down Dr. Raichi" }, settle = 3 }),
-    cmd("throw 211 n", "You thumb the button and throw"),
+    pursue("raichi", { ok = { "Your path is blocked", "You have successfully tracked down Dr. Raichi", "You're already in the same room!!" }, settle = 3 }),
+    { special = "intower" },
+    cmd("throw 211 n", "You thumb the button and throw", { bad = "It is meant for the tower's door." }),
     { go = "n", room = "Tongari Tower Lobby", already = true },
     walk({ "u", "Tower Stairwell, First Floor", "e", "Gassed Offices", "n", "Upper Stairs, First Floor",
            "w", "Gassed Offices", "w", "Valve Room, First Floor" }),
@@ -281,19 +282,61 @@ end
 -- ---------------------------------------------------------------- specials
 local SPECIAL = {}
 
--- Bulma's bench: wait, walk out and back in, until Capsule 211 is handed over
+-- Bulma's bench: wait, walk out and back in, until Capsule 211 is handed over.
+-- F.line notices the hand-over whenever it shows (even mid-pursue, or while you do other quests).
+local CAPSULE = "Bulma holds up a capsule with 211"
+local function gotCapsule() F.capsule = nil; done() end
 function SPECIAL.bench()
+  if F.capsule then return gotCapsule() end
   run.tries = (run.tries or 0) + 1
-  if run.tries > 5 then return fail("Bulma never handed over Capsule 211") end
-  info("white", "Bulma's bench: back in " .. F.benchWait .. "s (try " .. run.tries .. ")")
-  setTimer(F.benchWait, function()
+  if run.tries > 6 then return fail("Bulma never handed over Capsule 211") end
+  local secs = run.tries == 1 and 3 or F.benchWait
+  if run.tries > 1 then info("white", "Bulma's bench: back in " .. secs .. "s (try " .. run.tries .. ")") end
+  setTimer(secs, function()
+    if F.capsule then return gotCapsule() end
     send("e"); send("w")
     run.mark = #run.lines + 1
     waitFor("Bulma", 20, function(l)
-      if l:find("Bulma holds up a capsule with 211", 1, true) then done(); return true end
+      if l:find(CAPSULE, 1, true) then gotCapsule(); return true end
       if l:find("Walk back in in about", 1, true) then SPECIAL.bench(); return true end
     end, SPECIAL.bench)
   end)
+end
+
+-- Back in the tower after a stop: `pursue raichi` climbs as far as the haze lets it, which is the
+-- floor whose valve is still open. Walk to that valve room and carry on from its ghost.
+local TOWER_RESUME = {
+  ["Tower Stairwell, First Floor"]  = { "turles", { "e", "Gassed Offices", "n", "Upper Stairs, First Floor", "w", "Gassed Offices", "w", "Valve Room, First Floor" } },
+  ["Upper Stairs, First Floor"]     = { "turles", { "w", "Gassed Offices", "w", "Valve Room, First Floor" } },
+  ["Tower Stairwell, Second Floor"] = { "slug", { "s", "Records Stacks", "w", "Server Room", "w", "Valve Room, Second Floor" } },
+  ["Upper Stairs, Second Floor"]    = { "slug", { "e", "Records Stacks", "e", "Tower Stairwell, Second Floor", "s", "Records Stacks", "w", "Server Room", "w", "Valve Room, Second Floor" } },
+  ["Tower Stairwell, Third Floor"]  = { "cooler", { "e", "Executive Hall", "s", "Valve Room, Third Floor" } },
+  ["Executive Hall"]                = { "cooler", { "s", "Valve Room, Third Floor" } },
+  ["Upper Stairs, Third Floor"]     = { "cooler", { "w", "Executive Hall", "s", "Valve Room, Third Floor" } },
+  ["Tower Stairwell, Fourth Floor"] = { "frieza", { "w", "Tank Farm", "s", "Valve Room, Fourth Floor" } },
+  ["Tank Farm"]                     = { "frieza", { "s", "Valve Room, Fourth Floor" } },
+  ["Upper Stairs, Fourth Floor"]    = { "frieza", { "e", "Tank Farm", "s", "Valve Room, Fourth Floor" } },
+  ["Machine Floor Landing"]         = { "frieza", { "d", "Upper Stairs, Fourth Floor", "e", "Tank Farm", "s", "Valve Room, Fourth Floor" } },
+  ["The Machine Floor"]             = { "hatchiyack", {} },
+}
+F.TOWER_RESUME = TOWER_RESUME
+function SPECIAL.intower()
+  local r = TOWER_RESUME[here.room or ""]
+  if not r then return nextStep() end   -- outside: the door first
+  local at
+  for i = run.i + 1, #run.steps do if run.steps[i].fight == r[1] then at = i; break end end
+  local steps = walk(r[2])
+  for i = at, #run.steps do
+    local st = run.steps[i]
+    -- the ghost may already be beaten (its valve still open): only fight it if it's there
+    if i == at and st.fight ~= "hatchiyack" then
+      st = { fight = st.fight, dead = st.dead, timeout = st.timeout, spawn = "He stands between you and the valve" }
+    end
+    steps[#steps + 1] = st
+  end
+  info("white", "Already in the tower (" .. here.room .. "): on from " .. r[1])
+  run.steps, run.i = steps, 0
+  nextStep()
 end
 
 -- the calls the drills give: "6 calls, 4 seconds each. First: point" then "Next: swing" ...
@@ -341,10 +384,15 @@ function SPECIAL.tokai()
   end, SPECIAL.tokai)
 end
 
--- King Kai: the joke (laugh), walk out and back in, then "do it back to me in order"
+-- King Kai: the joke (laugh), walk out and back in, then "do it back to me in order".
+-- Arriving by instant transmission he says nothing: walk out and back in for the joke.
 function SPECIAL.kaikai()
+  local joked = false
+  tempTimer(3, function()
+    if run.active and not joked and here.room == "King Kai's Living Room" then send("s"); send("n") end
+  end)
   waitFor("King Kai", 60, function(l)
-    if l:find("Go on. Laugh.", 1, true) then send("laugh"); return false end
+    if l:find("Go on. Laugh.", 1, true) then joked = true; send("laugh"); return false end
     if l:find("Walk out and back in when you are ready", 1, true) then send("s"); send("n"); return false end
     local list = l:match("do it back to me in order, [^:]*: (.-)%. Go!")
     if list then
@@ -369,6 +417,19 @@ local function runStep(s)
     if s.already and here.room == s.room then return nextStep() end
     send(s.go)
     waitFor(s.room, 20, function(l)
+      -- jumped by a wandering enemy: hit back, and walk on once the fight is over
+      local function hitBack() run.ambushed = "hit"; send(F.attack .. " " .. here.targetName:lower():match("(%S+)$")) end
+      if l:find("You're fighting for your life!", 1, true) then
+        run.ambushed = true
+        if here.target and here.targetName then hitBack() end   -- else the next prompt names it
+        setTimer(180, function() fail("Still fighting on the way to " .. s.room) end)
+        return false
+      end
+      if run.ambushed == true and l:find("^%[Target: ") then hitBack(); return false end
+      if run.ambushed and l:find("^%[Pl: ") and not here.combat then
+        run.ambushed = nil; setTimer(20, function() fail("Timed out waiting for " .. s.room) end)
+        send(s.go); return false
+      end
       if l == "Alas, you cannot go that way..." then
         if s.already then nextStep() else fail("Can't go " .. s.go .. " towards " .. s.room) end
         return true
@@ -384,6 +445,7 @@ local function runStep(s)
     send(s.cmd)
     waitFor("'" .. s.cmd .. "'", s.timeout or 15, function(l)
       if matchAny(l, s.ok) then done(); return true end
+      if s.bad and matchAny(l, s.bad) then fail("'" .. s.cmd .. "' here: " .. l); return true end
       if l:find(" is not here%.$") or l:find("^There is nothing here") then fail("'" .. s.cmd .. "' here: " .. l); return true end
     end)
   elseif s.pursue then
@@ -408,6 +470,7 @@ local function runStep(s)
     run.attacks = 1
     waitFor(s.dead, s.timeout, function(l)
       if l:find(s.dead, 1, true) then setTimer(2, done); run.handler = nil; return true end
+      if l == "They aren't here." or l:find(" is not here%.$") then done(); return true end
       -- a prompt with no target: the fight stopped (or the next one hasn't started) - hit again
       if l:find("^%[Pl: ") and not here.combat and run.attacks < 12 then
         run.attacks = run.attacks + 1
@@ -473,10 +536,17 @@ function F.line(l)
     if here.room == "King Kai's Planet" then here.area = nil end
     if run.active then run.arrived = here.room end
   elseif l:find("^%[Time: ") then here.target = false
-  elseif l:find("^%[Target: ") then here.target = true
+  elseif l:find("^%[Target: ") then here.target = true; here.targetName = l:match("^%[Target: ([^%]]+)%]")
   elseif l:find("^%[Pl: ") then here.combat = here.target end
   if l:find("You step through the portal.", 1, true) or l:find("You press the Zeno Button", 1, true) then here.area = nil end
   here.prev = l
+  if F.stage == "bench" and l:find(CAPSULE, 1, true) then
+    F.capsule = true
+    if not run.active then
+      F.capsule = nil; F.stage = "birds"; save()
+      info("green", "Bulma handed over Capsule 211: stage birds next (`fus start`)")
+    end
+  end
   if not run.active then return end
   local lines = run.lines
   lines[#lines + 1] = l

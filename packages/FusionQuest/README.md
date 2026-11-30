@@ -27,9 +27,9 @@ Runs the **West Capital questline** that ends in the Metamoran fusion dance, sta
 | air | Dr. Briefs `say air`, then `read monitor` at the Plaza Fountain, Dream Land, the hospital garden, North Quad |
 | parts | `search` in Capsule Vault, Capsule Storage and the Tool Crib under Bay 9 |
 | gas | `say gas` (mask), the drain under Eastside Avenue, the Tuffle war drone, `collect sample`, back to Bulma |
-| bench | Waits for Bulma's bench (about 3 minutes), walks out and back in until she hands over Capsule 211 |
+| bench | Pursues Bulma and waits for her bench (about 3 minutes), walking out and back in until she hands over Capsule 211. If she hands it over while fus is stopped (say you went off to do other quests), fus notices and moves on to birds |
 | birds | `listen` with Sixteen in the Briefs garden, the Plaza Garden and Dream Land |
-| tower | `throw 211 n` at Tongari Tower, the four ghost valves (Turles, Slug, Cooler, Frieza), Hatchiyack, then `get all` for his loot |
+| tower | `throw 211 n` at Tongari Tower, the four ghost valves (Turles, Slug, Cooler, Frieza), Hatchiyack, then `get all` for his loot. If you stop inside the tower, `fus start` picks up at the floor whose valve is still open. Ghost soldiers that jump you on the way get fought, then the walk goes on |
 | report | Tell Bulma |
 | archive | `watch` Goku's recording in the Blueprint Archive |
 | somen | The Otherworld Tournament Arena |
