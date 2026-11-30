@@ -43,4 +43,4 @@ Type `ift start` from anywhere. `ift stop` stops it (a session already running c
   once every 5 minutes. "Your body is exhausted!" ends the session: it sleeps and starts again.
 - **Gumshoe (`gum repeat` on):** a case that comes due during a session waits until the session ends
   (up to 10 minutes). One that comes due during a cooldown goes ahead; once Gumshoe is back at Jaco,
-  IcerTrain travels back and carries on. After Black Form is mastered Gumshoe just keeps solving cases.
+  IcerTrain leaves Jaco's area with `dash e` (instant transmission doesn't work there), travels back and carries on. After Black Form is mastered Gumshoe just keeps solving cases.

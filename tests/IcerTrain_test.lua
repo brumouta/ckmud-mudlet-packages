@@ -102,14 +102,14 @@ expect("", "the cooldown ending during the case: nothing yet")
 prompt(0)                                             -- rested by the end of the case
 handlers["gumshoe.repeat.done"]()
 assert(gum.rep.claimed == "IcerTrain")
-expect("focus 'instant' innkeeper | south | south | south | west | adjust max | transform train",
-  "back at Jaco: claims the way back, travels, max gravity, trains")
+expect("dash e | focus 'instant' innkeeper | south | south | south | west | adjust max | transform train",
+  "back at Jaco: dash e out of Jaco's area, then the instant, max gravity, trains")
 feed("You sit down and begin focused training on your Golden Form.")
 
 -- A case due during a cooldown just goes
 feed("Training complete! You cannot train again for 7:30.")
 handlers["gumshoe.repeat.starting"](); assert(held == nil and ift.gumPaused)
-handlers["gumshoe.repeat.done"](); expect("focus 'instant' innkeeper | south | south | south | west | adjust max")
+handlers["gumshoe.repeat.done"](); expect("dash e | focus 'instant' innkeeper | south | south | south | west | adjust max")
 print("OK  a case due during a cooldown goes straight away")
 
 -- Too early: the game's wait is used

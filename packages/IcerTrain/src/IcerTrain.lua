@@ -72,6 +72,8 @@ function I.travel(f)
   elseif I.at == "chamber" and spot == "gravity" then
     send("west")
   else
+    -- back from a Gumshoe case: Jaco's area blocks instant transmission, so leave it first
+    if I.leaveJaco then send("dash e"); I.leaveJaco = false end
     for _, cmd in ipairs(I.ROUTE) do send(cmd) end
     if spot == "chamber" then send("east") end
   end
@@ -195,6 +197,7 @@ function I.gumshoeDone()
   if not I.on then return end
   local g = gum()
   if g and g.rep then g.rep.claimed = "IcerTrain" end
+  I.leaveJaco = true
   info("green", "Gumshoe's case is done: back to training.")
   I.tick()
 end

@@ -1,6 +1,6 @@
 {
   "name": "IcerTrain",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "title": "Icer form trainer for CKMud",
   "description": "Trains the Icer forms (True, Golden, Black) to 100% mastery: goes to the Iceria gravity room (the Isolation Chamber for Black Form), runs transform train sessions back to back, stands up at 100%, sleeps off fatigue, swallows senzus and fits around Gumshoe's gum repeat cases. Type `ift help`.",
   "author": "Vorrac",
