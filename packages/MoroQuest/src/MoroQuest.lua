@@ -604,7 +604,9 @@ local function bottled(n, total)
   end
   if n >= total then
     M.vialsLeft = {}
-    run.leg = { { pursue = "merus" } }; run.i = 1; run.planet = "Merus"
+    -- pursue can't sense Merus from a planet: out into space first
+    run.leg = { M.space, "leave", { wait = "You fly up into the air." }, { pursue = "merus" } }
+    run.i = 1; run.planet = "Merus"
     run.finish = function() clear(); run.active = false; run.leg = nil; info("green", "All vials bottled: with Merus") end
     info("green", "Vial " .. n .. " of " .. total .. ": all bottled, back to Merus")
     return nextStep()
@@ -675,6 +677,7 @@ function M.hunt()
   onRe([[^You bottle what is left of the light\. (\d+) of (\d+) vials]], function()
     bottled(tonumber(matches[2]), tonumber(matches[3]))
   end)
+  on("All four vials are full", function() bottled(4, 4) end)
   timeout(60, "the drain trace")
   info("green", "Hunting the grey patch" .. (run.planet and (" on " .. run.planet) or ""))
   send("calibrate")
@@ -779,7 +782,7 @@ function M.report()
   end)
 end
 
-local lastBreakout = 0
+local lastBreakout, lastReady = 0, 0
 local function now() return type(getEpoch) == "function" and getEpoch() or os.time() end
 
 -- ---------------------------------------------------------------- every line
@@ -841,6 +844,18 @@ function M.line(l)
   end
   if l:find("^Merus says, 'A Kai seal, ten million years old") then
     return info("green", "Merus has the sealstone")
+  end
+  if l:find("^Merus says, 'This energy did not stay where it was eaten") then
+    return info("green", "Merus has the four vials")
+  end
+  if l:find("Say 'ready' and I will show you what the Patrol stole back", 1, true) then
+    if not M.auto then return info("green", "say ready for Merus's next job") end
+    if now() - lastReady < 60 then return end
+    lastReady = now()
+    return send("say ready")
+  end
+  if l:find("lifted this waybill off a Macareni gang courier", 1, true) then
+    return info("green", "Next: the Macareni freighter at the Brigade Anchorage (landmark 11). Compare look waybill with look crates in its holds, then tally <line>. Needs breathing in vacuum. moro doesn't do this step yet: paste me the log")
   end
   if l:find("^Merus says, '%d+ of %d+ vials%. Still to bottle:") then
     M.vialsLeft = M.parseLeft(l, "bottle")

@@ -384,7 +384,9 @@ respond = function(c)
       return say("The sky splits open as Vexith the Demon crashes down upon you, wreathed in a blazing aura!")
     end
     local d, t = dist()
-    if escapee == "dead" then vials = vials + 1; escapee = "bottled"; return say("You bottle what is left of the light. " .. vials .. " of 4 vials.") end
+    if escapee == "dead" then vials = vials + 1; escapee = "bottled"
+      if vials == 4 then return say("You bottle what is left of the light. All four vials are full: take them to Merus.") end
+      return say("You bottle what is left of the light. " .. vials .. " of 4 vials.") end
     if d == 0 then escapee = "up"; return say("Drain trace: zero. The ground here is grey and cold. Gorrum rises out of the grey patch!") end
     local needle = ""
     if d <= 5 then
@@ -398,7 +400,13 @@ respond = function(c)
     say("The escapee collapses into grey dust. Use 'calibrate' here again to fill a vial.")
     return say("Gorrum the Gravity Crusher is dead!  R.I.P.")
   end
-  if c == "pursue merus" then world = nil; return say("You have successfully tracked down Merus!") end
+  if c == "leave" then world = "space"; return say("You fly up into the air.") end
+  if c == "pursue merus" then
+    if world ~= "space" then return say("You can't seem to sense Merus's ki from here.") end
+    world = nil
+    say("Merus says, 'This energy did not stay where it was eaten. Someone is bottling it and moving it. Prisons do not run on their own. Here are 1,000,000,000 zenni and 10,000 tokens.'")
+    return say("You have successfully tracked down Merus!")
+  end
 end
 moro.line("Merus says, '1 of 4 vials. Still to bottle: Vegeta, Iceria and Konats. Use 'calibrate' on each world's surface map, defeat the escapee, then 'calibrate' again at the scar. The Trunks and Bulla ships stop at every spaceport. Lost the spectrometer or the case? Say 'lost'.'")
 run(2000)
@@ -406,6 +414,11 @@ all = table.concat(sent, "|")
 ok(all:find("recall|press button|s|e|e|enter vortex|calibrate", 1, true), "off to Vegeta through the vortex")
 ok(all:find("de vexith", 1, true), "fights the rival on the way, then carries on")
 ok(vials == 4, "bottles Vegeta, Iceria and Konats (" .. vials .. " of 4, " .. readings .. " readings)")
-ok(all:find("pursue merus", 1, true) and LOG:find("All vials bottled", 1, true), "then back to Merus")
+ok(all:find("crecall|leave|pursue merus", 1, true) and LOG:find("All vials bottled", 1, true), "then out to space and back to Merus")
+ok(LOG:find("Merus has the four vials", 1, true), "hands them in")
+sent = {}
+moro.line("Merus says, 'The light is being bottled and shipped somewhere. Say 'ready' and I will show you what the Patrol stole back.'")
+moro.line("Merus says, 'The light is being bottled and shipped somewhere. Say 'ready' and I will show you what the Patrol stole back.'")
+ok(table.concat(sent, "|") == "say ready", "says ready to Merus, once")
 local q = moro.needle("south east"); ok(q[1] == "s" and q[2] == "e", "needle: south east")
 respond = nil
