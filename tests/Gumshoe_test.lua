@@ -647,6 +647,16 @@ local _, ty = G.alibi("Yamcha", 10)
 ok(tg == "LIED" and tv == "fits" and ty == "fits", "door log 3 of 4: only the one nobody names lied (" .. tg .. "/" .. tv .. "/" .. ty .. ")")
 r = G.solve()
 ok(r.line == "accuse gohan with lights at ten" and r.sure, "Lights Out: " .. tostring(r.line) .. " sure=" .. tostring(r.sure))
+-- the breaker gives the time; the remains at the scene must still be inspected for the two weapons
+G.newCase(); G.room = nil
+feed(L.intro)
+feed({ " 2. inspect remains at the scene for the injury; inspect breaker in the Robot Charging Bay for the time." })
+ok(G.inspectCmd == "inspect breaker" and G.inspectRoom == "Robot Charging Bay", "Lights Out: the time comes from the breaker")
+G.inspected = true   -- the breaker was read
+local function tasks(room) local o = {} for _, x in ipairs(G.todo()[room] or {}) do o[#o + 1] = x.kind end return table.concat(o, ",") end
+ok(tasks("Menagerie Yard"):find("remains") ~= nil, "Lights Out: then inspect remains at the scene: " .. tasks("Menagerie Yard"))
+feed({ "The damage tells its own story: no mark at all; whoever it was simply went out like a light. Either the Lights Out Capsule from the Study, or the Dream Ray from the Family Lounge. Both are missing." })
+ok(tasks("Menagerie Yard"):find("remains") == nil, "Lights Out: and not again once the weapons are named")
 
 -- Hard murder: Piccolo first said the Dining Room at midnight (Krillin and Dende there, chart leaves him out),
 -- then "confessed" to the Menagerie Yard with Yajirobe and Pilaf, who name only each other: lied twice.

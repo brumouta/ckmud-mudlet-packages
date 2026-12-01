@@ -1,0 +1,6 @@
+{
+  "name": "ckmud-plugin-catalog",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" }
+}

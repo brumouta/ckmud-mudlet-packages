@@ -38,4 +38,12 @@ for dir in packages/*/*-plugin; do
     echo "FAIL  $dir"; echo "$out" | grep -v "^ok " | tail -8; status=1
   fi
 done
+
+# The plugin catalog service (catalog/): against stand-ins for ckmud.com and GitHub
+if command -v node >/dev/null 2>&1; then
+  if out=$(node catalog/test.mjs 2>&1); then echo "PASS  catalog/test.mjs"
+  else echo "FAIL  catalog/test.mjs"; echo "$out" | tail -8; status=1; fi
+else
+  echo "SKIP  catalog/test.mjs (needs node)"
+fi
 exit $status

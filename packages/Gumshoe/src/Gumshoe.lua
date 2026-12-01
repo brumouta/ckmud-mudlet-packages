@@ -1253,6 +1253,11 @@ function G.todo()
   end
   local inspectAt = G.inspectRoom or G.case.scene
   if not G.inspected and inspectAt and G.EXITS[inspectAt] and (G.tries.inspect or 0) < 2 then add(inspectAt, "inspect") end
+  -- Lights Out: the breaker gave the time, the remains at the scene still name the two weapons
+  if G.inspected and G.inspectCmd == "inspect breaker" and #G.weaponCands == 0 and not G.weapon
+    and G.case.scene and G.EXITS[G.case.scene] and (G.tries.remains or 0) < 2 then
+    add(G.case.scene, "remains")
+  end
   if count(G.logsRead) < 4 then add("Inner Hall", "logs") end
   if G.open.lab == false and not G.labWrong then
     if G.code then add("Lab Vestibule", "press") elseif not G.plaque then add("Portrait Gallery", "portraits") end
@@ -1339,10 +1344,16 @@ function DO.question(g, cb)
   end)
 end
 
+function DO.remains(_, cb)
+  tried("remains")
+  cmd("inspect remains", { { "Either the .- from the", "ok" }, { "Both are missing", "ok" } }, G.stepTimeout, function() cb() end)
+end
+
 function DO.inspect(_, cb)
   tried("inspect")
   local c = G.inspectCmd or "inspect remains"
-  cmd(c, { { "^Nobody was hurt tonight", "wrong" }, { "heart capsule stopped", "ok" }, { "last telemetry", "ok" }, { "cradle", "ok" } },
+  cmd(c, { { "^Nobody was hurt tonight", "wrong" }, { "heart capsule stopped", "ok" }, { "last telemetry", "ok" }, { "cradle", "ok" },
+             { "outage log", "ok" } },
     G.stepTimeout, function(k)
     if k == "wrong" then return cb() end      -- the line named the right command and room: the next plan goes there
     G.inspected = true
