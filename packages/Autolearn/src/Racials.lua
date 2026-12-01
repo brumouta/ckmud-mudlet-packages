@@ -14,6 +14,11 @@ function API:isBioDroid(race)
     return (race or self:getRace()) == "BioAndroid"
 end
 
+-- the score sheet may say Half-Breed, Halfbreed or Half Breed
+function API:isHalfBreed(race)
+    return tostring(race or self:getRace()):lower():gsub("[^a-z]", "") == "halfbreed"
+end
+
 function API:setRace(race)
   Player.race = race
   local old_race = ck:constant("race")

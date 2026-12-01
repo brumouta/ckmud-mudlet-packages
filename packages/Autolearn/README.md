@@ -106,6 +106,11 @@ time 4.0 loads. One Lua line reader replaces its 16 triggers. It no longer chang
 settings or reconnects by itself, and the "prompt not parsing" warning is gone. Since 4.1 it reads
 your stats straight from the MSDP package instead of keeping its own copy.
 
+4.2 adds the Half-Breed skills Finish Buster (learned through Final Kamehameha once it and Masenko are
+mastered) and Soaring Dragon Strike (learned through Super Godfist once it and Uppercut are mastered).
+Mach Punch and Mach Kick are trained once learned, Moonburst is trained (reverting Oozaru each
+time with `orevert`), and slist's "eclipse beam" is read as Eclipse.
+
 ## Running alongside CK
 
 Autolearn keeps all of its state under its own `AL` global namespace and its own `AL.*` events, so

@@ -79,6 +79,11 @@ add_melee("moonlight", 4, 0.6, UBS, 1, 1, {Extras.piercing})
 add_melee("zephyr", 4, 0.35, UBS, 2, 5, {Extras.bleed})
 
 -- Icer Racial
+-- Half-Breed Racial, learned from Super Godfist (armor bypass 20/25/30)
+add_melee("soaring", 8, 1.5, UBS, 2, 1, { Extras.piercing, Extras.piercing_major })
+-- learned from punch / kick (20% no cooldown)
+add_melee("machpunch", 4, 0.30, UBS, 1, 1, { Extras.fast })
+add_melee("machkick", 4, 0.30, LBS, 1, 1, { Extras.fast })
 add_melee("tailwhip", 5, 0.9, LBS, 1, 1, {Extras.bleed})
 add_melee("deathstorm", 8, 0.5, LBS, 2, 6, {Extras.piercing, Extras.piercing_major})
 
@@ -164,6 +169,9 @@ add_energy("pgenki", 500, 0.8, 2, 5, { Extras.piercing, Extras.piercing_major, E
 add_energy("spiritcannon", 100, 0.4, 1, 1, { Extras.heal })
 add_energy("dsphere", 100, 0.90)
 add_energy("doublesunday", 30, 0.6, 1, 1, { Extras.daze })
+
+-- Half-Breed Racial (finishbuster: up to 4 hits, armor bypass 30/35/40; Masenko is AoE, so it needs no entry)
+add_energy("finishbuster", 200, 0.75, 2, 4, { Extras.piercing, Extras.piercing_major, Extras.deep_penetration })
 
 -- Human Racial
 add_energy("neotri", 250, 3, 2, 1, {Extras.burn})

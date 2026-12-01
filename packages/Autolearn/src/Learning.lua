@@ -251,6 +251,8 @@ function learn:candidates(target, to_learn)
             return API:status_ok() and Player.Ki > API:get_energy_cost("multiform", 10)
         end)
     end
+    -- Moonburst turns you Oozaru (100 ki; every skill misses more), so revert right away
+    if mastering("moonburst") then add("moonburst", { "focus 'moonburst'", "orevert" }, affordable_ki(100)) end
     if target ~= "self" and mastering("unravel defense") then
         add("unravel defense", { "focus 'unravel' " .. target }, status_ok)
     end

@@ -59,6 +59,9 @@ local fullname_to_cmd = {
     ["justice blitz"] = "justice",
     ["cyclone kick"] = "cyclone",
     ["super godfist"] = "supergodfist",
+    ["soaring dragon strike"] = "soaring",
+    ["soaring dragon"] = "soaring",   -- what slist calls it
+    ["finish buster"] = "finishbuster",
     ["super dragon fist"] = "superdragonfist",
     ["heel stomp"] = "heel",
     ["wolf fang fist"] = "wolf",
@@ -87,6 +90,7 @@ local fullname_to_cmd = {
     ["soul reaver"] = "soulreaver",
     ["accel driver"] = "accel",
     ["eclipse bomb"] = "eclipse",
+    ["eclipse beam"] = "eclipse",     -- what slist calls it
     ["chocolate beam"] = "chocolate",
     ["extinction rain"] = "extinct",
     ["calamity blaster"] = "calamity",
@@ -181,6 +185,10 @@ function Skills:learnable()
         adict["finalk"] = { "warp", "final" }
         adict["justice"] = { "cyclone", "dynamite", "rage" }
         adict["supergodfist"] = { "godfist", "wolf", "dpunch" }
+    end
+    if API:isHalfBreed(race) then
+        adict["finishbuster"] = { "finalk", "masenko" }
+        adict["soaring"] = { "supergodfist", "uppercut" }
     end
 
     if race == "Icer" then

@@ -924,6 +924,16 @@ do
   AL.API:setRace("Tuffle")
   AL.Player.Skills.Learned["quantum"] = true
   check(not offers("distort"), "not once Quantum Cannon is learned")
+  -- Half-Breed only: Finish Buster (Final Kamehameha + Masenko), Soaring Dragon Strike (Super Godfist + Uppercut)
+  check(AT["finishbuster"] ~= nil and AT["soaring"] ~= nil, "Finish Buster and Soaring Dragon Strike attacks exist")
+  check(Sk:translate("finish buster") == "finishbuster" and Sk:translate("soaring dragon") == "soaring", "slist's names translate: finish buster, soaring dragon")
+  check(Sk:translate("eclipse beam") == "eclipse", "slist's 'eclipse beam' translates to eclipse")
+  AL.Player.Skills.Mastered = { finalk = true, masenko = true, supergodfist = true, uppercut = true }
+  AL.Player.Skills.Learned = {}
+  AL.API:setRace("Half-Breed")
+  check(offers("finalk") and offers("supergodfist"), "a Half-Breed is offered Finish Buster (via finalk) and Soaring (via supergodfist)")
+  AL.API:setRace("Human")
+  check(not offers("finalk") and not offers("supergodfist"), "a Human neither")
   AL.Player.Skills.Mastered, AL.Player.Skills.Learned = M, L
   AL.API:setRace(race)
 end
@@ -958,6 +968,13 @@ do
   P.Ki = 1000
   M["multiform"] = true
   check(first() == "kame troll", "a mastered priority skill is skipped (got " .. first() .. ")")
+  Lr["moonburst"], Lv["moonburst"] = true, 20
+  ck:set_constant("learning.priority", "moonburst")
+  check(first() == "focus 'moonburst' | orevert", "moonburst trained, Oozaru reverted right away (got " .. first() .. ")")
+  Lr["moonburst"], Lv["moonburst"] = nil, nil
+  ck:set_constant("learning.priority", "multiform")
+  local AT = AL.Player.Attacks
+  check(AT["machpunch"] and AT["machpunch"][3] == true and AT["machkick"] and AT["machkick"][3] == false, "Mach Punch (UBS) and Mach Kick (LBS) attacks exist")
   -- the alias
   matches = { "AL priority rescue, multiform", "rescue, multiform" }
   al("AL priority rescue, multiform")
