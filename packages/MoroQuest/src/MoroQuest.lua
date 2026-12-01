@@ -1228,9 +1228,97 @@ function M.withered()
   } }
   run.finish = function()
     clear(); run.active = false; run.leg = nil
-    info("green", "On the Withered Planet. Next: the old road north to the survey stakes beyond Last Road, three veins (kill each guardian, sever vein), then the Aoru elder in Survivors' Hollow. moro doesn't walk this yet: paste me the log")
+    if not M.auto then return info("green", "On the Withered Planet: moro stage veins") end
+    run.timer = tempTimer(1, function() run.timer = nil; M.veins() end)
   end
   info("green", "Off to the Withered Planet")
+  nextStep()
+end
+
+-- ---------------------------------------------------------------- 15. The Withered Planet veins
+-- The old road north from the Cracked Landing to Last Road, west past the survey stakes to the
+-- Western Scar, and the three vein chambers. In each, "The vein wakes a guardian": kill it, then
+-- `sever vein` and answer each "The vein calls: X" with `sever X` until "You separate the
+-- stolen light". Then `pursue aoru` (the elder hands you a memory stone), `pursue merus` and east
+-- into the Records Vault with the stone loose in your inventory.
+M.TO_VEIN = {
+  { "Cracked Landing",
+    { "n", "Freight Apron" }, { "n", "Old Spaceport Road" }, { "n", "Stone Milepost" },
+    { "n", "Empty Crossing" }, { "n", "Leaning Water Tower" }, { "n", "Fallen Orchard Gate" },
+    { "n", "Dry Canal Bridge" }, { "n", "Broken Road" }, { "n", "White Ridge" },
+    { "n", "Split Milestone" }, { "n", "Glass Bank" }, { "n", "Last Road" },
+    { "w", "Abandoned Survey Stakes" }, { "w", "Western Scar" },
+    { "s", "First Vein, Broken Steps" }, { "s", "First Vein, Narrow Shelf" },
+    { "s", "First Vein, Rope Anchor" }, { "s", "First Vein, Descent" },
+    { "d", "First Vein, Root Passage" }, { "w", "First Vein, Hand-Cut Approach" },
+    { "w", "First Vein Chamber" } },
+  { "First Vein Chamber",
+    { "e", "First Vein, Hand-Cut Approach" }, { "e", "First Vein, Root Passage" },
+    { "u", "First Vein, Descent" }, { "n", "First Vein, Rope Anchor" },
+    { "n", "First Vein, Narrow Shelf" }, { "n", "First Vein, Broken Steps" },
+    { "n", "Western Scar" }, { "w", "Stone Spur" }, { "w", "Survey Shelter" },
+    { "w", "Haul Notch" }, { "w", "Vein Junction" },
+    { "n", "Second Vein, Split Ledge" }, { "n", "Second Vein, Scree Crossing" },
+    { "n", "Second Vein, Recess" }, { "n", "Second Vein, Ladder Mouth" },
+    { "d", "Second Vein, White Passage" }, { "n", "Second Vein, Worked Face" },
+    { "n", "Second Vein Chamber" } },
+  { "Second Vein Chamber",
+    { "s", "Second Vein, Worked Face" }, { "s", "Second Vein, White Passage" },
+    { "u", "Second Vein, Ladder Mouth" }, { "s", "Second Vein, Recess" },
+    { "s", "Second Vein, Scree Crossing" }, { "s", "Second Vein, Split Ledge" },
+    { "s", "Vein Junction" }, { "s", "Third Vein, Hollow Stair" },
+    { "s", "Third Vein, Failed Supports" }, { "s", "Surveyor's Ledge" },
+    { "s", "Third Vein, Sheltered Shaft" }, { "d", "Third Vein, Echo Passage" },
+    { "w", "Third Vein, Listening Place" }, { "w", "Third Vein Chamber" } },
+}
+local function elderLeg()
+  return { { pursue = "aoru" }, { delay = 2 }, { pursue = "merus" },
+           "e", { wait = "The vault reads the stone", timeout = 20 }, "w",
+           { wait = "Merus says, 'The veins are cut", timeout = 20 } }
+end
+-- from = 1 (Cracked Landing), 2 (in the first chamber, done) or 3 (in the second, done)
+function M.veins(from)
+  M.stop()
+  from = tonumber(from) or 1
+  local leg = {}
+  for v = from, 3 do
+    local seg = M.TO_VEIN[v]
+    leg[#leg + 1] = { walk = { unpack(seg, 2) }, from = seg[1] }
+    leg[#leg + 1] = { wait = "You separate the stolen light", timeout = 600 }
+    leg[#leg + 1] = { delay = 1 }
+  end
+  for _, s in ipairs(elderLeg()) do leg[#leg + 1] = s end
+  run = { active = true, tried = {}, trigs = {}, planet = "the Withered veins", i = 1, leg = leg }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "Veins cut and the stone in the vault. Moro's raid next (bring a group and breathing protection): moro stage raid")
+  end
+  info("green", "The three veins" .. (from > 1 and (" from chamber " .. from) or ""))
+  nextStep()
+end
+-- Moro's raid: up over the Withered Planet and `signal`; the Patrol beacon calls him out
+function M.raid()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "Moro's raid", i = 1, leg = {
+    M.space, "leave", { wait = "You fly up into the air." },
+    "survey " .. M.witheredMark .. " fly", { wait = "You have arrived at", timeout = 180 },
+    "signal", { wait = "The Patrol beacon finds the sorcerer", timeout = 20 },
+  } }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "Moro, the Sealed Sorcerer is up over the Withered Planet: fight him with your group (paste me how it goes)")
+  end
+  info("green", "Off to the Withered Planet to signal Moro")
+  nextStep()
+end
+function M.elder()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "the Aoru elder", i = 1, leg = elderLeg() }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "Veins cut and the stone in the vault. Moro's raid next (bring a group and breathing protection): moro stage raid")
+  end
+  info("green", "To the Aoru elder, then Merus's Records Vault")
   nextStep()
 end
 
@@ -1430,6 +1518,19 @@ function M.line(l)
     return tempTimer(2, function() if not run.active then M.sealHall() end end)
   end
   if l:find("^Seven%-Three's fingers drift toward your neck") then return send("sever reach") end
+  if l:find("^Merus says, 'The veins are cut") then
+    return info("green", "Moro's raid: bring a group and breathing protection, then moro stage raid (flies up over the Withered Planet and signals)")
+  end
+  if l:find("^The vein wakes a guardian%.") then
+    if run.active and run.planet == "the Withered veins" then send(M.attack .. " husk") end
+    return
+  end
+  if l:find("^Your guardian falls%. This chamber still needs its vein severed") then
+    if run.active and run.planet == "the Withered veins" then send("sever vein") end
+    return
+  end
+  local vcall = l:match("^The vein calls: (%a+)%. Answer 'sever")
+  if vcall then return send("sever " .. vcall) end
   if l:find("^Merus says, 'If you still need the rubbing") then
     if not M.auto then return info("green", "Seven-Three is on the Detention Level (group): moro stage detention") end
     return info("green", "Seven-Three is on the Detention Level: down twice from Merus, then north (bring a group): moro stage detention")
@@ -1554,6 +1655,9 @@ M.STAGES = {
   { "seal",        "At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, say seal", function() M.firstSeal() end },
   { "detention",   "Group: Seven-Three on the Detention Level (below Merus), then back to Merus", function() M.detention() end },
   { "withered",    "While the tracker settles: fly to the Withered Planet (landmark 13) and land", function() M.withered() end },
+  { "veins",       "Withered Planet: the three vein chambers, kill + sever each, then the elder [2|3 = from that chamber]", function(a) M.veins(a) end },
+  { "elder",       "After the veins: pursue the Aoru elder, then Merus and his Records Vault", function() M.elder() end },
+  { "raid",        "Group + breathing protection: over the Withered Planet, signal, Moro rises", function() M.raid() end },
 }
 local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end

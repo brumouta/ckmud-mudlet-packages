@@ -771,3 +771,51 @@ run(30)
 all = table.concat(sent, "|")
 ok(all:find("say tracker|crecall|leave|survey 13 fly|land", 1, true) and landed, "says tracker, then flies to the Withered Planet and lands: " .. all)
 respond = nil
+
+-- 15. The Withered Planet veins, the Aoru elder, the Records Vault, then the raid signal
+moro.stop()
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+local BACK = { n = "s", s = "n", e = "w", w = "e", u = "d", d = "u" }
+local G = {}
+for _, seg in ipairs(moro.TO_VEIN) do
+  local here = seg[1]
+  for k = 2, #seg do
+    local d, r = seg[k][1], seg[k][2]
+    G[here .. "|" .. d] = r; G[r .. "|" .. BACK[d]] = here; here = r
+  end
+end
+local where, severed, vaulted, signalled = "Cracked Landing", {}, false, false
+respond = function(c)
+  if G[where .. "|" .. c] then
+    where = G[where .. "|" .. c]; say(where)
+    if where:find("Vein Chamber$") and not severed[where] then
+      say("The vein wakes a guardian. Defeat it and 'sever vein'; either order will free this chamber.")
+    end
+    return
+  end
+  if c == "de husk" then return say("Your guardian falls. This chamber still needs its vein severed if you have not done so.") end
+  if c == "sever vein" then return say("The vein calls: root. Answer 'sever root' within four seconds.") end
+  if c == "sever root" then return say("The vein calls: edge. Answer 'sever edge' within four seconds.") end
+  if c == "sever edge" then severed[where] = true; return say("You separate the stolen light. Your guardian can draw no more healing from this vein.") end
+  if c == "pursue aoru" then where = "Elder's Niche"; return say("You have successfully tracked down the Aoru elder!") end
+  if c == "pursue merus" then where = "Merus's Office"; return say("You have successfully tracked down Merus!") end
+  if c == "e" and where == "Merus's Office" then where = "Records Vault"; vaulted = true
+    say("Records Vault"); return say("The vault reads the stone and keeps a world that is no longer there. Return to Merus.") end
+  if c == "w" and where == "Records Vault" then where = "Merus's Office"; say("Merus's Office")
+    return say("Merus says, 'The veins are cut. He is starving now, and a starving thing comes out to feed.'") end
+  if c == "leave" then return say("You fly up into the air.") end
+  if c == "survey 13 fly" then return say("You have arrived at Withered Planet.") end
+  if c == "signal" then signalled = true; return say("The Patrol beacon finds the sorcerer. Moro rises over the grey world.") end
+end
+moro.stage("veins")
+run(120)
+local n = 0; for _ in pairs(severed) do n = n + 1 end
+ok(n == 3, "kills and severs all three veins: " .. n)
+ok(vaulted and where == "Merus's Office", "elder, Merus, the vault and back to Merus: " .. where)
+ok(LOG:find("moro stage raid", 1, true), "points at the raid stage")
+moro.stage("raid")
+run(30)
+ok(signalled, "flies over the Withered Planet and signals")
+respond = nil

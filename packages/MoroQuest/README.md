@@ -44,6 +44,9 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `seal` | At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, say seal |
 | `detention` | Group: Seven-Three on the Detention Level (below Merus), then back to Merus |
 | `withered` | While the tracker settles: fly to the Withered Planet (landmark 13) and land |
+| `veins` | The three vein chambers (kill the husk, sever the vein), then the elder and Merus [2\|3] |
+| `elder` | After the veins: the Aoru elder, then Merus's Records Vault and back to Merus |
+| `raid` | Group: over the Withered Planet, `signal`, Moro rises |
 | `wardcell` | With Boss Macareni's ward cell: `pursue merus` |
 | `warden` | `pursue irico` with the ward cell, then take his log back to Merus |
 | `wardenpad` | Already on the Prison Planet: walk on up to Warden Irico's office |
@@ -207,5 +210,17 @@ then north, and attacks him. When "Seven-Three's fingers drift toward your neck"
 reach` (that command is a guess, so watch whether it stops him borrowing your strength). On "You receive
 Seven-Three's copy lattice" it pursues Merus to hand it in. Keep the dragon chip, star chart, seal
 rubbing and copy lattice loose for his tracker. When he says the tracker needs three minutes it
-says tracker and flies to the Withered Planet (landmark 13) and lands. The rest there (the old
-road to the survey stakes beyond Last Road, three veins, the Aoru elder) isn't automated yet.
+says tracker and flies to the Withered Planet (landmark 13) and lands.
+
+## The Withered Planet veins and Moro's raid
+
+`moro stage veins` (chained from the landing with `moro auto` on) walks the old road north to Last
+Road, west past the survey stakes to the Western Scar, and into each of the three vein chambers. When
+the vein wakes its guardian it attacks the husk; when "Your guardian falls" it sends `sever vein` and
+answers each "The vein calls: X" with `sever X` until "You separate the stolen light". After the
+third it pursues the Aoru elder (the memory stone), pursues Merus, goes east into the Records Vault,
+and back west to Merus for the reward. `moro stage veins 2` or `3` starts from a chamber you've
+already cleared; `moro stage elder` does just the elder-to-Merus part.
+
+Moro's raid needs a group and breathing protection: `moro stage raid` flies up over the Withered
+Planet and sends `signal`, and Moro, the Sealed Sorcerer rises. The fight is yours.
