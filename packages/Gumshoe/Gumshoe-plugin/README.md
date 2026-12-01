@@ -9,7 +9,7 @@
 
 Both get the same game logic, commands and Repeat. The client also gets the Plugins dashboard card
 and plugin control, which Mudlet has no equivalent for. In Mudlet, Repeat lasts until Mudlet
-closes. In the client, the dashboard setting keeps it on across logins.
+closes (a `gum update` keeps it on). In the client, the dashboard setting keeps it on across logins.
 
 It is built from:
 

@@ -42,6 +42,9 @@ else
   end))
 end
 
+-- Repeat survives the script running again (an update, a save in the editor): it was on, it
+-- comes back on once everything below is set up. Quitting Mudlet still turns it off.
+local repeatWasOn = not CLIENT and G.rep and G.rep.on
 G.rep = { on = false }   -- repeat (fully auto), see below
 local rep = G.rep
 local setRepeat, setWait -- defined with the repeat section
@@ -240,6 +243,7 @@ setWait = function(where)
   end
   G.info('green', 'Repeat waits for the next case ' .. describeWait())
 end
+if repeatWasOn then setRepeat(true, 'reload') end
 
 -- After a case: once the culprit is dead (the fight is over), head back to Jaco and wait there.
 -- If no death is seen within a minute of Case closed, go anyway.
@@ -279,7 +283,7 @@ G.stop = function(...)
 end
 
 -- The version, also written out in mud.plugin.register below (test.lua checks they match)
-G.VERSION = '1.14.4'
+G.VERSION = '1.14.5'
 
 if not CLIENT then
   -- Mudlet: show it in Package Manager. An .xml package has no config.lua, so its name, version,
@@ -328,8 +332,8 @@ for _, h in ipairs(G.HELP) do help[#help + 1] = { command = h[1], description = 
 
 P = mud.plugin.register{
   -- Written out (not variables) so the catalog tools can read them. Raise the version on every
-  -- change, so the client offers the update (1.14.4: a notebook that answers late still sends it to the presents).
-  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.14.4',
+  -- change, so the client offers the update (1.14.5: gum repeat stays on across an update).
+  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.14.5',
   description = "Jaco's party mysteries at the Briefs house (help mansion): walks the house, searches every room, questions every guest, opens the sealed rooms, confronts the secrets and works out who did it.",
   settings = {
     { key = 'auto', label = 'After Open case: run it and accuse when sure', type = 'boolean', default = true },

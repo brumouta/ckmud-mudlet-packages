@@ -312,8 +312,14 @@ end
 E.gum.running = false
 load_plugin(true, true); output()   -- Mudlet runs the script again when it is saved
 check('Mudlet: running the script again leaves one trigger and one alias', count_of(triggers) == 1 and count_of(aliases) == 1)
+check('Mudlet: repeat stays on across a reload (an update)', E.gum.rep.on == true)
+advance(6)
+check('Mudlet: with one trip to Jaco, not one per copy', jacoTrips(output()) == 1)
+input('gum repeat off'); output()
+E.gum.running = false
+load_plugin(true, true); output()
 advance(60 * 60)
-check('Mudlet: and no leftover repeat timers', jacoTrips(output()) == 0 and not E.gum.rep.on)
+check('Mudlet: off stays off across a reload, no leftover repeat timers', jacoTrips(output()) == 0 and not E.gum.rep.on)
 E.gum.nextCase = nil; input('gum cd'); check('Mudlet: gum cd', output():find('No finished case') ~= nil)
 
 print(fails == 0 and 'ALL PASSED' or (fails .. ' FAILED')); realExit(fails == 0 and 0 or 1)
