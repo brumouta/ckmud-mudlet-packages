@@ -868,6 +868,12 @@ G.evidence = { [1] = { text = "fresh scorch marks, the wallpaper still smoking",
 G.weighEvidence()
 ok(G.tag and G.tag.val == "quiet" and G.evidence[5].state == "genuine" and G.evidence[1].state == "planted",
   "presents: the gift tag's quiet ki makes the still air genuine and the scorch marks planted")
+-- accomplices: the present holds the weapon itself
+G.newCase(); G.presents = true
+feed({ "The damage tells its own story: no mark at all; whoever it was simply went out like a light. Either the Lights Out Capsule from the Study, or the Dream Ray from the Family Lounge. Both are missing.",
+       "Under the paper: the Dream Ray! The gift tag reads: To Bulma, from someone with a heavy tread." })
+ok(G.weapon == "Dream Ray" and G.unwrapWait() == nil and G.tag.cat == "tread" and G.tag.val == "heavy",
+  "presents: the weapon itself under the paper, and a heavy tread on the tag")
 G.newCase(); G.clock = os.time
 
 LOG = ""; feed({ "A crash and a yelp: somebody just went for Yamcha too, and missed. Question them while it is fresh." })

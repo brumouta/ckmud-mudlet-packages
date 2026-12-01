@@ -659,9 +659,10 @@ function G.line(l)
   local cw, cr = l:match("the empty case of the (.-), its foam.-keeps it in the (.-), so")
   if cw then G.weapon = cw; G.weaponCands = { { name = cw, room = roomName(cr) } }; G.case.kind = "sabotage" end
   -- a present: "Under the paper: the empty case of the Battle Jacket Mk.0! The gift tag reads: To Bulma, from someone with a quiet ki."
-  if not cw and l:find("mpty case of the ") then
+  -- accomplices: the weapon itself, "Under the paper: the Dream Ray! The gift tag reads: ..."
+  if not cw and (l:find("mpty case of the ") or l:find("^Under the paper:")) then
     for _, c in ipairs(G.weaponCands) do
-      if l:find("mpty case of the " .. c.name, 1, true) then G.weapon = c.name; G.weaponCands = { c }; break end
+      if l:find("the " .. c.name, 1, true) then G.weapon = c.name; G.weaponCands = { c }; break end
     end
   end
   -- the gift tag says how the culprit looks: as good as a verified clue
@@ -1415,7 +1416,7 @@ function DO.unwrap(_, cb)
   local n = G.nextPresent()
   if not n or G.weapon then return cb() end
   tried("unwrap")
-  cmd("unwrap " .. n, { { "mpty case of the", "found" }, { "^Inside: ", "opened" }, { "house robots are watching", "cool" }, { "seconds?", "cool" }, { "[Ww]ait", "cool" },
+  cmd("unwrap " .. n, { { "mpty case of the", "found" }, { "^Under the paper:", "found" }, { "^Inside: ", "opened" }, { "house robots are watching", "cool" }, { "seconds?", "cool" }, { "[Ww]ait", "cool" },
                         { "at Christmas only", "none" }, { "already", "done" } }, G.stepTimeout, function(k)
     -- the robots say how long is left; otherwise a minute from now
     if k ~= "cool" or not G.unwrapToldWait then G.unwrapAt = G.clock() end

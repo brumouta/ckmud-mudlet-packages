@@ -307,8 +307,8 @@ for _, h in ipairs(G.HELP) do help[#help + 1] = { command = h[1], description = 
 
 P = mud.plugin.register{
   -- Written out (not variables) so the catalog tools can read them. Raise the version on every
-  -- change, so the client offers the update (1.14.0: locked rooms, the Christmas presents, gum update in Mudlet fetches gumshoe.xml).
-  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.14.0',
+  -- change, so the client offers the update (1.14.1: a present holding the weapon itself stops the unwrapping).
+  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.14.1',
   description = "Jaco's party mysteries at the Briefs house (help mansion): walks the house, searches every room, questions every guest, opens the sealed rooms, confronts the secrets and works out who did it.",
   settings = {
     { key = 'auto', label = 'After Open case: run it and accuse when sure', type = 'boolean', default = true },
