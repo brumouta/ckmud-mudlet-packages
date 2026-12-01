@@ -10,6 +10,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `moro auto [on\|off]` | Chain the stages by itself (default on). Off: it only shows the names (click to decipher) and the next command |
 | `moro decode a d <words>` | Decode words by hand with any key |
 | `moro space <cmd>` | What gets you somewhere you can `leave` into space (default `crecall`, the Galactic Federation clan hall) |
+| `moro otherworld <cmds>` | Commands (;-separated, your aliases work, e.g. `ot`) to get above King Kai's planet (default `recall;fly;fly`) |
 | `moro attack <cmd>` | Attack used on rivals and escapees (default `de`) |
 | `moro stop` | Stop whatever is running |
 
@@ -38,6 +39,8 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `oriz` | All seven: back to Oriz in the dragon clan shrine |
 | `stone` | With the dragon stone chip: out into space and pursue Merus |
 | `brigade` | Group fight on the Brigade ship: airlock code, the three coils low/middle/high, Majora, Saganbo |
+| `sealhall` | Konats: Hanaki's seal hall north of Konaria Prime and the sever drill |
+| `archway` | Otherworld: survey to Sacred Kai World, the archway east of it, the Kai archivist |
 | `wardcell` | With Boss Macareni's ward cell: `pursue merus` |
 | `warden` | `pursue irico` with the ward cell, then take his log back to Merus |
 | `wardenpad` | Already on the Prison Planet: walk on up to Warden Irico's office |
@@ -178,6 +181,13 @@ star chart" appears it pursues Merus, which works straight from the ship, and he
 coils stay quiet once shunted, so if you come back (for example the hatch shut on you) it goes
 straight from the airlock to Majora. It only remembers this until you restart Mudlet.
 
-Merus's next job is Konats: the seal hall north of Konaria Prime (`enter pagoda`, say drill to
-Hanaki), then the sealstone to the archway beside Sacred Kai World in Otherworld (`enter
-archway`), with a group for the escaped copy. That isn't automated yet.
+## Hanaki's drill and the First Seal
+
+When Merus sends you to Hanaki, it goes through the Konats vortex, flies to Konaria Prime
+(`survey`), goes north to the Konatsu pagoda gate, `enter pagoda`, and north to the Drill Hall. It
+says drill, then answers each call ("Hanaki calls: edge.") with `sever edge`. "A strike" means
+repeat the same word. After the eighth call it goes to Otherworld: `moro otherworld` (default
+`recall;fly;fly`; set it to your own `ot` if you like) gets above King Kai's planet, then it
+surveys to Sacred Kai World, steps east to the old stone archway, `enter archway`, and goes north
+to the Kai archivist. The archivist's tablet puzzle (`look tablet` in five alcoves, `inscribe` on
+the Seal Floor, say seal) isn't automated yet.

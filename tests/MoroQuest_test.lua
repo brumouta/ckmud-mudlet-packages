@@ -664,3 +664,45 @@ run(300)
 all = table.concat(sent, "|")
 ok(not all:find("shunt coil", 1, true) and all:find("hail 846|e|e|e|n|de majora", 1, true), "coils already done: straight to Majora: " .. all:sub(-80))
 respond = nil
+
+-- 12. Hanaki's drill on Konats, then the First Seal archway in Otherworld
+moro.stop()
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+local CALLS = { "release", "breath", "release", "edge", "edge", "release", "breath", "release" }
+local where, ci, struck = nil, 0, false
+local function nextCall()
+  ci = ci + 1
+  if ci > #CALLS then return say("The eight calls join into one movement. Hanaki nods. The archivist beside Sacred Kai World will show you the First Seal.") end
+  say("Hanaki calls: " .. CALLS[ci] .. ". Answer 'sever " .. CALLS[ci] .. "' within four seconds.")
+end
+respond = function(c)
+  if c == "enter vortex" then where = "konats"; return say("You step through the portal.") end
+  if c == "survey" and where == "konats" then return say(" 5. Konaria Prime, go North") end
+  if c == "survey 5 fly" then where = "prime"; return say("You land on the ground in front of Konaria Prime.") end
+  if c == "n" and where == "prime" then where = "gate"; say("a lush forest"); return say("A Konatsu pagoda gate stands among the trees here, its doors painted with a sword.") end
+  if c == "enter pagoda" then where = "pagoda"; return say("Konatsu Seal Hall Pagoda Gate") end
+  if c == "n" and where == "pagoda" then where = "drill"; return say("Konatsu Drill Hall") end
+  if c == "say drill" then return nextCall() end
+  local w = c:match("^sever (%a+)$")
+  if w then
+    if ci == 1 and not struck then struck = true; return say("A strike. Repeat 'sever " .. w .. "' within four seconds.") end
+    return nextCall()
+  end
+  if c == "recall" then where = "kk"; return say("King Kai's Planet") end
+  if c == "fly" and where == "kk" then where = "kk2"; return say("You fly up into the air.") end
+  if c == "fly" and where == "kk2" then where = "ow"; return say("You fly up high above the area!") end
+  if c == "survey" and where == "ow" then return say(" 3. Sacred Kai World, go West") end
+  if c == "survey 3 fly" then where = "skw"; return say("You land on the ground in front of Sacred Kai World.") end
+  if c == "e" and where == "skw" then where = "arch"; say("a lush forest"); return say("An old stone archway stands on the empty plain here, older than the clouds around it.") end
+  if c == "enter archway" then where = "hall"; return say("Hall of the First Seal Archway") end
+  if c == "n" and where == "hall" then where = "ante"; return say("First Seal Antechamber") end
+end
+moro.line("Merus says, 'Hanaki keeps the seal hall on Konats, north of Konaria Prime. Use 'enter pagoda' and say 'drill' to Hanaki.'")
+run(120)
+all = table.concat(sent, "|")
+ok(all:find("n|e|e|enter vortex|survey|survey 5 fly|n|enter pagoda|n|say drill|sever release|sever release|sever breath", 1, true), "Konats, the pagoda, the drill: " .. all:sub(1, 70))
+ok(ci > #CALLS, "answers all eight calls (and the strike)")
+ok(where == "ante" and LOG:find("With the Kai archivist", 1, true), "then Otherworld: Sacred Kai World, the archway, the archivist")
+respond = nil

@@ -25,6 +25,7 @@ local M = moro
 M.auto   = (M.auto == nil) and true or M.auto    -- chain every step by itself (off: show the next command only)
 M.attack = M.attack or "de"                      -- used on rivals that jump you on the way
 M.space  = M.space or "crecall"                  -- gets you somewhere you can `leave` into space (clan recall)
+M.otherworld = M.otherworld or "recall;fly;fly"  -- King Kai's planet, then up above it for the Otherworld survey
 M.names  = M.names or {}
 
 local function info(color, msg) cecho("\n<" .. color .. ">[moro] " .. msg .. "\n") end
@@ -229,6 +230,13 @@ nextStep = function()
   if step.survey then return doSurvey(step.survey, step.arrive) end
   if step.hunt then return M.hunt() end
   if step.call then step.call(); run.i = run.i + 1; return nextStep() end
+  if step.cmds then   -- a ;-list, through aliases when Mudlet has them (e.g. your own `ot`)
+    for raw in step.cmds:gmatch("[^;]+") do
+      local c = raw:match("^%s*(.-)%s*$")
+      if type(expandAlias) == "function" then expandAlias(c) else send(c) end
+    end
+    run.i = run.i + 1; return nextStep()
+  end
   if step.delay then clear(); run.timer = tempTimer(step.delay, function() run.timer = nil; stepDone() end); return end
   if step.wait then
     clear()
@@ -1110,6 +1118,49 @@ function M.brigade()
   nextStep()
 end
 
+-- ---------------------------------------------------------------- 12. the Konats seal hall and the First Seal
+-- Konats vortex, survey to Konaria Prime, north to the Konatsu pagoda gate, `enter pagoda`, north to
+-- Hanaki in the Drill Hall, say drill, then answer each call ("Hanaki calls: edge.") with
+-- `sever edge` (a "strike" means repeat it). Then Otherworld: up above King Kai's planet, survey to
+-- Sacred Kai World, east to the old stone archway, `enter archway`, north to the Kai archivist.
+function M.sealHall()
+  M.stop()
+  local leg = {}
+  for _, s in ipairs(TO_ATRIUM) do leg[#leg + 1] = s end
+  for _, s in ipairs(M.LEGS.Konats) do
+    leg[#leg + 1] = s
+    if type(s) == "table" and s.wait == "You step through the portal." then break end
+  end
+  for _, s in ipairs({ { survey = "Konaria Prime" }, "n", { wait = "A Konatsu pagoda gate stands", timeout = 15 },
+      "enter pagoda", { wait = "Konatsu Seal Hall Pagoda Gate", timeout = 15 }, "n", { wait = "Konatsu Drill Hall", timeout = 15 },
+      "say drill", { wait = "The eight calls join into one movement", timeout = 180 } }) do
+    leg[#leg + 1] = s
+  end
+  run = { active = true, tried = {}, trigs = {}, planet = "Hanaki", i = 1, leg = leg }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "Hanaki's drill is done: on to the First Seal in Otherworld")
+    if M.auto then run.timer = tempTimer(2, function() run.timer = nil; M.archway() end) end
+  end
+  info("green", "Off to Hanaki's seal hall on Konats")
+  nextStep()
+end
+
+function M.archway()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "the First Seal", i = 1, leg = {
+    { cmds = M.otherworld }, { wait = "You fly up high above the area!", timeout = 30 },
+    { survey = "Sacred Kai World" }, "e", { wait = "An old stone archway stands", timeout = 15 },
+    "enter archway", { wait = "Hall of the First Seal Archway", timeout = 15 }, "n", { wait = "First Seal Antechamber", timeout = 15 },
+  } }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "With the Kai archivist. Next: look tablet in the five alcoves, inscribe on the Seal Floor in that order, say seal. moro doesn't do this yet: paste me the log")
+  end
+  info("green", "Off to the First Seal (Sacred Kai World, Otherworld)")
+  nextStep()
+end
+
 -- "Sister Voll steps out of the dark at the end of the block, and the riot here has a leader."
 function M.leader(name)
   if not run.active then return end
@@ -1302,8 +1353,11 @@ function M.line(l)
     return info("green", "Merus has the Brigade star chart")
   end
   if l:find("^Merus says, 'Hanaki keeps the seal hall on Konats") then
-    return info("green", "Next: Konats, the seal hall north of Konaria Prime: enter pagoda, say drill to Hanaki; then the sealstone to the archway beside Sacred Kai World in Otherworld (enter archway), group for the escaped copy. moro doesn't do this yet: paste me the log")
+    if not M.auto then return info("green", "Next: Hanaki's seal hall on Konats: moro stage sealhall") end
+    return tempTimer(2, function() if not run.active then M.sealHall() end end)
   end
+  local call = l:match("^Hanaki calls: (%a+)%. Answer 'sever") or l:match("^A strike%. Repeat 'sever (%a+)'")
+  if call then return send("sever " .. call) end
   if l:find("^Merus says, 'Bring a group%. Take the boarding tube east") then
     if not M.auto then return info("green", "Next: the Brigade ship (bring a group): moro stage brigade") end
     info("green", "Next: the Brigade ship. Bring a group; moro stage brigade when you're ready")
@@ -1398,6 +1452,8 @@ M.STAGES = {
   { "oriz",        "All seven: back to Oriz in the dragon clan shrine",                     function() M.oriz() end },
   { "stone",       "With the dragon stone chip: out into space and pursue Merus",            function() M.stoneToMerus() end },
   { "brigade",     "Group: the Brigade ship - airlock code, the three coils low/middle/high, Majora, Saganbo", function() M.brigade() end },
+  { "sealhall",    "Konats: Hanaki's seal hall north of Konaria Prime, the sever drill",       function() M.sealHall() end },
+  { "archway",     "Otherworld: survey to Sacred Kai World, the archway east of it, the Kai archivist", function() M.archway() end },
 }
 local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end
@@ -1409,6 +1465,7 @@ M.HELP = {
   { "moro auto [on|off]",      "Chain every stage by itself (default on; off only shows the next command)" },
   { "moro decode a d <words>", "Decode words by hand with a key" },
   { "moro space <cmd>",        "Command that takes you somewhere you can leave into space (default crecall)" },
+  { "moro otherworld <cmds>",  "Commands (;-separated, aliases work) to get above King Kai's planet (default recall;fly;fly)" },
   { "moro attack <cmd>",       "Attack used on rivals and escapees (default de)" },
   { "moro stop",               "Stop whatever is running" },
   { "moro update",             "Update MoroQuest to the latest release" },
@@ -1458,6 +1515,7 @@ function M.command(c, arg)
   elseif c == "galley" then M.galley()
   elseif c == "interrogate" or c == "crew" then M.interrogate()
   elseif c == "space" and arg then M.space = arg; info("white", "To space: " .. arg .. ", then leave")
+  elseif c == "otherworld" and arg then M.otherworld = arg; info("white", "Above King Kai's planet: " .. arg)
   elseif c == "attack" and arg then M.attack = arg; info("white", "Rival attack: " .. arg)
   elseif c == "stop" then M.stop()
   else M.help() end
