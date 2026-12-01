@@ -45,6 +45,27 @@ CKMudUpdate("DataLords2")
 raise("sysDownloadDone", downloads[1].file); runTimers()
 check(calls[1] == "uninstall dl2" and calls[2]:match("^install "), "removes the old dl2 copy, skips the absent DataLords2")
 
+-- an .xml download older than the installed copy is not installed
+local fileText
+io.open = function() if fileText then return { read = function() return fileText end, close = function() end } end end
+reset({ "gumshoe" })
+CKMudUpdate("Gumshoe", "gumshoe.xml")   -- installed: 9.9.9 (getPackageInfo)
+fileText = "G.VERSION = '1.14.5'"
+raise("sysDownloadDone", downloads[1].file); runTimers()
+check(#calls == 0, "an older release is not installed over a newer copy")
+check(next(handlers) == nil, "handlers cleaned up after refusing a downgrade")
+reset({ "gumshoe" })
+CKMudUpdate("Gumshoe", "gumshoe.xml")
+fileText = "G.VERSION = '9.10.0'"
+raise("sysDownloadDone", downloads[1].file); runTimers()
+check(calls[1] == "uninstall gumshoe" and calls[2]:match("^install "), "a newer release is installed")
+reset({ "gumshoe" })
+CKMudUpdate("Gumshoe", "gumshoe.xml")
+fileText = "G.VERSION = '9.9.9'"
+raise("sysDownloadDone", downloads[1].file); runTimers()
+check(calls[2] and calls[2]:match("^install "), "the same version is installed again")
+fileText = nil
+
 downloadFile = nil
 reset({})
 CKMudUpdate("Gumshoe")

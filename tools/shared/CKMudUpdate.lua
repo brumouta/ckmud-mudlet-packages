@@ -10,6 +10,28 @@ CKMudUpdate_LEGACY = { DataLords2 = { "dl2" }, Gumshoe = { "gumshoe" } }
 
 local function say(color, msg) cecho("\n<" .. color .. ">[update] <white>" .. msg .. "\n") end
 
+-- the version inside a downloaded .xml package (an .mpackage is zipped: unknown, so it installs)
+local function downloadedVersion(file)
+  if not file:match("%.xml$") or not io or not io.open then return nil end
+  local ok, f = pcall(io.open, file, "r")
+  if not ok or not f or not f.read then return nil end
+  local text = f:read("*a") or ""
+  f:close()
+  return text:match("VERSION = '(%d[%d%.]*)'") or text:match('VERSION = "(%d[%d%.]*)"')
+end
+
+-- true when version a is older than b ("1.14.5" < "1.15.1")
+local function older(a, b)
+  local x, y = {}, {}
+  for n in tostring(a):gmatch("%d+") do x[#x + 1] = tonumber(n) end
+  for n in tostring(b):gmatch("%d+") do y[#y + 1] = tonumber(n) end
+  if #x == 0 or #y == 0 then return false end
+  for i = 1, math.max(#x, #y) do
+    if (x[i] or 0) ~= (y[i] or 0) then return (x[i] or 0) < (y[i] or 0) end
+  end
+  return false
+end
+
 local function versionOf(names, current)
   if type(getPackageInfo) == "function" then
     for _, name in ipairs(names) do
@@ -54,6 +76,12 @@ function CKMudUpdate(pkg, asset, current)
   done = registerAnonymousEventHandler("sysDownloadDone", function(_, path)
     if path ~= file then return end
     forget()
+    -- never swap a newer copy (a local build) for an older release
+    local got = downloadedVersion(file)
+    if before and got and older(got, before) then
+      os.remove(file)
+      return say("yellow", "The latest " .. pkg .. " release is " .. got .. ", older than yours (" .. before .. "); keeping " .. before)
+    end
     -- from a timer, so it doesn't run inside the package it is removing
     tempTimer(0, function()
       local installed = {}
