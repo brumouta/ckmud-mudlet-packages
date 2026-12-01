@@ -760,6 +760,34 @@ wait(10)
 ok(joined() == "look | s | say case hard", "robots walk you out: say case anyway: " .. joined())
 respond = nil
 
+-- the room we're leaving is shown again before the move (a look, a repaint): keep waiting
+do
+  sent = {}; G.running = true; G.room = "Inner Hall"
+  respond = function(c)
+    if c == "n" then tempTimer(0.1, function()
+      if G.room == "Inner Hall" and not G.echoDone then G.echoDone = true; gum.line("Inner Hall") end
+      tempTimer(0.3, function() gum.line(G.room == "Inner Hall" and "Portrait Gallery" or "Garden Hall") end) end)
+    elseif c == "w" then tempTimer(0.2, function() gum.line("West Corridor") end) end
+  end
+  local got
+  G.walk("West Corridor", function(r) got = r end)
+  wait(10)
+  ok(got == true and G.room == "West Corridor" and joined() == "n | n | w", "a repaint of the old room mid-walk: still arrives: " .. joined())
+  -- pushed somewhere else we know: find the way from there
+  sent = {}; G.room = "Inner Hall"
+  respond = function(c)
+    if c == "n" and G.room == "Inner Hall" and not G.pushed then G.pushed = true; tempTimer(0.2, function() gum.line("Kitchen") end)
+    elseif c == "e" then tempTimer(0.2, function() gum.line("Inner Hall") end)
+    elseif c == "n" then tempTimer(0.2, function() gum.line(G.room == "Inner Hall" and "Portrait Gallery" or "Garden Hall") end)
+    elseif c == "w" then tempTimer(0.2, function() gum.line("West Corridor") end) end
+  end
+  got = nil
+  G.walk("West Corridor", function(r) got = r end)
+  wait(10)
+  ok(got == true and G.room == "West Corridor" and joined() == "n | e | n | n | w", "landed somewhere else: walks on from there: " .. joined())
+  respond = nil; G.echoDone = nil; G.pushed = nil
+end
+
 -- back to Jaco after a case: one step through any exit (no known way from here), the robots walk you out
 sent = {}; G.room = "East Corridor"; local savedPath = G.path
 G.path = function() return nil end

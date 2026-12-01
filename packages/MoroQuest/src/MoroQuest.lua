@@ -763,6 +763,24 @@ function M.waybillReport()
   end
 end
 
+-- moro anchorage: out into space, `survey <landmark> fly` to the Brigade Anchorage, `enter` the
+-- freighter, then the waybill
+M.anchorageMark = M.anchorageMark or 11
+function M.anchorage()
+  M.stop()
+  M.waybillDue = nil
+  local leg = { M.space, "leave", { wait = "You fly up into the air." },
+    "survey " .. M.anchorageMark .. " fly", { wait = "You have arrived at", timeout = 180 },
+    "enter", { wait = "Macareni Docking Collar", timeout = 20 } }
+  run = { active = true, tried = {}, trigs = {}, planet = "the Brigade Anchorage", i = 1, leg = leg }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    run.timer = tempTimer(1, function() run.timer = nil; M.waybill() end)
+  end
+  info("green", "Off to the Brigade Anchorage (landmark " .. M.anchorageMark .. ")")
+  nextStep()
+end
+
 -- moro waybill: from the Docking Collar, read the waybill and every crate on the way north
 function M.waybill()
   M.stop()
@@ -913,7 +931,13 @@ function M.line(l)
   end
   if l:find("lifted this waybill off a Macareni gang courier", 1, true) then
     M.waybillDue = true
-    return info("green", "Next: the Macareni freighter at the Brigade Anchorage (landmark 11; you need to breathe in vacuum). Once aboard, moro waybill reads the crates for you")
+    local mark = l:match("landmark (%d+)")
+    if mark then M.anchorageMark = tonumber(mark) end
+    if M.auto then
+      info("green", "Off to the Macareni freighter (you need to breathe in vacuum; moro stop to stop)")
+      return tempTimer(2, function() if not run.active then M.anchorage() end end)
+    end
+    return info("green", "Next: the Macareni freighter at the Brigade Anchorage (landmark " .. M.anchorageMark .. "; you need to breathe in vacuum): moro anchorage")
   end
   if l == "Macareni Docking Collar" and M.waybillDue and M.auto and not run.active then
     M.waybillDue = nil
@@ -969,6 +993,7 @@ M.HELP = {
   { "moro vault",              "After the riots: past Warden Irico to Moro's Vault, get sealstone, then back to Merus" },
   { "moro merus",              "pursue merus: back to his office (from the Prison Planet too) to hand in the sealstone" },
   { "moro vials [planet]",     "Each world still to bottle (or one): vortex there, find the grey patch, kill the escapee, bottle it" },
+  { "moro anchorage",          "Out into space, survey 11 fly to the Brigade Anchorage, enter the freighter, then the waybill" },
   { "moro waybill",            "On the Macareni freighter's Docking Collar: read the waybill and each hold's crate, show the mismatched line" },
   { "moro hunt",               "Already on a world's surface map: find the grey patch from here (calibrate as you go)" },
   { "moro space <cmd>",       "Command that takes you somewhere you can leave into space (default crecall)" },
@@ -1002,6 +1027,7 @@ function M.command(c, arg)
   elseif c == "vials" or c == "vial" then M.vials(arg)
   elseif c == "hunt" or c == "calibrate" then M.huntHere()
   elseif c == "waybill" or c == "crates" then M.waybill()
+  elseif c == "anchorage" or c == "freighter" then M.anchorage()
   elseif c == "space" and arg then M.space = arg; info("white", "To space: " .. arg .. ", then leave")
   elseif c == "attack" and arg then M.attack = arg; info("white", "Rival attack: " .. arg)
   elseif c == "stop" then M.stop()

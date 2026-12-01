@@ -16,6 +16,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `moro vault` | After the riots: past Warden Irico to Moro's Vault, `get sealstone`, then `pursue merus` to hand it in (runs by itself) |
 | `moro merus` | `pursue merus` to hand in the sealstone |
 | `moro vials [planet]` | Go to each world still to bottle (or just one), find the grey patch, kill the escapee and bottle the vial |
+| `moro anchorage` | Fly to the Brigade Anchorage, board the freighter, then the waybill |
 | `moro waybill` | On the Macareni freighter's Docking Collar: read the waybill and every hold's crate, and show the line that doesn't match |
 | `moro hunt` | Already on a world's surface map: find the grey patch from where you are |
 | `moro space <cmd>` | What gets you somewhere you can `leave` into space (default `crecall`, the Galactic Federation clan hall) |
@@ -106,9 +107,11 @@ finds nothing, so start `moro hunt` out on the map. If you lose the spectrometer
 ## The waybill
 
 Merus's next job is the Macareni gang freighter at the Brigade Anchorage (landmark 11 on the
-survey). You need to be able to breathe in vacuum. Getting there is up to you. Once you're on
-the Docking Collar, it runs `look waybill`, then walks north through the eight holds (Forward
+survey). You need to be able to breathe in vacuum. After Merus's briefing it goes there by
+itself: `crecall`, `leave`, `survey 11 fly` (the landmark number comes from Merus's line), then
+`enter`. On the Docking Collar it runs `look waybill`, then walks north through the eight holds (Forward
 Cargo Checkpoint to the Secured Energy Freight Bay) and runs `look crates` in each one. It
 checks every crate against its waybill line (units, contents, seal) and shows the line that
 doesn't match, along with the `tally` to type. It doesn't send `tally` itself yet. Run
-`moro waybill` to start it by hand.
+`moro anchorage` to start it by hand, or `moro waybill` if you're already on the Docking
+Collar.

@@ -441,6 +441,10 @@ respond = function(c)
     for _, b in ipairs(BILL) do say("Crate " .. b[1] .. ", " .. b[2] .. " units, " .. b[3] .. ".") end
     return say("")
   end
+  if c == "crecall" then at = 0; return say("Galactic Federation HeadQuarters") end
+  if c == "leave" then return say("You fly up into the air.") end
+  if c == "survey 11 fly" then return say("You have arrived at Brigade Anchorage.") end
+  if c == "enter" then at = 1; return say("Macareni Docking Collar") end
   if c == "n" and at < #rooms then at = at + 1; return say(rooms[at]) end
   if c == "look crates" then
     local b = BILL[at - 1]
@@ -449,10 +453,9 @@ respond = function(c)
   end
 end
 moro.line("Merus says, 'The Patrol lifted this waybill off a Macareni gang courier. Their freighter is at the Brigade Anchorage, landmark 11 on the survey.'")
-say("Macareni Docking Collar")
 run(60)
 all = table.concat(sent, "|")
-ok(all:find("look waybill|n|look crates|n|look crates", 1, true), "reads the waybill, then each hold's crate: " .. all:sub(1, 60))
+ok(all:find("crecall|leave|survey 11 fly|enter|look waybill|n|look crates|n|look crates", 1, true), "reads the waybill, then each hold's crate: " .. all:sub(1, 60))
 ok(at == #rooms, "walks to the Secured Energy Freight Bay")
 ok(LOG:find("Waybill line 8, crate 846: waybill 87 units, hold 78", 1, true) and LOG:find("tally 8", 1, true), "finds crate 846: 87 on the waybill, 78 in the hold")
 respond = nil

@@ -269,19 +269,30 @@ function G.walk(to, cb, retried)
     if i > #p then return cb(true) end
     local pats = { { "@arrived", "ok" } }
     for _, b in ipairs(BLOCKED) do pats[#pats + 1] = b end
-    cmd(p[i].dir, pats, G.stepTimeout, function(k)
+    local from, echoed = G.room, false
+    local function result(k)
       if k == "ok" and G.room == p[i].room then return step() end
       -- the house can move you on its own (once a case is over, the robots walk you out to the
       -- Front Steps): landing where you were going is still a success
       if k == "ok" and G.room == to then return cb(true) end
-      -- no answer (lag, or other output in the way): look where we are and try once more
-      if k == "timeout" and not retried then
+      -- the room we're leaving shown again (a look, a repaint) before the move: wait for the move
+      if k == "ok" and G.room == from and not echoed then
+        echoed = true
+        return expect(pats, G.stepTimeout, result)
+      end
+      if not retried then
         retried = true
-        return cmd("look", { { "@arrived", "ok" } }, G.stepTimeout, function() G.walk(to, cb, true) end)
+        -- somewhere we know (pushed, or a step landed late): find the way from here
+        if k == "ok" and G.EXITS[G.room] then return G.walk(to, cb, true) end
+        -- no answer (lag, or other output in the way): look where we are and try once more
+        if k == "timeout" then
+          return cmd("look", { { "@arrived", "ok" } }, G.stepTimeout, function() G.walk(to, cb, true) end)
+        end
       end
       info("red", "Lost the way to " .. to .. " (" .. (k == "ok" and ("ended up in " .. tostring(G.room)) or k) .. ")")
       cb(false)
-    end)
+    end
+    cmd(p[i].dir, pats, G.stepTimeout, result)
   end
   step()
 end
