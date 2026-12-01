@@ -33,6 +33,10 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `galley` | After the tally: into the galley to question the crew |
 | `interrogate` | In the galley: question the crew and `unmask` the impostor |
 | `bridge` | After the unmask: north from the galley to Boss Macareni on the bridge |
+| `namek` | With Merus's dragon radar: Namek, the shrine east of Moori's Village, Oriz |
+| `radar` | On Namek's surface: follow the radar to all seven balls, kill the two lieutenants |
+| `oriz` | All seven: back to Oriz in the dragon clan shrine |
+| `stone` | With the dragon stone chip: out into space and pursue Merus |
 | `wardcell` | With Boss Macareni's ward cell: `pursue merus` |
 | `warden` | `pursue irico` with the ward cell, then take his log back to Merus |
 | `wardenpad` | Already on the Prison Planet: walk on up to Warden Irico's office |
@@ -143,5 +147,17 @@ it walks north to the Macareni Bridge and attacks Boss Macareni. He drops a humm
 Irico, and `pursue irico` reaches him straight from Merus's office. Irico takes the cell and reads
 the restored log ("Saganbo's crew filed a flight plan for Namek"), and it pursues Merus again to
 hand that in (1,000,000,000 zenni and 10,000 tokens). When Merus says "Say 'ready'" it answers.
-He hands you a dragon radar for Namek (the shrine east of Moori's village), which isn't automated
-yet. Clerk Ista's 'records' job at the Duty Clerk's Counter isn't part of it.
+He hands you a dragon radar for Namek. Clerk Ista's 'records' job at the Duty Clerk's Counter isn't part of it.
+
+## The dragon balls
+
+With Merus's dragon radar it goes through Namek's vortex, flies to Moori's Village (`survey`),
+steps east to the dragon clan shrine door, `enter`, and goes north to Oriz in the basin hall. Then
+it walks back out (`s`, `leave`) and keeps using `radar`. It always says the nearest signal's
+distance and direction ("Nearest signal: 11 squares, south east."), so it follows that, a few
+steps at a time when far away and one at a time when close. Five balls lie on the plain ("The
+radar chimes. You lift the ... 3 of 7."). Two walk with the Brigade's lieutenants ("The radar
+shrieks: Yuzun is here"), and it kills them for the ball. With all seven it flies back to Oriz
+(`pursue` can't find him from the surface). He turns them to stone and gives you a chip, and it
+takes the chip to Merus (out into space, then `pursue merus`) and says ready. His next job, a
+group fight on the Brigade's ship, isn't automated yet.
