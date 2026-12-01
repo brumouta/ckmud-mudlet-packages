@@ -706,3 +706,33 @@ ok(all:find("n|e|e|enter vortex|survey|survey 5 fly|n|enter pagoda|n|say drill|s
 ok(ci > #CALLS, "answers all eight calls (and the strike)")
 ok(where == "ante" and LOG:find("With the Kai archivist", 1, true), "then Otherworld: Sacred Kai World, the archway, the archivist")
 respond = nil
+
+-- 13. the First Seal: read the five tablets, inscribe them in order, say seal
+moro.stop()
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+local R = {}
+local function lk(a, d, b, back) R[a .. "|" .. d] = b; R[b .. "|" .. back] = a end
+lk("First Seal Antechamber", "w", "Sunken Alcove", "e")
+lk("First Seal Antechamber", "e", "Pillared Alcove", "w")
+lk("First Seal Antechamber", "n", "Seal Stair Landing", "s")
+lk("Seal Stair Landing", "n", "Upper Alcove", "s")
+lk("Upper Alcove", "w", "Quiet Alcove", "e")
+lk("Upper Alcove", "e", "High Alcove", "w")
+lk("Upper Alcove", "n", "Seal Floor", "s")
+local TAB = { ["Sunken Alcove"] = "third mark is the wave", ["Pillared Alcove"] = "second mark is the eye",
+  ["Upper Alcove"] = "first mark is the star", ["Quiet Alcove"] = "fifth mark is the root", ["High Alcove"] = "fourth mark is the sun" }
+local at, inscribed, sealed = "First Seal Antechamber", {}, false
+respond = function(c)
+  if R[at .. "|" .. c] then at = R[at .. "|" .. c]; return say(at) end
+  if c == "look tablet" and TAB[at] then return say("The " .. TAB[at] .. ".") end
+  local g = c:match("^inscribe (%a+)$")
+  if g and at == "Seal Floor" then inscribed[#inscribed + 1] = g; return end
+  if c == "say seal" and at == "Seal Floor" then sealed = true end
+end
+moro.stage("seal")
+run(60)
+ok(table.concat(inscribed, ",") == "star,eye,wave,sun,root", "inscribes star, eye, wave, sun, root: " .. table.concat(inscribed, ","))
+ok(sealed, "then says seal")
+respond = nil

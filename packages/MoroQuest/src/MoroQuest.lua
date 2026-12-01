@@ -1155,9 +1155,47 @@ function M.archway()
   } }
   run.finish = function()
     clear(); run.active = false; run.leg = nil
-    info("green", "With the Kai archivist. Next: look tablet in the five alcoves, inscribe on the Seal Floor in that order, say seal. moro doesn't do this yet: paste me the log")
+    info("green", "With the Kai archivist")
+    if M.auto then run.timer = tempTimer(2, function() run.timer = nil; M.firstSeal() end) end
   end
   info("green", "Off to the First Seal (Sacred Kai World, Otherworld)")
+  nextStep()
+end
+
+-- The First Seal: `look tablet` (the full word: "l tablet" shows only the stone) in the five
+-- alcoves ("The second mark is the eye."), then on the Seal Floor `inscribe` the five in order and
+-- say seal. Keep the sealstone loose in your inventory. A wrong mark costs sixty seconds.
+M.marks = M.marks or {}
+local ORDINAL = { first = 1, second = 2, third = 3, fourth = 4, fifth = 5 }
+function M.firstSeal()
+  M.stop()
+  M.marks = {}
+  local ANTE, UP = "First Seal Antechamber", "Upper Alcove"
+  local look = function() return { "look tablet", { wait = " mark is the ", timeout = 10 } } end
+  local leg = {}
+  local function add(...) for _, st in ipairs({ ... }) do leg[#leg + 1] = st end end
+  add(W(ANTE, { "w", "Sunken Alcove" }));                                 add(unpack(look()))
+  add(W("Sunken Alcove", { "e", ANTE }, { "e", "Pillared Alcove" }));      add(unpack(look()))
+  add(W("Pillared Alcove", { "w", ANTE }, { "n", "Seal Stair Landing" }, { "n", UP })); add(unpack(look()))
+  add(W(UP, { "w", "Quiet Alcove" }));                                     add(unpack(look()))
+  add(W("Quiet Alcove", { "e", UP }, { "e", "High Alcove" }));             add(unpack(look()))
+  add(W("High Alcove", { "w", UP }, { "n", "Seal Floor" }), { delay = 1 })
+  add({ call = function()
+    local order = {}
+    for i = 1, 5 do
+      if not M.marks[i] then M.stop(); return info("yellow", "Missing the " .. i .. " mark: look tablet in each alcove, then inscribe by hand") end
+      order[i] = M.marks[i]
+    end
+    info("green", "First Seal: " .. table.concat(order, ", "))
+    for i, g in ipairs(order) do tempTimer(i, function() send("inscribe " .. g) end) end
+    tempTimer(#order + 1, function() send("say seal") end)
+  end }, { delay = 8 })
+  run = { active = true, tried = {}, trigs = {}, planet = "the First Seal", i = 1, leg = leg }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "Pattern inscribed and seal said (paste me what happens next)")
+  end
+  info("green", "Reading the five alcove tablets")
   nextStep()
 end
 
@@ -1356,6 +1394,12 @@ function M.line(l)
     if not M.auto then return info("green", "Next: Hanaki's seal hall on Konats: moro stage sealhall") end
     return tempTimer(2, function() if not run.active then M.sealHall() end end)
   end
+  local nth, glyph = l:match("^The (%a+) mark is the (%a+)%.")
+  if nth and ORDINAL[nth] then M.marks[ORDINAL[nth]] = glyph; return end
+  if l:find("^The wrong mark breaks the pattern") then
+    if run.active and run.planet == "the First Seal" then M.stop() end
+    return info("yellow", "Wrong mark: wait sixty seconds, then moro stage seal")
+  end
   local call = l:match("^Hanaki calls: (%a+)%. Answer 'sever") or l:match("^A strike%. Repeat 'sever (%a+)'")
   if call then return send("sever " .. call) end
   if l:find("^Merus says, 'Bring a group%. Take the boarding tube east") then
@@ -1454,6 +1498,7 @@ M.STAGES = {
   { "brigade",     "Group: the Brigade ship - airlock code, the three coils low/middle/high, Majora, Saganbo", function() M.brigade() end },
   { "sealhall",    "Konats: Hanaki's seal hall north of Konaria Prime, the sever drill",       function() M.sealHall() end },
   { "archway",     "Otherworld: survey to Sacred Kai World, the archway east of it, the Kai archivist", function() M.archway() end },
+  { "seal",        "At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, say seal", function() M.firstSeal() end },
 }
 local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end

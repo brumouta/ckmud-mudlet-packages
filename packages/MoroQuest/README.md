@@ -41,6 +41,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `brigade` | Group fight on the Brigade ship: airlock code, the three coils low/middle/high, Majora, Saganbo |
 | `sealhall` | Konats: Hanaki's seal hall north of Konaria Prime and the sever drill |
 | `archway` | Otherworld: survey to Sacred Kai World, the archway east of it, the Kai archivist |
+| `seal` | At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, say seal |
 | `wardcell` | With Boss Macareni's ward cell: `pursue merus` |
 | `warden` | `pursue irico` with the ward cell, then take his log back to Merus |
 | `wardenpad` | Already on the Prison Planet: walk on up to Warden Irico's office |
@@ -189,5 +190,9 @@ says drill, then answers each call ("Hanaki calls: edge.") with `sever edge`. "A
 repeat the same word. After the eighth call it goes to Otherworld: `moro otherworld` (default
 `recall;fly;fly`; set it to your own `ot` if you like) gets above King Kai's planet, then it
 surveys to Sacred Kai World, steps east to the old stone archway, `enter archway`, and goes north
-to the Kai archivist. The archivist's tablet puzzle (`look tablet` in five alcoves, `inscribe` on
-the Seal Floor, say seal) isn't automated yet.
+to the Kai archivist. Then it reads the five alcove tablets with `look tablet`, spelled out in full, since `l tablet`
+only describes the stone. The tablets are in the Sunken (west), Pillared (east), Upper (north
+twice), Quiet (west of Upper) and High (east of Upper) alcoves, each with one line like "The second
+mark is the eye.". It goes up to the Seal Floor (north of the Upper Alcove), runs `inscribe` on
+the five marks in order, a second apart, and says seal. Keep the sealstone loose in your
+inventory, not in a bag. A wrong mark costs sixty seconds; then run `moro stage seal`.
