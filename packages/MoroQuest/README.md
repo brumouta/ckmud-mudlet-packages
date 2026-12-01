@@ -4,7 +4,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 
 | Command | What it does |
 |---|---|
-| (automatic) | Walk up to the Galactic King on the Command Deck and the rest runs by itself: `say breakout`, `pursue merus`, `look prisonmanifest`, `decipher` each name, back into Merus's office to report, the five bulletins, the transmission, the Prison Planet's Power Core and the cell-block riots |
+| (automatic) | Walk up to the Galactic King on the Command Deck and the rest runs by itself: `say breakout`, `pursue merus`, `look prisonmanifest`, `decipher` each name, back into Merus's office to report, the five bulletins, the transmission, the Prison Planet's Power Core, the cell-block riots and the sealstone back to Merus |
 | `moro decipher` | Send `decipher` for each name |
 | `moro auto [on\|off]` | Chain the steps by itself (default on). Off: it only shows the names (click to decipher) and the next command |
 | `moro decode a d <words>` | Decode words by hand with any key |
@@ -13,6 +13,8 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `moro prison` | Fly to the Prison Planet, land, walk to the Power Core and solve the breaker plaque (runs by itself after the transmission) |
 | `moro core` | Already on the Prison Planet: walk on to the Power Core from wherever you are on the way |
 | `moro riots` | After the core: kill the riot leaders in blocks B, D and C, then go up to the Administrative Stair (runs by itself) |
+| `moro vault` | After the riots: past Warden Irico to Moro's Vault, `get sealstone`, then `pursue merus` to hand it in (runs by itself) |
+| `moro merus` | `pursue merus` to hand in the sealstone |
 | `moro space <cmd>` | What gets you somewhere you can `leave` into space (default `crecall`, the Galactic Federation clan hall) |
 | `moro attack <cmd>` | Attack used on rivals that jump you on the way (default `de`) |
 | `moro stop` | Stop the bulletin or comms run |
@@ -77,3 +79,11 @@ Core it walks back up to the Central Guard Post (under Arrival Records) and on t
 Exercise Pen, block D's Nest (down the Cell Wing Stair, west) and block C's Chapel (east), fighting
 each leader as it steps out ("... goes down. 2 of 3 blocks quiet."). After the last one it goes up
 to the Administrative Stair, towards Warden Irico. Clerk Ista's 'records' job isn't part of it.
+
+## The vault
+
+After the riots it goes up the Administrative Stair to Warden Irico's office (he opens his vault),
+then through the Records Passage, the archives and the Evidence Lockup down to Moro's Vault and
+takes the sealstone. `pursue merus` gets you from there straight to his office, where he takes it
+and pays you (1,000,000,000 zenni and 10,000 tokens). Analyst Venn's 'inspectors' job on the way
+isn't part of it.

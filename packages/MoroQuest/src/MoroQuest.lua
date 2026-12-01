@@ -13,6 +13,8 @@
 -- 5. The riots: with the lights back on, a riot leader waits at the far end of cell blocks B, D
 --    and C. Walk to each, kill it ("... goes down. 2 of 3 blocks quiet."), then head up towards
 --    Warden Irico's office.
+-- 6. The vault: past the Warden, through the archives to Moro's Vault, `get sealstone`, and take
+--    it back to Merus (`pursue merus` reaches him from the vault).
 moro = moro or {}
 local M = moro
 
@@ -524,9 +526,50 @@ function M.riots()
   end
   run.finish = function()
     clear(); run.active = false; run.leg = nil
-    info("green", "Cell blocks quiet. Warden Irico is upstairs: find his antechamber from here (Administration)")
+    info("green", "Cell blocks quiet: on to Warden Irico and the vault")
+    if M.auto then run.timer = tempTimer(1, function() run.timer = nil; M.vault() end) end
   end
   info("green", "Riots: off to the leaders in blocks B, D and C")
+  nextStep()
+end
+
+-- ---------------------------------------------------------------- 6. the vault and the sealstone
+M.VAULT_LEGS = {
+  { walk = { { "n", "Officers' Landing" }, { "n", "Duty Office" }, { "n", "Warden's Antechamber" },
+             { "n", "Warden's Office" } },
+    from = "Administrative Stair" },
+  { walk = { { "e", "Records Passage" }, { "e", "Admission Archive" }, { "n", "Sentence Archive" },
+             { "n", "Inspection Records" }, { "w", "Evidence Office" }, { "w", "Evidence Lockup" },
+             { "d", "Vault Corridor" }, { "d", "Moro's Vault" } },
+    from = "Warden's Office" },
+  "get sealstone", { wait = "You lift the sealstone", timeout = 15 },
+}
+
+-- moro vault: from the Administrative Stair (or anywhere along the way to the vault)
+function M.vault()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "the vault", i = 1, leg = {} }
+  for _, s in ipairs(M.VAULT_LEGS) do run.leg[#run.leg + 1] = s end
+  run.walkPos = -1   -- `look` first to see where on the way you are
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "Got the sealstone: taking it to Merus")
+    if M.auto then run.timer = tempTimer(1, function() run.timer = nil; M.merus() end) end
+  end
+  info("green", "Off to Warden Irico and Moro's Vault")
+  nextStep()
+end
+
+-- moro merus: `pursue merus` reaches his office from the vault (no flying needed); he takes the
+-- sealstone as you walk in ("A Kai seal, ten million years old...") and pays you
+function M.merus()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "Merus", i = 1, leg = { { pursue = "merus" } } }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "With Merus and the sealstone")
+  end
+  info("green", "Off to Merus with the sealstone")
   nextStep()
 end
 
@@ -645,6 +688,9 @@ function M.line(l)
     if M.auto then return tempTimer(2, function() M.riots() end) end
     return info("green", "moro riots walks to each block's leader")
   end
+  if l:find("^Merus says, 'A Kai seal, ten million years old") then
+    return info("green", "Merus has the sealstone. That's as far as moro goes for now")
+  end
   local leader = l:match("^(.-) steps out of the dark at the end of the block")
   if leader then return M.leader(leader) end
   local quiet = l:match(" goes down%. (%d+) of %d+ blocks quiet")
@@ -664,7 +710,7 @@ end
 
 -- ---------------------------------------------------------------- `moro` alias
 M.HELP = {
-  { "(automatic)",             "Walk up to the Galactic King (Command Deck): the rest runs by itself, through the cell-block riots" },
+  { "(automatic)",             "Walk up to the Galactic King (Command Deck): the rest runs by itself, up to the sealstone back to Merus" },
   { "moro decipher",           "Send decipher for each name" },
   { "moro auto [on|off]",      "Chain every step by itself: breakout, Merus, decipher, report, bulletins (default on)" },
   { "moro decode a d <words>", "Decode words by hand with a key" },
@@ -673,6 +719,8 @@ M.HELP = {
   { "moro prison",             "Fly to the Prison Planet and walk to the Power Core, then solve the plaque (after the transmission)" },
   { "moro core",               "Already on the Prison Planet: walk on to the Power Core from wherever you are on the way" },
   { "moro riots",              "After the core: kill the riot leaders in blocks B, D and C (runs by itself), then up to Administration" },
+  { "moro vault",              "After the riots: past Warden Irico to Moro's Vault, get sealstone, then back to Merus" },
+  { "moro merus",              "pursue merus: back to his office (from the Prison Planet too) to hand in the sealstone" },
   { "moro space <cmd>",       "Command that takes you somewhere you can leave into space (default crecall)" },
   { "moro attack <cmd>",       "Attack used on rivals that jump you on the way (default de)" },
   { "moro stop",               "Stop whatever run is going" },
@@ -699,6 +747,8 @@ function M.command(c, arg)
   elseif c == "prison" then M.prison()
   elseif c == "core" then M.prison(true)
   elseif c == "riots" or c == "riot" then M.riots()
+  elseif c == "vault" or c == "sealstone" then M.vault()
+  elseif c == "merus" then M.merus()
   elseif c == "space" and arg then M.space = arg; info("white", "To space: " .. arg .. ", then leave")
   elseif c == "attack" and arg then M.attack = arg; info("white", "Rival attack: " .. arg)
   elseif c == "stop" then M.stop()

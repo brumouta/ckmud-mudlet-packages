@@ -316,4 +316,32 @@ ok(LOG:find("riots in blocks B, C and D", 1, true), "the core comes back: off to
 ok(all:find("de voll", 1, true) and all:find("de pyke", 1, true) and all:find("de krugg", 1, true), "fights all three leaders: " .. all:sub(1, 80))
 ok(killed == 3 and here == "Administrative Stair", "ends on the Administrative Stair (" .. here .. ")")
 ok(LOG:find("Cell blocks quiet", 1, true), "says the blocks are quiet")
+
+-- 6. the vault, the sealstone and back to Merus (chained after the riots)
+for _, leg in ipairs(moro.VAULT_LEGS) do
+  if leg.walk then
+    local prev = leg.from
+    for _, r in ipairs(leg.walk) do exits[prev .. "|" .. r[1]] = r[2]; prev = r[2] end
+  end
+end
+exits["Patrol Station Hangar|n"] = "Docking Ring"; exits["Docking Ring|n"] = "Patrol Concourse"
+exits["Patrol Concourse|u"] = "Merus's Office"
+local riotRespond = respond
+respond = function(c)
+  if c == "get sealstone" then return say("You lift the sealstone from the ancient seal. It is cold, and split clean down the middle. Merus will want to see it.") end
+  if c == "pursue merus" then
+    here = "Merus's Office"
+    say("Merus says, 'A Kai seal, ten million years old, split down the middle. Whatever was in that vault is loose.'")
+    say(here); return say("You have successfully tracked down Merus!")
+  end
+  return riotRespond(c)
+end
+moro.stop(); here = "Administrative Stair"
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+moro.vault()
+run(60)
+all = table.concat(sent, "|")
+ok(all:find("look|n|n|n|n|e|e|n|n|w|w|d|d|get sealstone|pursue merus", 1, true), "Warden, vault, sealstone, Merus: " .. all)
+ok(here == "Merus's Office" and LOG:find("Merus has the sealstone", 1, true), "hands it to Merus")
 respond = nil
