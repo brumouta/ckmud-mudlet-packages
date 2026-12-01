@@ -283,7 +283,7 @@ G.stop = function(...)
 end
 
 -- The version, also written out in mud.plugin.register below (test.lua checks they match)
-G.VERSION = '1.14.5'
+G.VERSION = '1.15.1'
 
 if not CLIENT then
   -- Mudlet: show it in Package Manager. An .xml package has no config.lua, so its name, version,
@@ -332,8 +332,8 @@ for _, h in ipairs(G.HELP) do help[#help + 1] = { command = h[1], description = 
 
 P = mud.plugin.register{
   -- Written out (not variables) so the catalog tools can read them. Raise the version on every
-  -- change, so the client offers the update (1.14.5: gum repeat stays on across an update).
-  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.14.5',
+  -- change, so the client offers the update (1.15.1: presents unwrapped from the start of a Christmas case, as soon as each is ready).
+  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.15.1',
   description = "Jaco's party mysteries at the Briefs house (help mansion): walks the house, searches every room, questions every guest, opens the sealed rooms, confronts the secrets and works out who did it.",
   settings = {
     { key = 'auto', label = 'After Open case: run it and accuse when sure', type = 'boolean', default = true },

@@ -105,6 +105,7 @@ function G.newCase()
   G.analyses = nil         -- analyzes left
   G.secrets = {}           -- [guest] = { what, room, confronted, phrase }
   G.phrase = nil           -- Bulma's Suite voice lock
+  G.phraseMiss = 0
   G.unsearched = {}        -- rooms the notebook still lists
   G.searched = {}          -- rooms this script finished searching
   G.unquestioned = {}      -- [guest] = true
@@ -115,7 +116,8 @@ function G.newCase()
   G.portraits, G.plaque, G.code = {}, nil, nil
   G.inspected, G.logsRead, G.plated, G.analyzed = false, {}, nil, nil
   G.passage = nil            -- locked room: where the hidden way in starts
-  G.presents, G.unwrapped, G.unwrapAt, G.tag = false, {}, nil, nil   -- Christmas: the weapon's empty case is in a present
+  G.presents, G.unwrapped, G.unwrapAt, G.tag = false, {}, nil, nil
+  G.presentsSeason, G.presentLine = false, nil   -- presents under the tree tonight; the one that held the weapon   -- Christmas: the weapon's empty case is in a present
   G.plateTried, G.analyzeTried, G.darkWarned = false, false, false
   G.akw = { suspects = {}, weapons = {}, rooms = {}, format = nil }  -- keywords from `accuse`
   G.tries = {}
@@ -254,7 +256,7 @@ end
 local BLOCKED = { { "^Alas, you cannot go that way", "blocked" }, { "^Three hundred G pin you", "blocked" },
                   { "^The voice lock blinks red", "blocked" } }
 
-function G.walk(to, cb)
+function G.walk(to, cb, retried)
   if G.room == to then return cb(true) end
   local p = G.path(G.room, to)
   if not p then
@@ -272,6 +274,11 @@ function G.walk(to, cb)
       -- the house can move you on its own (once a case is over, the robots walk you out to the
       -- Front Steps): landing where you were going is still a success
       if k == "ok" and G.room == to then return cb(true) end
+      -- no answer (lag, or other output in the way): look where we are and try once more
+      if k == "timeout" and not retried then
+        retried = true
+        return cmd("look", { { "@arrived", "ok" } }, G.stepTimeout, function() G.walk(to, cb, true) end)
+      end
       info("red", "Lost the way to " .. to .. " (" .. (k == "ok" and ("ended up in " .. tostring(G.room)) or k) .. ")")
       cb(false)
     end)
@@ -655,16 +662,23 @@ function G.line(l)
   if l:find("hidden in a present under the tree") then G.presents = true end
   -- "The house robots are watching. Give it 22 more seconds."
   local wait = l:match("^The house robots are watching%. Give it (%d+) more seconds?")
-  if wait then G.unwrapAt = G.clock() + tonumber(wait) + 1 - G.UNWRAP_COOLDOWN; G.unwrapToldWait = true end
+  if wait then
+    -- learn the cooldown from the last present opened (it was a minute, now it's 15 seconds)
+    if G.lastOpenAt then
+      local cd = math.floor(G.clock() - G.lastOpenAt + tonumber(wait) + 1)
+      if cd >= 5 and cd <= 120 then G.UNWRAP_COOLDOWN = cd end
+    end
+    G.unwrapAt = G.clock() + tonumber(wait) + 1 - G.UNWRAP_COOLDOWN; G.unwrapToldWait = true
+  end
   local cw, cr = l:match("the empty case of the (.-), its foam.-keeps it in the (.-), so")
   if cw then G.weapon = cw; G.weaponCands = { { name = cw, room = roomName(cr) } }; G.case.kind = "sabotage" end
   -- a present: "Under the paper: the empty case of the Battle Jacket Mk.0! The gift tag reads: To Bulma, from someone with a quiet ki."
   -- accomplices: the weapon itself, "Under the paper: the Dream Ray! The gift tag reads: ..."
-  if not cw and (l:find("mpty case of the ") or l:find("^Under the paper:")) then
-    for _, c in ipairs(G.weaponCands) do
-      if l:find("the " .. c.name, 1, true) then G.weapon = c.name; G.weaponCands = { c }; break end
-    end
-  end
+  -- Unwrapped before the remains named the two weapons: kept, and matched once they do.
+  if l:find("^Under the paper:") then G.presentLine = l end
+  if not cw and (l:find("mpty case of the ") or l:find("^Under the paper:")) then G.matchPresent(l) end
+  -- "Six presents sit under the tree in the Grand Hall. One of them is not a present."
+  if l:find("presents sit under the tree") then G.presentsSeason = true end
   -- the gift tag says how the culprit looks: as good as a verified clue
   local tag = l:match("gift tag reads: .-from someone with (.-)%.?$")
   if tag then
@@ -690,6 +704,7 @@ function G.line(l)
   if w1 then
     G.weaponCands = { { name = w1, room = roomName(r1) }, { name = w2, room = roomName(r2) } }
     G.inspected = true
+    if G.presentLine then G.matchPresent(G.presentLine) end
   end
   local a, b = l:match("stopped between (%a+) and (%a+)%.")
   if a and TIMES[a] and TIMES[b] then
@@ -1294,13 +1309,26 @@ function G.nearest(t)
   return best
 end
 
--- Christmas presents: one unwrap a minute, until the weapon's case turns up
-G.UNWRAP_COOLDOWN = 62
+-- Christmas presents: one unwrap per cooldown (learned from the robots' wait), until the
+-- present with the gift tag turns up
+G.UNWRAP_COOLDOWN = 16   -- not kept across a reload: an older version left 62 here
+G.UNWRAP_DETOUR = 6   -- steps worth walking to unwrap the next present as soon as it can be
 function G.nextPresent()
   for n = 1, 6 do if not G.unwrapped[n] then return n end end
 end
+-- The present names one of the two weapons: that's the weapon
+function G.matchPresent(l)
+  for _, c in ipairs(G.weaponCands) do
+    if l:find("the " .. c.name, 1, true) then G.weapon = c.name; G.weaponCands = { c }; return true end
+  end
+end
+
+-- Unwrap when the notebook says the weapon is in a present, and at Christmas always, from the
+-- start of the case: the one present that isn't a present carries a gift tag, a clue as good as
+-- a verified one (it can turn a best guess into a sure answer)
 function G.unwrapWait()
-  if not G.presents or G.weapon or not G.nextPresent() or (G.tries.unwrap or 0) >= 12 then return nil end
+  local wanted = (G.presents and not G.weapon) or (G.presentsSeason and not G.tag)
+  if not wanted or G.presentLine or not G.nextPresent() or (G.tries.unwrap or 0) >= 30 then return nil end
   return math.max(0, (G.unwrapAt or -1e9) + G.UNWRAP_COOLDOWN - G.clock())
 end
 function G.unwrapReady() return G.unwrapWait() == 0 end
@@ -1386,7 +1414,11 @@ end
 
 function DO.phrase(_, cb)
   cmd("say " .. G.phrase, { { "^The voice lock chimes green", "ok" } }, G.stepTimeout, function(k)
-    if k ~= "ok" then info("yellow", "The voice lock didn't take '" .. G.phrase .. "'"); G.phrase = nil end
+    if k ~= "ok" then
+      -- no answer at all may just be lag: one more try before giving the phrase up
+      G.phraseMiss = (G.phraseMiss or 0) + 1
+      if k ~= "timeout" or G.phraseMiss >= 2 then info("yellow", "The voice lock didn't take '" .. G.phrase .. "'"); G.phrase = nil end
+    end
     cb()
   end)
 end
@@ -1425,14 +1457,15 @@ end
 
 function DO.unwrap(_, cb)
   local n = G.nextPresent()
-  if not n or G.weapon then return cb() end
+  if not n then return cb() end
   tried("unwrap")
   cmd("unwrap " .. n, { { "mpty case of the", "found" }, { "^Under the paper:", "found" }, { "^Inside: ", "opened" }, { "house robots are watching", "cool" }, { "seconds?", "cool" }, { "[Ww]ait", "cool" },
                         { "at Christmas only", "none" }, { "already", "done" } }, G.stepTimeout, function(k)
     -- the robots say how long is left; otherwise a minute from now
     if k ~= "cool" or not G.unwrapToldWait then G.unwrapAt = G.clock() end
+    if k == "found" or k == "opened" then G.lastOpenAt = G.clock() end
     G.unwrapToldWait = nil
-    if k == "none" then G.presents = false
+    if k == "none" then G.presents, G.presentsSeason = false, false
     elseif k ~= "cool" then G.unwrapped[n] = true end
     if k == "found" then G.stale = true end
     later(1, cb)
@@ -1473,6 +1506,11 @@ plan = function()
   if not G.running then return end
   local t = G.todo()
   local room = G.nearest(t)
+  -- a present is ready: go and unwrap it first if the Grand Hall is not far
+  if t["Grand Hall"] and room ~= "Grand Hall" and G.room and G.unwrapReady() then
+    local p = G.path(G.room, "Grand Hall")
+    if p and #p <= G.UNWRAP_DETOUR then room = "Grand Hall" end
+  end
   if room then
     G.reread = false
     return G.walk(room, function(ok)
@@ -1500,8 +1538,11 @@ finish = function()
   }, function()
     -- the notebook can arrive after its wait ran out (a slow answer): if it turned out the weapon
     -- is in a present, go back for it instead of settling for a guess
-    if G.running and G.unwrapWait() ~= nil then G.reread = false; return plan() end
+    -- and a present still to open is worth the wait unless the answer is already sure
     local r = G.solve()
+    if G.running and G.unwrapWait() ~= nil and ((G.presents and not G.weapon) or not r.sure) then
+      G.reread = false; return plan()
+    end
     -- each check at most once a case, so an answer this script misreads can't loop
     if r.plate and G.plateTried then r.plate = nil end
     if r.analyze and G.analyzeTried then r.analyze = nil end

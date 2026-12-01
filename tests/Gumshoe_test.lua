@@ -860,11 +860,15 @@ local function hasTask(room, kind)
 end
 ok(G.presents and hasTask("Grand Hall", "unwrap") and G.nextPresent() == 1, "presents: the weapon lead sends it to unwrap in the Grand Hall")
 G.unwrapped[1] = true; G.unwrapAt = now
-ok(not hasTask("Grand Hall", "unwrap") and G.unwrapWait() > 55 and G.nextPresent() == 2, "presents: then a minute's wait before present 2")
+ok(not hasTask("Grand Hall", "unwrap") and G.unwrapWait() > 10 and G.nextPresent() == 2, "presents: then the cooldown before present 2")
 wait(G.UNWRAP_COOLDOWN)
 ok(hasTask("Grand Hall", "unwrap"), "presents: and after it, the next one")
 feed({ "The house robots are watching. Give it 22 more seconds." })
 ok(G.unwrapWait() == 23, "presents: the robots' wait is used as told: " .. tostring(G.unwrapWait()))
+-- the cooldown is learned from the robots: opened at now, told 13 more seconds 2 seconds later
+G.lastOpenAt = now; now = now + 2
+feed({ "The house robots are watching. Give it 13 more seconds." })
+ok(G.UNWRAP_COOLDOWN == 16 and G.unwrapWait() == 14, "presents: cooldown learned from the robots: " .. G.UNWRAP_COOLDOWN)
 feed({ "Shoved out of sight: the empty case of the Capsule Taser, its foam still shaped to it. Dr. Briefs keeps it in the Kitchen, so whoever rigged it took it from there earlier in the night." })
 ok(G.weapon == "Capsule Taser" and G.unwrapWait() == nil and not hasTask("Grand Hall", "unwrap"), "presents: the case found, no more unwrapping")
 -- the real present line: "Mk.0" doesn't cut the name short, and the gift tag settles the ki clues
@@ -878,6 +882,21 @@ G.evidence = { [1] = { text = "fresh scorch marks, the wallpaper still smoking",
 G.weighEvidence()
 ok(G.tag and G.tag.val == "quiet" and G.evidence[5].state == "genuine" and G.evidence[1].state == "planted",
   "presents: the gift tag's quiet ki makes the still air genuine and the scorch marks planted")
+-- Christmas: unwrap from the start, before the remains name the weapons; match the find later
+G.newCase(); G.room = nil; G.clock = function() return now end
+feed({ "Six presents sit under the tree in the Grand Hall. One of them is not a present. Unwrap them one at a time." })
+ok(G.presentsSeason and hasTask("Grand Hall", "unwrap"), "presents: at Christmas, unwrapping starts before the remains are read")
+feed({ "Under the paper: the Dream Ray! The gift tag reads: To Bulma, from someone with a heavy tread." })
+ok(G.unwrapWait() == nil and not G.weapon, "presents: found early, no more unwrapping, the weapon still to be matched")
+feed({ "The damage tells its own story: no mark at all; whoever it was simply went out like a light. Either the Lights Out Capsule from the Study, or the Dream Ray from the Family Lounge. Both are missing." })
+ok(G.weapon == "Dream Ray" and #G.weaponCands == 1, "presents: the remains name the two, the early find picks the Dream Ray")
+G.newCase(); G.clock = function() return now end
+feed({ "Six presents sit under the tree in the Grand Hall. One of them is not a present. Unwrap them one at a time.",
+       "The damage tells its own story: crushed, not struck, as if the room's gravity leaned on one spot. Either the Gravity Gauntlet from the Robot Workshop, or the Battle Jacket Mk.0 from the Grand Hall. Both are missing." })
+ok(hasTask("Grand Hall", "unwrap"), "presents: weapons named, still unwrapping for the gift tag")
+feed({ "Under the paper: the Hoi Poi Hornets! The gift tag reads: To Bulma, from someone with a flaring ki." })
+ok(not hasTask("Grand Hall", "unwrap") and G.tag and G.tag.val == "flaring", "presents: the tagged present found (a locked room's weapon too), stop")
+
 -- accomplices: the present holds the weapon itself
 G.newCase(); G.presents = true
 feed({ "The damage tells its own story: no mark at all; whoever it was simply went out like a light. Either the Lights Out Capsule from the Study, or the Dream Ray from the Family Lounge. Both are missing.",
