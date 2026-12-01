@@ -8,6 +8,8 @@
 -- and play the transmission.
 -- 3. The recorded transmission: clan recall (`crecall`, Galactic Federation HQ), leave, fly to the Galactic Patrol Station and
 --    walk to its Communications Deck, where Jaco's recording plays (landmark for the Prison Planet).
+-- 4. The Power Core: fly to the Prison Planet, land, walk to the Power Core, read the plaque and
+--    `reroute` the four breakers in the order its clues allow (worked out by trying every order).
 moro = moro or {}
 local M = moro
 
@@ -116,7 +118,7 @@ function M.parseLeft(text)
   return left
 end
 
-local nextStep, nextLeg
+local nextStep, nextLeg, doWalk
 
 local function stepDone() clear(); run.i = run.i + 1; nextStep() end
 
@@ -140,6 +142,30 @@ local function doSurvey(area, arrive)
     timeout(180, "the flight to " .. area)
   end)
   timeout(15, area .. " in the survey list")
+end
+
+-- { walk = { {dir, room}, ... }, from = "Start room" }: one move at a time, going by the room
+-- names, so after a rival (or anything else) it carries on from wherever you are
+doWalk = function(step)
+  clear()
+  local route = step.walk
+  local function arrived(pos)
+    run.walkPos = pos
+    if pos >= #route then run.walkPos = nil; return stepDone() end
+    send(route[pos + 1][1])
+  end
+  onRe([[^.*$]], function()
+    local l = line or ""
+    if l == step.from then return arrived(0) end
+    for i, r in ipairs(route) do
+      if l == r[2] then
+        if run.walkPos ~= i then arrived(i) end
+        return
+      end
+    end
+  end)
+  timeout(step.timeout or 120, "the walk to " .. route[#route][2])
+  if run.walkPos then send("look") else arrived(0) end
 end
 
 nextStep = function()
@@ -183,6 +209,7 @@ nextStep = function()
   end
   if type(step) == "string" then send(step); run.i = run.i + 1; return nextStep() end
   if step.pursue then return doPursue(step.pursue) end
+  if step.walk then return doWalk(step) end
   if step.survey then return doSurvey(step.survey, step.arrive) end
   if step.wait then
     clear()
@@ -241,9 +268,150 @@ function M.comms()
     clear(); run.active = false; run.leg = nil
     info("green", "Transmission played: next is the Prison Planet"
       .. (M.landmark and (", landmark " .. M.landmark .. " on the Space Map survey") or ""))
+    if M.auto then run.timer = tempTimer(2, function() run.timer = nil; M.prison() end) end
   end
   info("green", "Off to the Station's comms deck")
   nextStep()
+end
+
+-- ---------------------------------------------------------------- 4. the Power Core
+-- M.space, leave, fly to the Prison Planet, `land` on its Landing Pad, then walk to the Power Core
+-- (the route the landing pad's notice gives) and read the plaque.
+M.TO_CORE = {
+  { "n", "Shielded Approach" }, { "n", "Customs Apron" }, { "n", "Outer Yard" }, { "n", "Gatehouse" },
+  { "n", "Escort Gate" }, { "n", "Arrival Cage" }, { "n", "Prisoner Ramp" }, { "n", "Admission Stair" },
+  { "e", "Workshop Stair" }, { "d", "Workers' Muster" }, { "w", "Tool Issue Cage" },
+  { "w", "Maintenance Office" }, { "w", "Pump Repair Bay" }, { "d", "Power Stair" },
+  { "n", "Power Control Vestibule" }, { "n", "Power Core" },
+}
+M.PRISON = { "leave",
+  { survey = "Prison Planet", arrive = "You have arrived at Prison Planet." },
+  "land", { wait = "Landing Pad" },
+  { walk = M.TO_CORE, from = "Landing Pad" },
+  "look plaque" }
+
+-- moro prison: from anywhere; moro core: already on the Prison Planet's Landing Pad (or on the way)
+function M.prison(fromPad)
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "the Power Core", i = 1, leg = {} }
+  if fromPad then
+    run.leg[1] = { walk = M.TO_CORE, from = "Landing Pad" }
+    run.walkPos = -1   -- position unknown: `look` first
+    run.leg[2] = "look plaque"
+  else
+    run.leg[1] = M.space
+    for _, s in ipairs(M.PRISON) do run.leg[#run.leg + 1] = s end
+  end
+  run.finish = function() clear(); run.active = false; run.leg = nil end
+  info("green", "Off to the Prison Planet's Power Core")
+  nextStep()
+end
+
+-- The plaque: "Breaker order for today: Green is never last. Green goes last unless red goes
+-- first. Gold sits beside red." Each clue becomes a test on an order; every order of the
+-- breakers is tried and the one that passes them all is sent as `reroute <color>` four times.
+local ORD = { first = 1, second = 2, third = 3, fourth = 4, fifth = 5 }
+local function place(word, n) if word == "last" then return n end return ORD[word] end
+
+-- Returns a test function(pos, n) for one clue, or nil if the clue isn't understood
+function M.clue(s)
+  s = s:lower():gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
+  local GO = "%a+"     -- goes / is / comes / sits / stands ...
+  local a, p, b, q
+  -- "<a> goes last unless <b> goes first"
+  a, p, b, q = s:match("^(%a+) " .. GO .. " (%a+) unless (%a+) " .. GO .. " (%a+)$")
+  if a and place(p, 4) and place(q, 4) then
+    return function(pos, n) return pos[a] == place(p, n) or pos[b] == place(q, n) end
+  end
+  -- "<a> goes first if <b> goes last"
+  a, p, b, q = s:match("^(%a+) " .. GO .. " (%a+) if (%a+) " .. GO .. " (%a+)$")
+  if a and place(p, 4) and place(q, 4) then
+    return function(pos, n) return pos[b] ~= place(q, n) or pos[a] == place(p, n) end
+  end
+  -- "<a> is never last" / "<a> is not first"
+  a, p = s:match("^(%a+) " .. GO .. " never (%a+)$")
+  if not a then a, p = s:match("^(%a+) " .. GO .. " not (%a+)$") end
+  if not a then a, p = s:match("^(%a+) never " .. GO .. " (%a+)$") end
+  if a and place(p, 4) then return function(pos, n) return pos[a] ~= place(p, n) end end
+  -- "<a> is last" / "<a> goes first"
+  a, p = s:match("^(%a+) " .. GO .. " (%a+)$")
+  if a and place(p, 4) then return function(pos, n) return pos[a] == place(p, n) end end
+  -- "<a> sits beside <b>" / "is next to" ; "never sits beside" / "is not next to"
+  local neg = s:find(" never ") or s:find(" not ")
+  a, b = s:match("^(%a+) .-beside (%a+)$")
+  if not a then a, b = s:match("^(%a+) .-next to (%a+)$") end
+  if a then
+    return function(pos) return (math.abs(pos[a] - pos[b]) == 1) == (not neg) end
+  end
+  -- "<a> goes before <b>" / "comes after"
+  a, b = s:match("^(%a+) .-before (%a+)$")
+  if a then return function(pos) return (pos[a] < pos[b]) == (not neg) end end
+  a, b = s:match("^(%a+) .-after (%a+)$")
+  if a then return function(pos) return (pos[a] > pos[b]) == (not neg) end end
+end
+
+local unpack = table.unpack or unpack   -- Mudlet's Lua is 5.1
+local function permutations(list)
+  local out = {}
+  local function go(prefix, rest)
+    if #rest == 0 then out[#out + 1] = prefix; return end
+    for i = 1, #rest do
+      local p, r = { unpack(prefix) }, { unpack(rest) }
+      p[#p + 1] = table.remove(r, i)
+      go(p, r)
+    end
+  end
+  go({}, list)
+  return out
+end
+
+-- text: everything after "Breaker order for today:"; colors: the breakers in the room
+-- Returns the orders that fit and the clues that weren't understood
+function M.solve(text, colors)
+  local tests, unknown = {}, {}
+  for sentence in text:gmatch("[^%.]+") do
+    if sentence:find("%a") then
+      local f = M.clue(sentence)
+      if f then tests[#tests + 1] = f else unknown[#unknown + 1] = (sentence:gsub("^%s+", "")) end
+    end
+  end
+  local fits = {}
+  for _, order in ipairs(permutations(colors)) do
+    local pos = {}
+    for i, c in ipairs(order) do pos[c] = i end
+    local good = true
+    for _, f in ipairs(tests) do
+      local okc, res = pcall(f, pos, #order)
+      if not okc or not res then good = false; break end
+    end
+    if good then fits[#fits + 1] = order end
+  end
+  return fits, unknown
+end
+
+M.breakers = M.breakers or {}
+function M.plaque(text)
+  local colors = M.breakers
+  if #colors < 2 then colors = { "gold", "green", "blue", "red" } end
+  local fits, unknown = M.solve(text, colors)
+  if #unknown > 0 then info("yellow", "Clues I don't know yet: " .. table.concat(unknown, "; ")) end
+  if #fits == 1 then
+    local order = fits[1]
+    info("green", "Breaker order: " .. table.concat(order, ", "))
+    if M.auto then
+      for _, c in ipairs(order) do send("reroute " .. c) end
+    else
+      cecho("<grey>  send: reroute " .. table.concat(order, ", reroute ") .. "\n")
+    end
+    return order
+  end
+  if #fits == 0 then
+    info("red", "No order fits those clues - work it out by hand: reroute <color> for each")
+  else
+    local opts = {}
+    for _, o in ipairs(fits) do opts[#opts + 1] = table.concat(o, " ") end
+    info("yellow", "More than one order fits: " .. table.concat(opts, " | ") .. " - pick one by hand")
+  end
 end
 
 -- A rival jumps you on the way: fight back, then pick the step up again (redo the pursue)
@@ -289,7 +457,7 @@ local lastBreakout = 0
 local function now() return type(getEpoch) == "function" and getEpoch() or os.time() end
 
 -- ---------------------------------------------------------------- every line
-local buf
+local buf, plaqueBuf
 function M.line(l)
   if type(l) ~= "string" then return end
   if l:find("Here is the prisoner manifest", 1, true) then   -- (the rest may wrap onto the next line)
@@ -320,6 +488,26 @@ function M.line(l)
   end
   local landmark = l:match("The recording ends with coordinates: .-landmark (%d+)")
   if landmark then M.landmark = tonumber(landmark) end
+  local color = l:match("^The (%a+) breaker stands by the core%.")
+  if color then
+    if not M._breakerRun then M.breakers = {} end
+    M._breakerRun = true
+    M.breakers[#M.breakers + 1] = color:lower()
+    return
+  end
+  M._breakerRun = nil
+  if plaqueBuf then
+    if l == "" or l:find("^%[") or #plaqueBuf >= 6 then
+      local text = table.concat(plaqueBuf, " ")
+      plaqueBuf = nil
+      M.plaque(text)
+    else
+      plaqueBuf[#plaqueBuf + 1] = l
+      return
+    end
+  end
+  local clues = l:match("^Breaker order for today:%s*(.*)$")
+  if clues then plaqueBuf = { clues }; return end
   local rival = l:match("^(.-) flies out of nowhere and attacks you!")
   if rival then return M.rival(rival) end
   if l:find("^%s*Prisoner manifest%.") then buf = { l }
@@ -332,15 +520,17 @@ end
 
 -- ---------------------------------------------------------------- `moro` alias
 M.HELP = {
-  { "(automatic)",             "Walk up to the Galactic King (Command Deck): the rest runs by itself, up to the transmission" },
+  { "(automatic)",             "Walk up to the Galactic King (Command Deck): the rest runs by itself, up to the Power Core" },
   { "moro decipher",           "Send decipher for each name" },
   { "moro auto [on|off]",      "Chain every step by itself: breakout, Merus, decipher, report, bulletins (default on)" },
   { "moro decode a d <words>", "Decode words by hand with a key" },
   { "moro bulletins [planet]", "Post the wanted bulletins at every spaceport still to do (or one planet)" },
   { "moro comms",              "Go to the Station's comms deck for the recorded transmission (after the bulletins)" },
+  { "moro prison",             "Fly to the Prison Planet and walk to the Power Core, then solve the plaque (after the transmission)" },
+  { "moro core",               "Already on the Prison Planet: walk on to the Power Core from wherever you are on the way" },
   { "moro space <cmd>",       "Command that takes you somewhere you can leave into space (default crecall)" },
   { "moro attack <cmd>",       "Attack used on rivals that jump you on the way (default de)" },
-  { "moro stop",               "Stop the bulletin or comms run" },
+  { "moro stop",               "Stop the bulletin, comms or Prison Planet run" },
   { "moro update",             "Update MoroQuest to the latest release" },
 }
 function M.help()
@@ -361,6 +551,8 @@ function M.command(c, arg)
     info("green", table.concat(out, ", "))
   elseif c == "bulletins" or c == "post" then M.bulletins(arg)
   elseif c == "comms" or c == "transmission" then M.comms()
+  elseif c == "prison" then M.prison()
+  elseif c == "core" then M.prison(true)
   elseif c == "space" and arg then M.space = arg; info("white", "To space: " .. arg .. ", then leave")
   elseif c == "attack" and arg then M.attack = arg; info("white", "Rival attack: " .. arg)
   elseif c == "stop" then M.stop()

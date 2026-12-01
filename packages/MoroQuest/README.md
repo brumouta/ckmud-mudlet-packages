@@ -4,12 +4,14 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 
 | Command | What it does |
 |---|---|
-| (automatic) | Walk up to the Galactic King on the Command Deck and the rest runs by itself: `say breakout`, `pursue merus`, `look prisonmanifest`, `decipher` each name, back into Merus's office to report, the five bulletins and the transmission |
+| (automatic) | Walk up to the Galactic King on the Command Deck and the rest runs by itself: `say breakout`, `pursue merus`, `look prisonmanifest`, `decipher` each name, back into Merus's office to report, the five bulletins, the transmission and the Prison Planet's Power Core |
 | `moro decipher` | Send `decipher` for each name |
 | `moro auto [on\|off]` | Chain the steps by itself (default on). Off: it only shows the names (click to decipher) and the next command |
 | `moro decode a d <words>` | Decode words by hand with any key |
 | `moro bulletins [planet]` | Post the wanted bulletins at every spaceport still to do (or just one planet) |
 | `moro comms` | Go to the Station's comms deck for the recorded transmission (runs by itself after the last bulletin) |
+| `moro prison` | Fly to the Prison Planet, land, walk to the Power Core and solve the breaker plaque (runs by itself after the transmission) |
+| `moro core` | Already on the Prison Planet: walk on to the Power Core from wherever you are on the way |
 | `moro space <cmd>` | What gets you somewhere you can `leave` into space (default `crecall`, the Galactic Federation clan hall) |
 | `moro attack <cmd>` | Attack used on rivals that jump you on the way (default `de`) |
 | `moro stop` | Stop the bulletin or comms run |
@@ -44,3 +46,18 @@ After the fifth bulletin it heads to the Station's comms deck: `crecall` (the Ga
 clan hall; change it with `moro space`), `leave`, fly to the Galactic Patrol Station (number read from `survey`), `enter`,
 then `n n w` to the Communications Deck, where Jaco's recording plays. It shows the landmark it
 gives for the Prison Planet (landmark 12 on the Space Map survey).
+
+## The Power Core
+
+After the transmission it flies to the Prison Planet (`survey`, then `land`, not `enter`) and walks
+the route the landing pad's notice gives: north to the Admission Stair, east to the Workshop Stair,
+down to Workers' Muster, west through the Tool Issue Cage and Maintenance Office to the Pump Repair
+Bay, down, then north through the Power Control Vestibule to the Power Core. It goes one room at a
+time by the room names, so a rival on the way doesn't throw it off.
+
+There it reads `look plaque` and tries every order of the four breakers against the clues, e.g.
+"Green is never last. Green goes last unless red goes first. Gold sits beside red." gives red, gold,
+green, blue, then sends `reroute <color>` for each. It knows clues like *is never last*, *goes
+first*, *goes last unless X goes first*, *sits beside* / *next to*, *before* / *after*. A clue it
+doesn't know is shown; if the rest still leave only one order it goes ahead, otherwise it lists the
+orders that fit and leaves it to you.

@@ -195,3 +195,53 @@ say("Saganbo. All five names: report to Merus. Walk into his office with the man
 say("Merus says, 'Five names. Four of them we can find. Here are the wanted bulletins: 'post bulletins' at the spaceports.'")
 run(2)
 ok(#sent == 0 and LOG:find("moro bulletins", 1, true), "auto off: nothing sent, shows the command")
+
+-- 4. the Power Core -------------------------------------------------------------------
+local fits = moro.solve("Green is never last. Green goes last unless red goes first. Gold sits beside red.", { "gold", "green", "blue", "red" })
+ok(#fits == 1 and table.concat(fits[1], ",") == "red,gold,green,blue", "the plaque from the log: red, gold, green, blue")
+local f2, unk = moro.solve("Blue goes first. Red comes after gold. Gold is not next to blue. Something odd here.", { "gold", "green", "blue", "red" })
+ok(#unk == 1 and #f2 == 1 and table.concat(f2[1], ",") == "blue,green,gold,red", "before/after, not next to, an unknown clue: " .. (f2[1] and table.concat(f2[1], ",") or "none"))
+ok(#moro.solve("Red is last. Red goes first.", { "gold", "green", "blue", "red" }) == 0, "clues that can't all hold: no order")
+
+-- the trip, walk and plaque, with a rival on the way
+moro.stop(); moro.auto = true
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent = {}
+local rooms = { ["Landing Pad"] = {} }
+local here = "Landing Pad"
+local rivalOnce = true
+respond = function(c)
+  if c == "survey" then say("12. Prison Planet, go East")
+  elseif c == "survey 12 fly" then say("You have arrived at Prison Planet.")
+  elseif c == "land" then say("Landing Pad"); say("A prison landing droid checks the departure lane.")
+  elseif c == "look" then say(here)
+  elseif c == "look plaque" then
+    say("Breaker order for today: Green is never last. Green goes last unless red goes first. Gold sits beside red.")
+    say("")
+  elseif c:match("^de ") then say("Rax the Saiyan is dead!  R.I.P.")
+  else
+    for _, r in ipairs(moro.TO_CORE) do
+      if r[1] == c and not rooms[r[2]] then
+        rooms[r[2]] = true; here = r[2]
+        say(here)
+        if here == "Gatehouse" and rivalOnce then rivalOnce = false; say("Rax the Saiyan flies out of nowhere and attacks you!") end
+        if here == "Power Core" then
+          for _, col in ipairs({ "gold", "green", "blue", "red" }) do say("The " .. col .. " breaker stands by the core.") end
+          say("A brass plaque is bolted beside the breakers.")
+        end
+        return
+      end
+    end
+  end
+end
+moro.prison()
+run(30)
+local all = table.concat(sent, "|")
+ok(all:find("^crecall|leave|survey|survey 12 fly|land|n|"), "flies there and lands: " .. all:sub(1, 60))
+ok(all:find("de rax", 1, true) and all:find("de rax|look|n", 1, true), "a rival on the way: fights, looks, walks on")
+ok(all:find("w|d|n|n|look plaque|reroute red|reroute gold|reroute green|reroute blue$"), "walks to the core and reroutes: " .. all:sub(-90))
+local moves = 0
+for _, c in ipairs(sent) do if c == "n" or c == "e" or c == "w" or c == "d" then moves = moves + 1 end end
+ok(moves == #moro.TO_CORE, "no extra moves (" .. moves .. ")")
+respond = nil
