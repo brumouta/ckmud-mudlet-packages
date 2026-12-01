@@ -10,6 +10,7 @@ local realExit = os.exit
 local now = 1795000000
 local out, sent, timers, triggers, aliases, handlers, files, effects = {}, {}, {}, {}, {}, {}, {}, {}
 local nextId = 1
+pkgVersion = '1.14.2'   -- what Package Manager says about the installed gumshoe.xml (gum update test)
 local function id() nextId = nextId + 1; return nextId end
 local function json(s)  -- enough JSON for the test payloads
   if s == 'true' then return true elseif s == 'false' then return false end
@@ -64,8 +65,9 @@ local function env(mudlet)
     e.downloadFile = function(path, url) effects[#effects + 1] = {'download', path, url} end
     e.getPackages = function() return { 'gumshoe', 'Gumshoe', 'Autolearn' } end
     e.uninstallPackage = function(n) effects[#effects + 1] = {'uninstall', n} end
-    e.installPackage = function(p) effects[#effects + 1] = {'install', p} end
-    e.getPackageInfo = function() return '' end
+    e.installPackage = function(p) effects[#effects + 1] = {'install', p}; pkgVersion = '9.9.9' end
+    e.getPackageInfo = function(n, k) return (n == 'gumshoe' and k == 'version') and pkgVersion or '' end
+    e.setPackageInfo = function(n, k, v) effects[#effects + 1] = {'info', n, k, v} end
   end
   return e
 end
@@ -121,7 +123,7 @@ check('trigger and alias recreated', next(triggers) ~= nil and next(aliases) ~= 
 
 -- the alias and colours
 input('gum help'); local h = output()
-check('gum help prints help, with gum repeat', h:find('Gumshoe, Jaco') ~= nil and h:find('gum repeat') ~= nil, h)
+check('gum help prints help, with gum repeat', h:find('Gumshoe [%d.]+, Jaco') ~= nil and h:find('gum repeat') ~= nil, h)
 check('no colour names the client lacks', not h:find('<cyan>') and not h:find('<grey>') and h:find('<sky_blue>') ~= nil, h)
 input('gum status'); check('gum status works', output():find('gum status') ~= nil)
 input('gum bogus'); check('unknown command message', output():find("Unknown command 'bogus'") ~= nil)
@@ -252,7 +254,14 @@ check('Mudlet: one trigger and one regex alias', count_of(triggers) == 1 and cou
 input('gum help'); h = output()
 check('Mudlet: gum help with gum repeat, Mudlet colours untouched', h:find('gum repeat') ~= nil and h:find('<cyan>') ~= nil, h)
 check('Mudlet: gum help lists gum update', h:find('gum update') ~= nil, h)
-effects = {}; input('gum update')
+local declared = src:match("mud%.plugin%.register{.-version = '([%d.]+)'")
+check('Mudlet: gum help shows the version, the same one the client registers',
+  declared ~= nil and h:find('Gumshoe ' .. declared, 1, true) ~= nil, tostring(declared))
+local infos = {}
+for _, x in ipairs(effects) do if x[1] == 'info' and x[2] == 'gumshoe' then infos[x[3]] = x[4] end end
+check('Mudlet: Package Manager gets the version, title and author', infos.version == declared and infos.author == 'Vorrac' and infos.title ~= nil, tostring(infos.version))
+effects = {}; output(); input('gum update')
+check('Mudlet: gum update says which version you have', output():find('you have 1.14.2', 1, true) ~= nil)
 local dl
 for _, x in ipairs(effects) do if x[1] == 'download' then dl = x end end
 check('Mudlet: gum update downloads gumshoe.xml from the latest release, keeping its name',
@@ -263,6 +272,8 @@ local swapped = {}
 for _, x in ipairs(effects) do if x[1] == 'uninstall' or x[1] == 'install' then swapped[#swapped + 1] = x[1] .. ' ' .. x[2] end end
 check('Mudlet: then swaps out the old Gumshoe.mpackage and gumshoe.xml for it', table.concat(swapped, ', ') ==
   'uninstall Gumshoe, uninstall gumshoe, install /package/Gumshoe-update/gumshoe.xml', table.concat(swapped, ', '))
+advance(3)
+check('Mudlet: and which one it got', output():find('Gumshoe updated: 1.14.2 -> 9.9.9', 1, true) ~= nil)
 output()
 sent = {}; E.gum.room = 'Entrance Hall'; input('gum go kitchen')
 check('Mudlet: walks straight away, no plugin control', #sent > 0 and count('claim') == 0, #sent)

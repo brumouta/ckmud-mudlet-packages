@@ -1608,7 +1608,7 @@ G.HELP = {
 }
 
 function G.help()
-  cecho("\n<cyan>Gumshoe, Jaco's party cases at the Briefs house:\n")
+  cecho("\n<cyan>Gumshoe" .. (G.VERSION and (" " .. G.VERSION) or "") .. ", Jaco's party cases at the Briefs house:\n")
   for _, h in ipairs(G.HELP) do cecho(("  <yellow>%-16s<white>%s\n"):format(h[1], h[2])) end
   cecho("  <grey>gum case to open one with Jaco, step inside, then gum run.\n")
 end

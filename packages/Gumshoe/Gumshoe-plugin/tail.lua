@@ -61,7 +61,7 @@ G.command = function(c, arg)
   -- Gumshoe.mpackage too); the client updates its plugins itself
   if c == 'update' then
     if CLIENT or type(CKMudUpdate) ~= 'function' then return G.info('yellow', 'The client updates its plugins itself: see Plugins') end
-    return CKMudUpdate('Gumshoe', 'gumshoe.xml')
+    return CKMudUpdate('Gumshoe', 'gumshoe.xml', function() return gum.VERSION end)
   end
   command(c, arg)
   if c == 'auto' then
@@ -278,7 +278,28 @@ G.stop = function(...)
   return r
 end
 
-if not CLIENT then return end
+-- The version, also written out in mud.plugin.register below (test.lua checks they match)
+G.VERSION = '1.14.3'
+
+if not CLIENT then
+  -- Mudlet: show it in Package Manager. An .xml package has no config.lua, so its name, version,
+  -- author and description are set here, on the installed copy (named after the file: gumshoe).
+  -- From a timer as well: while Mudlet installs the file, the package isn't listed yet.
+  local function packageInfo()
+    if type(setPackageInfo) ~= 'function' or type(getPackages) ~= 'function' then return end
+    for _, name in ipairs(getPackages()) do
+      if name:lower():match('^gumshoe') then
+        for key, value in pairs{ title = 'Gumshoe: Briefs mansion cases', version = G.VERSION, author = 'Vorrac',
+            description = "Jaco's party mysteries at the Briefs house (help mansion). Type gum help for commands." } do
+          pcall(setPackageInfo, name, key, value)
+        end
+      end
+    end
+  end
+  packageInfo()
+  keep('timer', tempTimer(1, packageInfo))
+  return
+end
 -- ---------------------------------------------------------------- CKMud client only from here
 
 local function configure(values, from)
@@ -307,8 +328,8 @@ for _, h in ipairs(G.HELP) do help[#help + 1] = { command = h[1], description = 
 
 P = mud.plugin.register{
   -- Written out (not variables) so the catalog tools can read them. Raise the version on every
-  -- change, so the client offers the update (1.14.2: Lights Out inspects the remains too, not only the breaker).
-  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.14.2',
+  -- change, so the client offers the update (1.14.3: Mudlet's Package Manager shows the version; gum help too).
+  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.14.3',
   description = "Jaco's party mysteries at the Briefs house (help mansion): walks the house, searches every room, questions every guest, opens the sealed rooms, confronts the secrets and works out who did it.",
   settings = {
     { key = 'auto', label = 'After Open case: run it and accuse when sure', type = 'boolean', default = true },
