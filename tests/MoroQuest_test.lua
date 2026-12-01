@@ -588,3 +588,68 @@ ok(all:find("de yuzun", 1, true) and all:find("de shimorekka", 1, true), "kills 
 ok(got == 7, "all seven balls (" .. got .. ")")
 ok(all:find("crecall|leave|pursue merus|say ready", 1, true) and place == "merus", "back to Oriz, then the dragon stone to Merus, say ready")
 respond = nil
+
+-- 11. the Brigade ship: airlock code, coils low/middle/high (shuffled), guards, Majora, Saganbo
+moro.stop()
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+local G = {}
+local function link(a, d, b, back) G[a .. "|" .. d] = b; G[b .. "|" .. back] = a end
+link("Macareni Docking Collar", "e", "Macareni Coupling Chamber", "w")
+link("Macareni Coupling Chamber", "e", "Enclosed Boarding Tube", "w")
+link("Enclosed Boarding Tube", "e", "Boarding Tube Pressure Joint", "w")
+link("Boarding Tube Pressure Joint", "e", "Brigade Coupling Chamber", "w")
+link("Brigade Coupling Chamber", "e", "Brigade Airlock", "w")
+link("Brigade Airlock", "e", "Boarding Passage", "w")
+link("Boarding Passage", "n", "Port Guard Walk", "s")
+link("Port Guard Walk", "n", "Port Coil Chamber", "s")
+link("Boarding Passage", "s", "Starboard Guard Walk", "n")
+link("Starboard Guard Walk", "s", "Starboard Coil Chamber", "n")
+link("Boarding Passage", "e", "Drive Gallery", "w")
+link("Drive Gallery", "u", "Crown Coil Chamber", "d")
+link("Drive Gallery", "e", "Aft Passage", "w")
+link("Aft Passage", "n", "Brigade Mess Hall", "s")
+link("Brigade Mess Hall", "e", "Saganbo's Bridge", "w")
+local HUM = { ["Port Coil Chamber"] = { "port", "high, like a taut wire" }, ["Starboard Coil Chamber"] = { "starboard", "in the middle, like a steady voice" },
+              ["Crown Coil Chamber"] = { "crown", "low, like a held breath" } }
+local spot, hatch, guardUp, guardsDone, shunted, boss = "space", false, nil, {}, {}, nil
+respond = function(c)
+  if c == "crecall" then spot = "hq"; return say("Galactic Federation HeadQuarters") end
+  if c == "leave" then return say("You fly up into the air.") end
+  if c == "survey 11 fly" then return say("You have arrived at Brigade Anchorage.") end
+  if c == "enter" then spot = "Macareni Docking Collar"; return say(spot) end
+  if c == "look waybill" then return say("Your tally names crate 846; it opens the Brigade's airlock.") end
+  if c == "hail 846" then hatch = true; return say("The inner hatch opens for ten minutes. Your group may follow you east.") end
+  if c == "look" then return say(spot) end
+  if guardUp then
+    if c == "de guard" then guardsDone[guardUp] = true; guardUp = nil
+      say("The corridor guard falls. This watch is clear."); return say("a Brigade corridor guard is dead!  R.I.P.") end
+    return say("No way!  You're fighting for your life!")
+  end
+  if boss and c == "de " .. boss:lower() then local b = boss; boss = nil; return say(b .. " is dead!  R.I.P.") end
+  if c == "shunt coil" then
+    local h = HUM[spot]; shunted[#shunted + 1] = h[1]
+    say("The coil settles. " .. #shunted .. " of three notes are quiet.")
+    if #shunted == 3 then say("The drive is steady. Majora waits in the mess hall beyond the gallery.") end
+    return
+  end
+  local to = G[spot .. "|" .. c]
+  if to then
+    if spot == "Brigade Airlock" and not hatch then return say("The inner hatch is closed.") end
+    spot = to; say(spot)
+    local h = HUM[spot]
+    if h then say("The " .. h[1] .. " drive coil waits here."); say("The coil here hums " .. h[2] .. ". The manual control accepts 'shunt coil'.") end
+    if spot:find("Guard Walk") and not guardsDone[spot] then guardUp = spot; say("The corridor guard turns to bar your way.") end
+    if spot == "Brigade Mess Hall" and not shunted.m then shunted.m = true; boss = "Majora" end
+    if spot == "Saganbo's Bridge" then boss = "Saganbo" end
+  end
+end
+moro.stage("brigade")
+run(600)
+all = table.concat(sent, "|")
+ok(all:find("look waybill|hail 846", 1, true), "reads the waybill, hails 846")
+ok(guardsDone["Port Guard Walk"] and guardsDone["Starboard Guard Walk"], "kills both corridor guards")
+ok(table.concat(shunted, ",") == "crown,starboard,port", "shunts low, middle, high: " .. table.concat(shunted, ","))
+ok(all:find("de majora", 1, true) and all:find("de saganbo", 1, true) and LOG:find("Majora and Saganbo are down", 1, true), "Majora in the mess hall, then Saganbo on the bridge")
+respond = nil

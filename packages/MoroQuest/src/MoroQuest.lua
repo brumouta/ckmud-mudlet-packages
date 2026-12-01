@@ -228,6 +228,8 @@ nextStep = function()
   end
   if step.survey then return doSurvey(step.survey, step.arrive) end
   if step.hunt then return M.hunt() end
+  if step.call then step.call(); run.i = run.i + 1; return nextStep() end
+  if step.delay then clear(); run.timer = tempTimer(step.delay, function() run.timer = nil; stepDone() end); return end
   if step.wait then
     clear()
     on(step.wait, stepDone)
@@ -1016,6 +1018,79 @@ function M.stoneToMerus()
   nextStep()
 end
 
+-- ---------------------------------------------------------------- 11. the Brigade ship (group)
+-- Space, survey to the Brigade Anchorage, enter, east along the boarding tube to the Brigade Airlock,
+-- `look waybill` for the code ("Your tally names crate 846"), `hail 846`. Listen in the three coil
+-- chambers (port, starboard, crown: each hums low, in the middle or high), then `shunt coil` low,
+-- middle, high. Corridor guards bar the way to port and starboard. Then Majora in the mess hall
+-- and Saganbo on the bridge.
+local W = function(from, ...) return { walk = { ... }, from = from } end
+local BP, PGW, PCC = "Boarding Passage", "Port Guard Walk", "Port Coil Chamber"
+local SGW, SCC, DG, CCC = "Starboard Guard Walk", "Starboard Coil Chamber", "Drive Gallery", "Crown Coil Chamber"
+M.COIL_ROOM = { port = PCC, starboard = SCC, crown = CCC }
+local TO_HUB = {
+  port = W(PCC, { "s", PGW }, { "s", BP }), starboard = W(SCC, { "n", SGW }, { "n", BP }), crown = W(CCC, { "d", DG }, { "w", BP }),
+}
+local FROM_HUB = {
+  port = W(BP, { "n", PGW }, { "n", PCC }), starboard = W(BP, { "s", SGW }, { "s", SCC }), crown = W(BP, { "e", DG }, { "u", CCC }),
+}
+M.coils = M.coils or {}
+local PITCH = { low = 1, middle = 2, high = 3 }
+
+-- after listening: shunt the coils low, middle, high (starting from the crown chamber)
+local function planShunts()
+  local order = {}
+  for name, pitch in pairs(M.coils) do order[#order + 1] = { name = name, pitch = pitch } end
+  table.sort(order, function(a, b) return a.pitch < b.pitch end)
+  if #order < 3 then M.stop(); return info("yellow", "Couldn't hear all three coils: shunt coil by hand, low, middle, high") end
+  info("green", "Coils: " .. order[1].name .. " low, " .. order[2].name .. " middle, " .. order[3].name .. " high")
+  local steps, at = {}, "crown"
+  for _, c in ipairs(order) do
+    if c.name ~= at then steps[#steps + 1] = TO_HUB[at]; steps[#steps + 1] = FROM_HUB[c.name] end
+    steps[#steps + 1] = "shunt coil"
+    steps[#steps + 1] = { wait = "The coil settles", timeout = 15 }
+    at = c.name
+  end
+  steps[#steps + 1] = TO_HUB[at]
+  steps[#steps + 1] = W(BP, { "e", DG }, { "e", "Aft Passage" }, { "n", "Brigade Mess Hall" })
+  steps[#steps + 1] = function() return M.attack .. " majora" end
+  steps[#steps + 1] = { wait = "is dead!  R.I.P.", timeout = 600 }
+  steps[#steps + 1] = W("Brigade Mess Hall", { "e", "Saganbo's Bridge" })
+  steps[#steps + 1] = function() return M.attack .. " saganbo" end
+  steps[#steps + 1] = { wait = "is dead!  R.I.P.", timeout = 600 }
+  for i = #steps, 1, -1 do
+    local st = steps[i]
+    if type(st) == "function" then local f = st; steps[i] = { call = function() send(f()) end } end
+    table.insert(run.leg, run.i + 1, steps[i])
+  end
+end
+
+function M.brigade()
+  M.stop()
+  M.coils = {}
+  run = { active = true, tried = {}, trigs = {}, planet = "the Brigade ship", i = 1, leg = {
+    M.space, "leave", { wait = "You fly up into the air." },
+    "survey " .. M.anchorageMark .. " fly", { wait = "You have arrived at", timeout = 180 },
+    "enter", { wait = "Macareni Docking Collar", timeout = 20 },
+    W("Macareni Docking Collar", { "e", "Macareni Coupling Chamber" }, { "e", "Enclosed Boarding Tube" },
+      { "e", "Boarding Tube Pressure Joint" }, { "e", "Brigade Coupling Chamber" }, { "e", "Brigade Airlock" }),
+    "look waybill", { wait = "it opens the Brigade's airlock", timeout = 10 }, { delay = 1 },
+    { call = function() send("hail " .. (M.hailCode or "846")) end },
+    { wait = "The inner hatch opens", timeout = 10 },
+    W("Brigade Airlock", { "e", BP }, { "n", PGW }, { "n", PCC }),
+    W(PCC, { "s", PGW }, { "s", BP }, { "s", SGW }, { "s", SCC }),
+    W(SCC, { "n", SGW }, { "n", BP }, { "e", DG }, { "u", CCC }),
+    { wait = "The coil here hums", timeout = 10 }, { delay = 1 },
+    { call = planShunts },
+  } }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "Majora and Saganbo are down (paste me what comes next)")
+  end
+  info("green", "Off to the Brigade ship (bring your group)")
+  nextStep()
+end
+
 -- "Sister Voll steps out of the dark at the end of the block, and the riot here has a leader."
 function M.leader(name)
   if not run.active then return end
@@ -1204,7 +1279,26 @@ function M.line(l)
     return
   end
   if l:find("^Merus says, 'Bring a group%. Take the boarding tube east") then
-    return info("green", "Next is a group fight: boarding tube east from the freighter's Docking Collar, Brigade Airlock (look waybill, hail <code>), shunt coil low, middle, high; Majora in the mess hall, Saganbo on the bridge. moro doesn't do this yet: paste me the log")
+    if not M.auto then return info("green", "Next: the Brigade ship (bring a group): moro stage brigade") end
+    info("green", "Next: the Brigade ship. Bring a group; moro stage brigade when you're ready")
+    return
+  end
+  local code = l:match("^Your tally names crate (%d+); it opens the Brigade's airlock")
+  if code then M.hailCode = code; return end
+  local coil = l:match("^The (%a+) drive coil waits here%.")
+  if coil then M.coilAt = coil; return end
+  local hum = l:match("^The coil here hums (%a+)") or (l:find("^The coil here hums in the middle") and "middle")
+  if hum == "in" then hum = "middle" end
+  if hum and M.coilAt and PITCH[hum] then M.coils[M.coilAt] = PITCH[hum]; return end
+  if l:find("^The corridor guard turns to bar your way") then
+    if run.active then send(M.attack .. " guard") end
+    return
+  end
+  if l:find("^The corridor guard falls%. This watch is clear") then
+    if run.active and run.leg then
+      tempTimer(1, function() if run.active and run.leg then run.walkPos = -1; nextStep() end end)
+    end
+    return
   end
   if l:find("^Oriz lays the seven in the basin's hollows") then
     if not M.auto then return info("green", "Dragon stone chip: take it to Merus (moro stage stone)") end
@@ -1277,6 +1371,7 @@ M.STAGES = {
   { "radar",       "On Namek's surface: follow the radar to all seven balls, kill the lieutenants", function() M.radar() end },
   { "oriz",        "All seven: back to Oriz in the dragon clan shrine",                     function() M.oriz() end },
   { "stone",       "With the dragon stone chip: out into space and pursue Merus",            function() M.stoneToMerus() end },
+  { "brigade",     "Group: the Brigade ship - airlock code, the three coils low/middle/high, Majora, Saganbo", function() M.brigade() end },
 }
 local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end

@@ -37,6 +37,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `radar` | On Namek's surface: follow the radar to all seven balls, kill the two lieutenants |
 | `oriz` | All seven: back to Oriz in the dragon clan shrine |
 | `stone` | With the dragon stone chip: out into space and pursue Merus |
+| `brigade` | Group fight on the Brigade ship: airlock code, the three coils low/middle/high, Majora, Saganbo |
 | `wardcell` | With Boss Macareni's ward cell: `pursue merus` |
 | `warden` | `pursue irico` with the ward cell, then take his log back to Merus |
 | `wardenpad` | Already on the Prison Planet: walk on up to Warden Irico's office |
@@ -159,5 +160,17 @@ steps at a time when far away and one at a time when close. Five balls lie on th
 radar chimes. You lift the ... 3 of 7."). Two walk with the Brigade's lieutenants ("The radar
 shrieks: Yuzun is here"), and it kills them for the ball. With all seven it flies back to Oriz
 (`pursue` can't find him from the surface). He turns them to stone and gives you a chip, and it
-takes the chip to Merus (out into space, then `pursue merus`) and says ready. His next job, a
-group fight on the Brigade's ship, isn't automated yet.
+takes the chip to Merus (out into space, then `pursue merus`) and says ready. His next job is the
+Brigade ship.
+
+## The Brigade ship (group)
+
+Merus says to bring a group, so this stage doesn't start by itself: run `moro stage brigade` when
+your group is ready. It goes out into space, flies to the Brigade Anchorage, enters, and walks
+east along the boarding tube to the Brigade Airlock. There it runs `look waybill` (the last line
+gives the code: "Your tally names crate 846") and `hail 846`. The hatch stays open for ten
+minutes. It listens in all three coil chambers (port: north twice from the Boarding Passage;
+starboard: south twice; crown: east, then up) and kills the corridor guards on the way. Each coil
+hums low, in the middle or high, so it uses `shunt coil` in that order. Then it goes east along
+the Drive Gallery and Aft Passage, north into the Brigade Mess Hall to kill Majora, and east to
+Saganbo's Bridge to kill Saganbo.
