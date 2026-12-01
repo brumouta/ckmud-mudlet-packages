@@ -736,3 +736,38 @@ run(60)
 ok(table.concat(inscribed, ",") == "star,eye,wave,sun,root", "inscribes star, eye, wave, sun, root: " .. table.concat(inscribed, ","))
 ok(sealed, "then says seal")
 respond = nil
+
+-- 14. Seven-Three on the Detention Level, then the tracker and the Withered Planet
+moro.stop()
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+local pos, merusN, landed = "x", 0, false
+local DOWN = { ["Merus's Office|d"] = "Patrol Concourse", ["Patrol Concourse|d"] = "Brig Corridor", ["Brig Corridor|n"] = "Detention Level" }
+respond = function(c)
+  if c == "pursue merus" then
+    merusN = merusN + 1; pos = "Merus's Office"
+    if merusN == 2 then say("Merus says, 'The copy has shown us how to find its master. Here are 1,000,000,000 zenni and 10,000 tokens.'") end
+    return say("You have successfully tracked down Merus!")
+  end
+  if DOWN[pos .. "|" .. c] then pos = DOWN[pos .. "|" .. c]; say(pos)
+    if pos == "Detention Level" then say("Seven-Three's fingers drift toward your neck. Sever his reach before the next round!") end
+    return
+  end
+  if c == "de seven" then return say("You receive Seven-Three's copy lattice.") end
+  if c == "say tracker" then return say("Merus says, 'The tracker needs 172 seconds to settle.'") end
+  if c == "leave" then return say("You fly up into the air.") end
+  if c == "survey 13 fly" then return say("You have arrived at Withered Planet.") end
+  if c == "land" then landed = true; return say("Cracked Landing") end
+end
+moro.stage("detention")
+run(30)
+all = table.concat(sent, "|")
+ok(all:find("pursue merus|d|d|n", 1, true) and all:find("sever reach", 1, true) and all:find("de seven", 1, true), "down to the Detention Level, severs his reach, fights Seven-Three")
+ok(merusN == 2 and LOG:find("copy lattice loose", 1, true), "then the lattice back to Merus")
+sent = {}
+moro.line("Merus says, 'The 'tracker' needs three minutes to settle. Explore the Withered Planet while I assemble it. Find Withered Planet at Space Map landmark 13.'")
+run(30)
+all = table.concat(sent, "|")
+ok(all:find("say tracker|crecall|leave|survey 13 fly|land", 1, true) and landed, "says tracker, then flies to the Withered Planet and lands: " .. all)
+respond = nil

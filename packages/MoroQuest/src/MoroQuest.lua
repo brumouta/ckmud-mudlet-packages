@@ -1199,6 +1199,41 @@ function M.firstSeal()
   nextStep()
 end
 
+-- ---------------------------------------------------------------- 14. Seven-Three (group) and the tracker
+-- With the seal rubbing: Merus's office, down to the Patrol Concourse, down to the Brig Corridor,
+-- north to the Detention Level, where Seven-Three waits. When "his fingers drift toward your neck"
+-- it answers `sever reach`. "You receive Seven-Three's copy lattice", then back to Merus.
+function M.detention()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "Seven-Three", i = 1, leg = {
+    { pursue = "merus" },
+    W("Merus's Office", { "d", "Patrol Concourse" }, { "d", "Brig Corridor" }, { "n", "Detention Level" }),
+    { call = function() send(M.attack .. " seven") end },
+    { wait = "You receive Seven-Three's copy lattice", timeout = 600 },
+    { delay = 2 }, { pursue = "merus" },
+  } }
+  run.finish = function() clear(); run.active = false; run.leg = nil end
+  info("green", "Off to the Detention Level for Seven-Three (bring a group)")
+  nextStep()
+end
+
+-- The tracker settles for three minutes: fly to the Withered Planet (landmark 13) and land
+M.witheredMark = M.witheredMark or 13
+function M.withered()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "the Withered Planet", i = 1, leg = {
+    M.space, "leave", { wait = "You fly up into the air." },
+    "survey " .. M.witheredMark .. " fly", { wait = "You have arrived at", timeout = 180 },
+    "land", { wait = "Cracked Landing", timeout = 20 },
+  } }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "On the Withered Planet. Next: the old road north to the survey stakes beyond Last Road, three veins (kill each guardian, sever vein), then the Aoru elder in Survivors' Hollow. moro doesn't walk this yet: paste me the log")
+  end
+  info("green", "Off to the Withered Planet")
+  nextStep()
+end
+
 -- "Sister Voll steps out of the dark at the end of the block, and the riot here has a leader."
 function M.leader(name)
   if not run.active then return end
@@ -1394,6 +1429,24 @@ function M.line(l)
     if not M.auto then return info("green", "Next: Hanaki's seal hall on Konats: moro stage sealhall") end
     return tempTimer(2, function() if not run.active then M.sealHall() end end)
   end
+  if l:find("^Seven%-Three's fingers drift toward your neck") then return send("sever reach") end
+  if l:find("^Merus says, 'If you still need the rubbing") then
+    if not M.auto then return info("green", "Seven-Three is on the Detention Level (group): moro stage detention") end
+    return info("green", "Seven-Three is on the Detention Level: down twice from Merus, then north (bring a group): moro stage detention")
+  end
+  if l:find("^Merus says, 'The copy has shown us how to find its master") then
+    return info("green", "Keep the dragon chip, star chart, seal rubbing and copy lattice loose (not in a bag) for Merus's tracker")
+  end
+  if l:find("^Merus says, 'The 'tracker' needs three minutes to settle") then
+    local mark = l:match("landmark (%d+)")
+    if mark then M.witheredMark = tonumber(mark) end
+    if M.auto and now() - lastReady >= 60 then
+      lastReady = now()
+      send("say tracker")
+      return tempTimer(3, function() if not run.active then M.withered() end end)
+    end
+    return info("green", "say tracker, then moro stage withered")
+  end
   local nth, glyph = l:match("^The (%a+) mark is the (%a+)%.")
   if nth and ORDINAL[nth] then M.marks[ORDINAL[nth]] = glyph; return end
   if l:find("^The wrong mark breaks the pattern") then
@@ -1499,6 +1552,8 @@ M.STAGES = {
   { "sealhall",    "Konats: Hanaki's seal hall north of Konaria Prime, the sever drill",       function() M.sealHall() end },
   { "archway",     "Otherworld: survey to Sacred Kai World, the archway east of it, the Kai archivist", function() M.archway() end },
   { "seal",        "At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, say seal", function() M.firstSeal() end },
+  { "detention",   "Group: Seven-Three on the Detention Level (below Merus), then back to Merus", function() M.detention() end },
+  { "withered",    "While the tracker settles: fly to the Withered Planet (landmark 13) and land", function() M.withered() end },
 }
 local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end

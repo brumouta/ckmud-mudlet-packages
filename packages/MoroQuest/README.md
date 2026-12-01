@@ -42,6 +42,8 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `sealhall` | Konats: Hanaki's seal hall north of Konaria Prime and the sever drill |
 | `archway` | Otherworld: survey to Sacred Kai World, the archway east of it, the Kai archivist |
 | `seal` | At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, say seal |
+| `detention` | Group: Seven-Three on the Detention Level (below Merus), then back to Merus |
+| `withered` | While the tracker settles: fly to the Withered Planet (landmark 13) and land |
 | `wardcell` | With Boss Macareni's ward cell: `pursue merus` |
 | `warden` | `pursue irico` with the ward cell, then take his log back to Merus |
 | `wardenpad` | Already on the Prison Planet: walk on up to Warden Irico's office |
@@ -196,3 +198,14 @@ twice), Quiet (west of Upper) and High (east of Upper) alcoves, each with one li
 mark is the eye.". It goes up to the Seal Floor (north of the Upper Alcove), runs `inscribe` on
 the five marks in order, a second apart, and says seal. Keep the sealstone loose in your
 inventory, not in a bag. A wrong mark costs sixty seconds; then run `moro stage seal`.
+
+## Seven-Three and the tracker
+
+With the seal rubbing, Seven-Three (a group fight) waits on the Detention Level below Merus:
+`moro stage detention` pursues Merus, goes down to the Patrol Concourse, down to the Brig Corridor,
+then north, and attacks him. When "Seven-Three's fingers drift toward your neck" it answers `sever
+reach` (that command is a guess, so watch whether it stops him borrowing your strength). On "You receive
+Seven-Three's copy lattice" it pursues Merus to hand it in. Keep the dragon chip, star chart, seal
+rubbing and copy lattice loose for his tracker. When he says the tracker needs three minutes it
+says tracker and flies to the Withered Planet (landmark 13) and lands. The rest there (the old
+road to the survey stakes beyond Last Road, three veins, the Aoru elder) isn't automated yet.
