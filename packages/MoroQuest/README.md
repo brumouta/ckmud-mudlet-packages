@@ -57,7 +57,14 @@ time by the room names, so a rival on the way doesn't throw it off.
 
 There it reads `look plaque` and tries every order of the four breakers against the clues, e.g.
 "Green is never last. Green goes last unless red goes first. Gold sits beside red." gives red, gold,
-green, blue, then sends `reroute <color>` for each. It knows clues like *is never last*, *goes
-first*, *goes last unless X goes first*, *sits beside* / *next to*, *before* / *after*. A clue it
+green, blue, then sends `reroute <color>` for each. The plaque changes each time; the solver doesn't store answers, it reads
+whatever clues are there. It knows these wordings (and their *not* / *never* forms):
+
+- *X is first / second / last*, *X is never last*, *X is neither first nor last*, *X is first or last*, *X is at one end*
+- *X goes last unless Y goes first*, *X goes first if Y goes last*
+- *X sits beside Y*, *X is next to Y*, *X and Y are side by side / next to each other / adjacent*
+- *X goes before / after Y*, *X is somewhere before Y*, *X comes right / directly / immediately after Y*
+- *One breaker sits between X and Y*, *two breakers between*, *no breaker between*
+ A clue it
 doesn't know is shown; if the rest still leave only one order it goes ahead, otherwise it lists the
 orders that fit and leaves it to you.

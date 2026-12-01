@@ -245,3 +245,29 @@ local moves = 0
 for _, c in ipairs(sent) do if c == "n" or c == "e" or c == "w" or c == "d" then moves = moves + 1 end end
 ok(moves == #moro.TO_CORE, "no extra moves (" .. moves .. ")")
 respond = nil
+
+-- more clue wordings, each checked on its own against red, gold, green, blue (1..4)
+local C = { "red", "gold", "green", "blue" }
+local isC = { red = true, gold = true, green = true, blue = true }
+local POS = { red = 1, gold = 2, green = 3, blue = 4 }
+local cases = {
+  { "Red and gold are side by side", true }, { "Red and green are side by side", false },
+  { "Gold and blue are not next to each other", true }, { "Green and blue are adjacent", true },
+  { "Blue is somewhere before red", false }, { "Blue is somewhere after red", true },
+  { "Gold comes right after red", true }, { "Green comes directly after red", false },
+  { "Gold is immediately before green", true },
+  { "Gold is neither first nor last", true }, { "Red is neither first nor last", false },
+  { "Blue is first or last", true }, { "Green is either first or last", false },
+  { "Red is at one end", true }, { "Green sits at either end", false },
+  { "One breaker sits between red and green", true }, { "Exactly one breaker sits between red and blue", false },
+  { "There are two breakers between red and blue", true }, { "No breaker sits between gold and green", true },
+  { "The green breaker doesn't go first", true }, { "Gold isn't last", true }, { "Blue isn't last", false },
+  { "Green is third", true }, { "Red goes 1st", true }, { "Blue is later than gold", true },
+  { "Green goes last unless red goes first", true }, { "Red goes first if green goes last", true },
+}
+for _, c in ipairs(cases) do
+  local f = moro.clue(c[1], isC)
+  ok(f and f(POS, 4) == c[2], "clue: " .. c[1] .. " -> " .. tostring(c[2]))
+end
+ok(moro.clue("Silver sits beside red", isC) == nil, "a clue about a color that isn't there isn't guessed at")
+ok(moro.clue("The core hums quietly", isC) == nil, "a sentence that isn't a clue is left alone")

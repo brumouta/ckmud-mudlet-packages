@@ -313,41 +313,89 @@ end
 local ORD = { first = 1, second = 2, third = 3, fourth = 4, fifth = 5 }
 local function place(word, n) if word == "last" then return n end return ORD[word] end
 
--- Returns a test function(pos, n) for one clue, or nil if the clue isn't understood
-function M.clue(s)
-  s = s:lower():gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
-  local GO = "%a+"     -- goes / is / comes / sits / stands ...
-  local a, p, b, q
-  -- "<a> goes last unless <b> goes first"
-  a, p, b, q = s:match("^(%a+) " .. GO .. " (%a+) unless (%a+) " .. GO .. " (%a+)$")
-  if a and place(p, 4) and place(q, 4) then
+-- Returns a test function(pos, n) for one clue, or nil if the clue isn't understood.
+-- isColor[word] says which words are breakers; a clue naming anything else isn't understood.
+local COUNT = { no = 0, none = 0, zero = 0, one = 1, a = 1, two = 2, three = 3 }
+function M.clue(s, isColor)
+  s = (" " .. s:lower() .. " "):gsub("[,;:!]", " "):gsub("n't ", " not ")
+    :gsub(" 1st ", " first "):gsub(" 2nd ", " second "):gsub(" 3rd ", " third "):gsub(" 4th ", " fourth ")
+    :gsub("%s+", " ")
+  -- "one breaker sits between gold and red", "there are two breakers between ...", "no breaker between"
+  local cnt, a, b = s:match(" (%a+) breakers? [%a ]-between (%a+) and (%a+) ")
+  if cnt and COUNT[cnt] and isColor[a] and isColor[b] then
+    local gap = COUNT[cnt] + 1
+    return function(pos) return math.abs(pos[a] - pos[b]) == gap end
+  end
+  -- drop "the", "breaker(s)", "always", "exactly", "somewhere", "either" and the verbs
+  s = s:gsub(" the ", " "):gsub(" breakers? ", " "):gsub(" always ", " "):gsub(" exactly ", " ")
+       :gsub(" somewhere ", " "):gsub(" either ", " ")
+  for _ = 1, 2 do
+    s = s:gsub(" is ", " "):gsub(" are ", " "):gsub(" goes ", " "):gsub(" go ", " ")
+         :gsub(" comes ", " "):gsub(" come ", " "):gsub(" sits ", " "):gsub(" sit ", " ")
+         :gsub(" stands ", " "):gsub(" stand ", " "):gsub(" placed ", " "):gsub(" does ", " ")
+         :gsub(" do ", " "):gsub(" in ", " "):gsub(" at ", " "):gsub(" position ", " ")
+         :gsub(" place ", " "):gsub(" spot ", " "):gsub(" slot ", " ")
+  end
+  s = s:gsub("^%s+", ""):gsub("%s+$", "")
+  s = " " .. s .. " "
+  local neg = s:find(" never ") or s:find(" not ")
+  s = s:gsub(" never ", " "):gsub(" not ", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
+  local function col(...) for _, w in ipairs({ ... }) do if not isColor[w] then return false end end return true end
+  local function at(w) return w == "last" or ORD[w] end
+  local function want(r) if neg then return not r end return r end
+  local p, q, x, y
+  -- "<a> last unless <b> first"
+  a, p, b, q = s:match("^(%a+) (%a+) unless (%a+) (%a+)$")
+  if a and col(a, b) and at(p) and at(q) then
     return function(pos, n) return pos[a] == place(p, n) or pos[b] == place(q, n) end
   end
-  -- "<a> goes first if <b> goes last"
-  a, p, b, q = s:match("^(%a+) " .. GO .. " (%a+) if (%a+) " .. GO .. " (%a+)$")
-  if a and place(p, 4) and place(q, 4) then
+  -- "<a> first if <b> last"
+  a, p, b, q = s:match("^(%a+) (%a+) if (%a+) (%a+)$")
+  if a and col(a, b) and at(p) and at(q) then
     return function(pos, n) return pos[b] ~= place(q, n) or pos[a] == place(p, n) end
   end
-  -- "<a> is never last" / "<a> is not first"
-  a, p = s:match("^(%a+) " .. GO .. " never (%a+)$")
-  if not a then a, p = s:match("^(%a+) " .. GO .. " not (%a+)$") end
-  if not a then a, p = s:match("^(%a+) never " .. GO .. " (%a+)$") end
-  if a and place(p, 4) then return function(pos, n) return pos[a] ~= place(p, n) end end
-  -- "<a> is last" / "<a> goes first"
-  a, p = s:match("^(%a+) " .. GO .. " (%a+)$")
-  if a and place(p, 4) then return function(pos, n) return pos[a] == place(p, n) end end
-  -- "<a> sits beside <b>" / "is next to" ; "never sits beside" / "is not next to"
-  local neg = s:find(" never ") or s:find(" not ")
-  a, b = s:match("^(%a+) .-beside (%a+)$")
-  if not a then a, b = s:match("^(%a+) .-next to (%a+)$") end
-  if a then
-    return function(pos) return (math.abs(pos[a] - pos[b]) == 1) == (not neg) end
+  -- "<a> neither first nor last"
+  a, p, q = s:match("^(%a+) neither (%a+) nor (%a+)$")
+  if a and col(a) and at(p) and at(q) then
+    return function(pos, n) return pos[a] ~= place(p, n) and pos[a] ~= place(q, n) end
   end
-  -- "<a> goes before <b>" / "comes after"
-  a, b = s:match("^(%a+) .-before (%a+)$")
-  if a then return function(pos) return (pos[a] < pos[b]) == (not neg) end end
-  a, b = s:match("^(%a+) .-after (%a+)$")
-  if a then return function(pos) return (pos[a] > pos[b]) == (not neg) end end
+  -- "<a> first or last", "<a> one end / either end / an end"
+  a, p, q = s:match("^(%a+) (%a+) or (%a+)$")
+  if a and col(a) and at(p) and at(q) then
+    return function(pos, n) return want(pos[a] == place(p, n) or pos[a] == place(q, n)) end
+  end
+  a = s:match("^(%a+) %a+ ends?$") or s:match("^(%a+) ends?$")
+  if a and col(a) then return function(pos, n) return want(pos[a] == 1 or pos[a] == n) end end
+  -- "<a> last", "<a> never first"
+  a, p = s:match("^(%a+) (%a+)$")
+  if a and col(a) and at(p) then return function(pos, n) return want(pos[a] == place(p, n)) end end
+  -- "<a> and <b> side by side / next to each other / adjacent / together"
+  a, b = s:match("^(%a+) and (%a+) side by side$")
+  if not a then a, b = s:match("^(%a+) and (%a+) next to each other$") end
+  if not a then a, b = s:match("^(%a+) and (%a+) adjacent$") end
+  if not a then a, b = s:match("^(%a+) and (%a+) together$") end
+  if a and col(a, b) then return function(pos) return want(math.abs(pos[a] - pos[b]) == 1) end end
+  -- "<a> beside <b>", "<a> next to <b>", "<a> adjacent to <b>"
+  a, b = s:match("^(%a+) beside (%a+)$")
+  if not a then a, b = s:match("^(%a+) next to (%a+)$") end
+  if not a then a, b = s:match("^(%a+) adjacent to (%a+)$") end
+  if a and col(a, b) then return function(pos) return want(math.abs(pos[a] - pos[b]) == 1) end end
+  -- "<a> right / directly / immediately / just after <b>" (and before)
+  a, x, b = s:match("^(%a+) %a+ (%a+) (%a+)$")
+  if a and col(a, b) and (x == "after" or x == "before") then
+    local w = s:match("^%a+ (%a+) ")
+    if w == "right" or w == "directly" or w == "immediately" or w == "just" then
+      local d = (x == "after") and 1 or -1
+      return function(pos) return want(pos[a] == pos[b] + d) end
+    end
+  end
+  -- "<a> before <b>", "<a> after <b>", "<a> earlier/later than <b>"
+  a, x, b = s:match("^(%a+) (%a+) (%a+)$")
+  if not a then a, x, b = s:match("^(%a+) (%a+) than (%a+)$") end
+  if a and col(a, b) then
+    if x == "before" or x == "earlier" or x == "ahead" then return function(pos) return want(pos[a] < pos[b]) end end
+    if x == "after" or x == "later" or x == "behind" then return function(pos) return want(pos[a] > pos[b]) end end
+  end
 end
 
 local unpack = table.unpack or unpack   -- Mudlet's Lua is 5.1
@@ -368,10 +416,11 @@ end
 -- text: everything after "Breaker order for today:"; colors: the breakers in the room
 -- Returns the orders that fit and the clues that weren't understood
 function M.solve(text, colors)
-  local tests, unknown = {}, {}
+  local tests, unknown, isColor = {}, {}, {}
+  for _, c in ipairs(colors) do isColor[c] = true end
   for sentence in text:gmatch("[^%.]+") do
     if sentence:find("%a") then
-      local f = M.clue(sentence)
+      local f = M.clue(sentence, isColor)
       if f then tests[#tests + 1] = f else unknown[#unknown + 1] = (sentence:gsub("^%s+", "")) end
     end
   end
