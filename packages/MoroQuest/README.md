@@ -98,6 +98,6 @@ the Zeno Button's vortex. On the surface map it keeps using `calibrate`. "Drain 
 is the distance to the grey patch counted along the grid, so it walks one way until the number
 stops dropping, then the other way. Once the needle shows ("The needle swings south east") it
 follows the needle. At zero the escapee rises: it kills it, then uses `calibrate` again to bottle
-the light. After the last vial it goes back to Merus with `pursue merus`. In a city `calibrate`
+the light. After the last vial ("All four vials are full") it goes up into space (`crecall`, `leave`), because `pursue` can't sense Merus from a planet, then pursues him to hand them in. When he says "Say 'ready'" it says ready. The next job, the Macareni freighter at the Brigade Anchorage, isn't automated yet. In a city `calibrate`
 finds nothing, so start `moro hunt` out on the map. If you lose the spectrometer or the case,
 `say lost` to Merus.
