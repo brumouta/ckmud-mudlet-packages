@@ -830,6 +830,41 @@ function M.bridge()
   nextStep()
 end
 
+-- Boss Macareni drops the ward cell: `pursue merus` reaches him from the freighter
+function M.wardCell()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "Merus", i = 1, leg = { { pursue = "merus" } } }
+  run.finish = function() clear(); run.active = false; run.leg = nil end
+  info("green", "Ward cell in hand: back to Merus")
+  nextStep()
+end
+
+-- Merus: "Warden Irico needs that ward cell." Fly to the Prison Planet and walk up from the
+-- Landing Pad to his office (Admission Stair, Duty Clerk's Counter, Administrative Stair)
+M.TO_WARDEN = {
+  { "n", "Shielded Approach" }, { "n", "Customs Apron" }, { "n", "Outer Yard" }, { "n", "Gatehouse" },
+  { "n", "Escort Gate" }, { "n", "Arrival Cage" }, { "n", "Prisoner Ramp" }, { "n", "Admission Stair" },
+  { "u", "Admission Hall" }, { "n", "Duty Clerk's Counter" }, { "u", "Administrative Stair" },
+  { "n", "Officers' Landing" }, { "n", "Duty Office" }, { "n", "Warden's Antechamber" }, { "n", "Warden's Office" },
+}
+function M.warden(fromPad)
+  M.stop()
+  local leg = {}
+  if not fromPad then
+    leg = { M.space, "leave", { survey = "Prison Planet", arrive = "You have arrived at Prison Planet." },
+            "land", { wait = "Landing Pad" } }
+  end
+  leg[#leg + 1] = { walk = M.TO_WARDEN, from = "Landing Pad" }
+  run = { active = true, tried = {}, trigs = {}, planet = "Warden Irico", i = 1, leg = leg }
+  if fromPad then run.walkPos = -1 end
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "In Warden Irico's office with the ward cell (paste me what happens here)")
+  end
+  info("green", "Off to Warden Irico with the ward cell")
+  nextStep()
+end
+
 function M.galley()
   M.stop()
   M.crew = {}
@@ -1045,6 +1080,18 @@ function M.line(l)
     end
     return info("green", "Seven-Three unmasked: Boss Macareni is on the bridge, moro stage bridge")
   end
+  if l:find("^Boss Macareni heaves himself out of the captain's chair") then
+    if M.auto then send(M.attack .. " macareni") end
+    return
+  end
+  if l:find("^Macareni drops a humming ward cell") then
+    if not M.auto then return info("green", "Ward cell: pursue merus") end
+    return tempTimer(2, function() if not run.active then M.wardCell() end end)
+  end
+  if l:find("^Merus says, 'Warden Irico needs that ward cell") then
+    if not M.auto then return info("green", "moro stage warden takes the ward cell to Warden Irico") end
+    return tempTimer(2, function() if not run.active then M.warden() end end)
+  end
   if l == "Macareni Galley" then M.crew = {} end
   -- "Linguin sets down his polishing rag. To question him, use 'interrogate linguin'."
   local who = l:match("^(%u%a+) .-use 'interrogate %a+'%.$")
@@ -1101,6 +1148,9 @@ M.STAGES = {
   { "galley",      "After the tally: into the galley to question the crew",                function() M.galley() end },
   { "interrogate", "In the galley: question the crew and unmask the impostor",             function() M.interrogate() end },
   { "bridge",      "After the unmask: north from the galley to Boss Macareni on the bridge", function() M.bridge() end },
+  { "wardcell",    "With Boss Macareni's ward cell: pursue merus",                         function() M.wardCell() end },
+  { "warden",      "Fly to the Prison Planet and take the ward cell up to Warden Irico",    function() M.warden() end },
+  { "wardenpad",   "Already on the Prison Planet: walk on up to Warden Irico's office",     function() M.warden(true) end },
 }
 local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end

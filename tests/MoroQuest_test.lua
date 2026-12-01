@@ -435,6 +435,7 @@ local room = "Macareni Docking Collar"
 local rooms = { "Macareni Docking Collar" }
 for _, r in ipairs(moro.HOLDS) do rooms[#rooms + 1] = r[2] end
 local at = 1
+local wroom
 respond = function(c)
   if c == "look waybill" then
     say("Stolen waybill, eight crates for the Macareni freighter. Compare each line with 'look crates' in the holds; 'tally <number>' records your conclusion:")
@@ -442,7 +443,22 @@ respond = function(c)
     return say("")
   end
   if c == "unmask penna" then return say("Penna's face slides like wet paint. Seven-Three sits where he sat, pale and smiling. Recording, he says, and touches the back of your neck. Then he is gone. Boss Macareni is on the bridge, north of the galley.") end
-  if c == "n" and at == #rooms + 1 then at = at + 1; return say("Macareni Bridge") end
+  if c == "n" and at == #rooms + 1 then at = at + 1; say("Macareni Bridge")
+    return say("Boss Macareni heaves himself out of the captain's chair. Nobody takes from the Macareni gang.") end
+  if c == "de macareni" then
+    say("Macareni drops a humming ward cell into your hands as he falls. Warden Irico will want it.")
+    return say("Boss Macareni is dead!  R.I.P.")
+  end
+  if c == "pursue merus" then
+    say("Merus says, 'Warden Irico needs that ward cell. Find his office upstairs in Administration, beyond the Duty Clerk's Counter and Administrative Stair.'")
+    say("Merus's Office"); return say("You have successfully tracked down Merus!")
+  end
+  if c == "survey" then return say(" 7. Prison Planet, go North") end
+  if c == "survey 7 fly" then return say("You have arrived at Prison Planet.") end
+  if c == "land" then wroom = 0; return say("Landing Pad") end
+  if wroom and moro.TO_WARDEN[wroom + 1] and c == moro.TO_WARDEN[wroom + 1][1] then
+    wroom = wroom + 1; return say(moro.TO_WARDEN[wroom][2])
+  end
   if c == "tally 846" then return say("Crate 846 does not match the hold. You circle it on the waybill. Question the crew in the galley north of the hold with 'interrogate <name>'. Compare the replies before using 'unmask <name>'.") end
   if c == "n" and at == #rooms then
     at = at + 1; say("Macareni Galley")
@@ -478,6 +494,8 @@ ok(all:find("look crates|tally 846|n|interrogate linguin|interrogate orzo|interr
 ok(LOG:find("Rigatto: <white>Six years", 1, true), "shows what they said")
 ok(all:find("interrogate rigatto|unmask penna", 1, true), "unmasks Penna, who repeated Orzo's answer")
 ok(all:find("unmask penna|n", 1, true) and LOG:find("On the Macareni Bridge", 1, true), "then north to the bridge")
+ok(all:find("de macareni", 1, true) and all:find("pursue merus", 1, true), "kills Boss Macareni, takes the ward cell to Merus")
+ok(wroom == #moro.TO_WARDEN and LOG:find("In Warden Irico's office", 1, true), "then flies to the Prison Planet and up to Warden Irico")
 ok(LOG:find("Waybill line 8, crate 846: waybill 87 units, hold 78", 1, true), "finds crate 846: 87 on the waybill, 78 in the hold")
 respond = nil
 

@@ -33,6 +33,9 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `galley` | After the tally: into the galley to question the crew |
 | `interrogate` | In the galley: question the crew and `unmask` the impostor |
 | `bridge` | After the unmask: north from the galley to Boss Macareni on the bridge |
+| `wardcell` | With Boss Macareni's ward cell: `pursue merus` |
+| `warden` | Fly to the Prison Planet and take the ward cell up to Warden Irico's office |
+| `wardenpad` | Already on the Prison Planet: walk on up to Warden Irico's office |
 
 The old one-word commands (`moro riots`, `moro vials` and so on) still work.
 
@@ -135,4 +138,8 @@ mutiny". If the notice says something else, it shows the answers and leaves `unm
 Collar.
 
 Once unmasked, Seven-Three vanishes ("Boss Macareni is on the bridge, north of the galley"), and
-it walks north to the Macareni Bridge. What happens there isn't automated yet.
+it walks north to the Macareni Bridge and attacks Boss Macareni. He drops a humming ward cell, and
+`pursue merus` reaches Merus straight from the freighter. Merus wants the cell taken to Warden
+Irico, so it flies to the Prison Planet, lands and walks up from the Landing Pad: Admission Stair,
+Admission Hall, Duty Clerk's Counter, Administrative Stair, then north to the Warden's Office. It
+stops there for now.
