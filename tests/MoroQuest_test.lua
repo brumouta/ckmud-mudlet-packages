@@ -441,6 +441,14 @@ respond = function(c)
     for _, b in ipairs(BILL) do say("Crate " .. b[1] .. ", " .. b[2] .. " units, " .. b[3] .. ".") end
     return say("")
   end
+  if c == "tally 846" then return say("Crate 846 does not match the hold. You circle it on the waybill. Question the crew in the galley north of the hold with 'interrogate <name>'. Compare the replies before using 'unmask <name>'.") end
+  if c == "n" and at == #rooms then
+    at = at + 1; say("Macareni Galley")
+    for _, n in ipairs({ "Linguin", "Orzo", "Penna", "Fusill", "Rigatto" }) do say(n .. " looks up as you enter.") end
+    return
+  end
+  local q = c:match("^interrogate (%a+)$")
+  if q then return say(q:sub(1, 1):upper() .. q:sub(2) .. " says, 'I was polishing all shift.'") end
   if c == "crecall" then at = 0; return say("Galactic Federation HeadQuarters") end
   if c == "leave" then return say("You fly up into the air.") end
   if c == "survey 11 fly" then return say("You have arrived at Brigade Anchorage.") end
@@ -456,6 +464,7 @@ moro.line("Merus says, 'The Patrol lifted this waybill off a Macareni gang couri
 run(60)
 all = table.concat(sent, "|")
 ok(all:find("crecall|leave|survey 11 fly|enter|look waybill|n|look crates|n|look crates", 1, true), "reads the waybill, then each hold's crate: " .. all:sub(1, 60))
-ok(at == #rooms, "walks to the Secured Energy Freight Bay")
-ok(LOG:find("Waybill line 8, crate 846: waybill 87 units, hold 78", 1, true) and LOG:find("tally 8", 1, true), "finds crate 846: 87 on the waybill, 78 in the hold")
+ok(all:find("look crates|tally 846|n|interrogate linguin|interrogate orzo|interrogate penna|interrogate fusill|interrogate rigatto", 1, true), "tallies crate 846, then questions the crew in the galley")
+ok(LOG:find("Rigatto says, 'I was polishing all shift.'", 1, true), "shows what they said")
+ok(LOG:find("Waybill line 8, crate 846: waybill 87 units, hold 78", 1, true), "finds crate 846: 87 on the waybill, 78 in the hold")
 respond = nil

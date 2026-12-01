@@ -759,8 +759,53 @@ function M.waybillReport()
     info("green", "Waybill line " .. m.line .. ", crate " .. m.crate .. ": " .. m.why)
   end
   if #bad == 1 then
-    info("green", "Mismatched line: tally " .. bad[1].line .. "  (if it wants the crate number: tally " .. bad[1].crate .. ")")
+    if M.auto then return send("tally " .. bad[1].crate) end   -- tally takes the crate number
+    info("green", "Mismatched crate: tally " .. bad[1].crate)
   end
+end
+
+-- After the tally: north into the galley, `interrogate` each of the crew and show the replies
+-- (the one to `unmask` is up to you for now)
+M.CREW = { "Linguin", "Orzo", "Penna", "Fusill", "Rigatto" }
+M.crew, M.replies = M.crew or {}, M.replies or {}
+function M.interrogate()
+  M.stop()
+  local names = (#M.crew > 0) and M.crew or M.CREW
+  M.replies = {}
+  run = { active = true, tried = {}, trigs = {}, planet = "the galley" }
+  info("green", "Questioning the crew: " .. table.concat(names, ", "))
+  local i = 0
+  local function nextName()
+    i = i + 1
+    local name = names[i]
+    if not name then
+      M.asking = nil
+      run.active = false
+      cecho("\n<cyan>[moro] What the crew said:\n")
+      for _, n in ipairs(names) do
+        cecho("<yellow>  " .. n .. ":\n")
+        for _, r in ipairs(M.replies[n] or { "(nothing)" }) do cecho("<white>    " .. r .. "\n") end
+      end
+      return info("green", "Pick the one whose story doesn't fit: unmask <name>. Paste me the replies and I'll make moro pick")
+    end
+    M.asking, M.replies[name] = name, {}
+    send("interrogate " .. name:lower())
+    run.timer = tempTimer(3, function() run.timer = nil; if run.active then nextName() end end)
+  end
+  nextName()
+end
+
+function M.galley()
+  M.stop()
+  M.crew = {}
+  run = { active = true, tried = {}, trigs = {}, planet = "the galley", i = 1,
+          leg = { { walk = { { "n", "Macareni Galley" } }, from = "Secured Energy Freight Bay" } } }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    run.timer = tempTimer(1, function() run.timer = nil; M.interrogate() end)
+  end
+  info("green", "Crate tallied: into the galley to question the crew")
+  nextStep()
 end
 
 -- moro anchorage: out into space, `survey <landmark> fly` to the Brigade Anchorage, `enter` the
@@ -954,6 +999,21 @@ function M.line(l)
     return
   end
   M.billOpen = nil
+  if l:find("does not match the hold%. You circle it on the waybill") then
+    if M.auto then return tempTimer(1, function() if not run.active then M.galley() end end) end
+    return info("green", "moro galley questions the crew")
+  end
+  if l == "Macareni Galley" then M.crew = {} end
+  local who = l:match("^(%u%a+) .+ as you enter%.$")
+  if who then
+    for _, n in ipairs(M.crew) do if n == who then return end end
+    M.crew[#M.crew + 1] = who
+    return
+  end
+  if M.asking and l:find(M.asking, 1, true) and not l:find("^interrogate") then
+    local r = M.replies[M.asking]
+    r[#r + 1] = l
+  end
   if l:find("^Merus says, '%d+ of %d+ vials%. Still to bottle:") then
     M.vialsLeft = M.parseLeft(l, "bottle")
     if run.active then return end
@@ -994,6 +1054,7 @@ M.HELP = {
   { "moro merus",              "pursue merus: back to his office (from the Prison Planet too) to hand in the sealstone" },
   { "moro vials [planet]",     "Each world still to bottle (or one): vortex there, find the grey patch, kill the escapee, bottle it" },
   { "moro anchorage",          "Out into space, survey 11 fly to the Brigade Anchorage, enter the freighter, then the waybill" },
+  { "moro galley",             "After the tally: into the galley, interrogate each of the crew and show what they said" },
   { "moro waybill",            "On the Macareni freighter's Docking Collar: read the waybill and each hold's crate, show the mismatched line" },
   { "moro hunt",               "Already on a world's surface map: find the grey patch from here (calibrate as you go)" },
   { "moro space <cmd>",       "Command that takes you somewhere you can leave into space (default crecall)" },
@@ -1028,6 +1089,8 @@ function M.command(c, arg)
   elseif c == "hunt" or c == "calibrate" then M.huntHere()
   elseif c == "waybill" or c == "crates" then M.waybill()
   elseif c == "anchorage" or c == "freighter" then M.anchorage()
+  elseif c == "galley" then M.galley()
+  elseif c == "interrogate" or c == "crew" then M.interrogate()
   elseif c == "space" and arg then M.space = arg; info("white", "To space: " .. arg .. ", then leave")
   elseif c == "attack" and arg then M.attack = arg; info("white", "Rival attack: " .. arg)
   elseif c == "stop" then M.stop()

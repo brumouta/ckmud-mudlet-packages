@@ -17,6 +17,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `moro merus` | `pursue merus` to hand in the sealstone |
 | `moro vials [planet]` | Go to each world still to bottle (or just one), find the grey patch, kill the escapee and bottle the vial |
 | `moro anchorage` | Fly to the Brigade Anchorage, board the freighter, then the waybill |
+| `moro galley` | After the tally: question the crew in the galley and show their replies |
 | `moro waybill` | On the Macareni freighter's Docking Collar: read the waybill and every hold's crate, and show the line that doesn't match |
 | `moro hunt` | Already on a world's surface map: find the grey patch from where you are |
 | `moro space <cmd>` | What gets you somewhere you can `leave` into space (default `crecall`, the Galactic Federation clan hall) |
@@ -112,6 +113,8 @@ itself: `crecall`, `leave`, `survey 11 fly` (the landmark number comes from Meru
 `enter`. On the Docking Collar it runs `look waybill`, then walks north through the eight holds (Forward
 Cargo Checkpoint to the Secured Energy Freight Bay) and runs `look crates` in each one. It
 checks every crate against its waybill line (units, contents, seal) and shows the line that
-doesn't match, along with the `tally` to type. It doesn't send `tally` itself yet. Run
+doesn't match, and sends `tally <crate number>` (it wants the crate number, not the line). Then it
+goes north into the Macareni Galley, runs `interrogate` on each of the crew (Linguin, Orzo, Penna,
+Fusill, Rigatto) and shows their replies. Picking who to `unmask` is still up to you. Run
 `moro anchorage` to start it by hand, or `moro waybill` if you're already on the Docking
 Collar.
