@@ -9,6 +9,8 @@ function tempTrigger(t, f) id = id + 1; temps[id] = { t = t, f = f }; return id 
 local RE = {
   [ [[^\s*(\d+)\. (.+), go \w+]] ] = function(l) local n, a = l:match("^%s*(%d+)%. (.+), go %a+"); if n then return { l, n, a } end end,
   [ [[^.*$]] ] = function(l) return { l } end,
+  [ [[^You bottle what is left of the light\. (\d+) of (\d+) vials]] ] = function(l)
+    local a, b = l:match("^You bottle what is left of the light%. (%d+) of (%d+) vials"); if a then return { l, a, b } end end,
 }
 function tempRegexTrigger(p, f) id = id + 1; temps[id] = { re = assert(RE[p], p), f = f }; return id end
 function killTrigger(i) if i then temps[i] = nil end end
@@ -344,4 +346,66 @@ run(60)
 all = table.concat(sent, "|")
 ok(all:find("look|n|n|n|n|e|e|n|n|w|w|d|d|get sealstone|pursue merus", 1, true), "Warden, vault, sealstone, Merus: " .. all)
 ok(here == "Merus's Office" and LOG:find("Merus has the sealstone", 1, true), "hands it to Merus")
+respond = nil
+
+-- 7. the vials: Merus's reminder sends us through the vortexes; each world's grey patch is found
+-- by the drain trace (grid distance, the needle within 5), with a rival and a wall on the way
+moro.stop()
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+local PATCH = { Vegeta = { 23, -9 }, Iceria = { -14, 6 }, Konats = { 0, 0 } }
+local world, x, y, vials, escapee, rivalAt, readings = nil, 0, 0, 1, nil, 30, 0
+local fightingRival = false
+local D = { n = { 0, -1 }, s = { 0, 1 }, e = { 1, 0 }, w = { -1, 0 } }
+local function dist() local t = PATCH[world]; return math.abs(t[1] - x) + math.abs(t[2] - y), t end
+respond = function(c)
+  if c == "enter vortex" then
+    world = ({ ["s|e|e"] = "Vegeta", ["n|w|w"] = "Iceria", ["n|e|e"] = "Konats" })[table.concat(sent, "|", #sent - 3, #sent - 1)]
+    x, y = 0, 0; escapee = nil
+    return say("You step through the portal.")
+  end
+  if not world then return end
+  if fightingRival then
+    if c == "de vexith" then fightingRival = false; return say("Vexith the Demon is dead!  R.I.P.") end
+    if c == "calibrate" then return say("Drain trace: 99 squares.") end
+    return say("No way!  You're fighting for your life!")
+  end
+  if D[c] then
+    local nx, ny = x + D[c][1], y + D[c][2]
+    if world == "Vegeta" and nx == 5 and ny == 0 then return say("Alas, you cannot go that way...") end
+    x, y = nx, ny
+    return say("a desolate desert")
+  end
+  if c == "calibrate" then
+    readings = readings + 1
+    if readings == rivalAt then
+      fightingRival = true
+      return say("The sky splits open as Vexith the Demon crashes down upon you, wreathed in a blazing aura!")
+    end
+    local d, t = dist()
+    if escapee == "dead" then vials = vials + 1; escapee = "bottled"; return say("You bottle what is left of the light. " .. vials .. " of 4 vials.") end
+    if d == 0 then escapee = "up"; return say("Drain trace: zero. The ground here is grey and cold. Gorrum rises out of the grey patch!") end
+    local needle = ""
+    if d <= 5 then
+      local ns = (t[2] > y and "south") or (t[2] < y and "north") or ""
+      local ew = (t[1] > x and "east") or (t[1] < x and "west") or ""
+      needle = " The needle swings " .. (ns .. " " .. ew):gsub("^ ", ""):gsub(" $", "") .. "."
+    end
+    return say("Drain trace: " .. d .. " square" .. (d == 1 and "" or "s") .. "." .. needle)
+  end
+  if c == "de gorrum" and escapee == "up" then escapee = "dead"
+    say("The escapee collapses into grey dust. Use 'calibrate' here again to fill a vial.")
+    return say("Gorrum the Gravity Crusher is dead!  R.I.P.")
+  end
+  if c == "pursue merus" then world = nil; return say("You have successfully tracked down Merus!") end
+end
+moro.line("Merus says, '1 of 4 vials. Still to bottle: Vegeta, Iceria and Konats. Use 'calibrate' on each world's surface map, defeat the escapee, then 'calibrate' again at the scar. The Trunks and Bulla ships stop at every spaceport. Lost the spectrometer or the case? Say 'lost'.'")
+run(2000)
+all = table.concat(sent, "|")
+ok(all:find("recall|press button|s|e|e|enter vortex|calibrate", 1, true), "off to Vegeta through the vortex")
+ok(all:find("de vexith", 1, true), "fights the rival on the way, then carries on")
+ok(vials == 4, "bottles Vegeta, Iceria and Konats (" .. vials .. " of 4, " .. readings .. " readings)")
+ok(all:find("pursue merus", 1, true) and LOG:find("All vials bottled", 1, true), "then back to Merus")
+local q = moro.needle("south east"); ok(q[1] == "s" and q[2] == "e", "needle: south east")
 respond = nil

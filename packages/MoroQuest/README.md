@@ -15,6 +15,8 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `moro riots` | After the core: kill the riot leaders in blocks B, D and C, then go up to the Administrative Stair (runs by itself) |
 | `moro vault` | After the riots: past Warden Irico to Moro's Vault, `get sealstone`, then `pursue merus` to hand it in (runs by itself) |
 | `moro merus` | `pursue merus` to hand in the sealstone |
+| `moro vials [planet]` | Go to each world still to bottle (or just one), find the grey patch, kill the escapee and bottle the vial |
+| `moro hunt` | Already on a world's surface map: find the grey patch from where you are |
 | `moro space <cmd>` | What gets you somewhere you can `leave` into space (default `crecall`, the Galactic Federation clan hall) |
 | `moro attack <cmd>` | Attack used on rivals that jump you on the way (default `de`) |
 | `moro stop` | Stop the bulletin or comms run |
@@ -87,3 +89,15 @@ then through the Records Passage, the archives and the Evidence Lockup down to M
 takes the sealstone. `pursue merus` gets you from there straight to his office, where he takes it
 and pays you (1,000,000,000 zenni and 10,000 tokens). Analyst Venn's 'inspectors' job on the way
 isn't part of it.
+
+## The vials
+
+Merus wants a vial from four worlds: Earth, Vegeta, Iceria and Konats. When he says which are
+left ("1 of 4 vials. Still to bottle: Vegeta, Iceria and Konats.") it goes to each one through
+the Zeno Button's vortex. On the surface map it keeps using `calibrate`. "Drain trace: 31 squares"
+is the distance to the grey patch counted along the grid, so it walks one way until the number
+stops dropping, then the other way. Once the needle shows ("The needle swings south east") it
+follows the needle. At zero the escapee rises: it kills it, then uses `calibrate` again to bottle
+the light. After the last vial it goes back to Merus with `pursue merus`. In a city `calibrate`
+finds nothing, so start `moro hunt` out on the map. If you lose the spectrometer or the case,
+`say lost` to Merus.

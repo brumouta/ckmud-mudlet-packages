@@ -15,6 +15,10 @@
 --    Warden Irico's office.
 -- 6. The vault: past the Warden, through the archives to Moro's Vault, `get sealstone`, and take
 --    it back to Merus (`pursue merus` reaches him from the vault).
+-- 7. The vials: on Earth, Vegeta, Iceria and Konats, `calibrate` on the surface map gives the
+--    distance to the grey patch ("Drain trace: 31 squares", counted along the grid), and close
+--    up the way ("The needle swings south east"). Walk it down, kill the escapee that rises out
+--    of it, `calibrate` again to bottle the light, then on to the next world.
 moro = moro or {}
 local M = moro
 
@@ -113,8 +117,9 @@ local function timeout(secs, what)
 end
 
 -- "Still to post: Vegeta, Namek, Iceria and Konats." / "Still to post: none."
-function M.parseLeft(text)
-  local list = text:match("Still to post: (.-)%.")
+-- (what = "bottle" for Merus's "Still to bottle: Vegeta, Iceria and Konats.")
+function M.parseLeft(text, what)
+  local list = text:match("Still to " .. (what or "post") .. ": (.-)%.")
   if not list then return end
   local left = {}
   if list ~= "none" then
@@ -222,6 +227,7 @@ nextStep = function()
       .. " (look around the block's far end; once it's dead, moro riots carries on)")
   end
   if step.survey then return doSurvey(step.survey, step.arrive) end
+  if step.hunt then return M.hunt() end
   if step.wait then
     clear()
     on(step.wait, stepDone)
@@ -573,6 +579,151 @@ function M.merus()
   nextStep()
 end
 
+-- ---------------------------------------------------------------- 7. the vials
+M.VIAL_PLANETS = { "Earth", "Vegeta", "Iceria", "Konats" }
+local OPP  = { n = "s", s = "n", e = "w", w = "e" }
+local PERP = { n = "e", s = "e", e = "n", w = "n" }   -- the other axis
+local TURN = { e = "s", s = "w", w = "n", n = "e" }   -- blocked: try the next way round
+
+-- "south east" -> { "s", "e" }
+function M.needle(s)
+  local d = {}
+  s = (s or ""):lower()
+  if s:find("north") then d[#d + 1] = "n" elseif s:find("south") then d[#d + 1] = "s" end
+  if s:find("east") then d[#d + 1] = "e" elseif s:find("west") then d[#d + 1] = "w" end
+  return d
+end
+
+local nextVial
+local function bottled(n, total)
+  clear()
+  local h = run.hunt or {}
+  run.hunt, run.resume = nil, nil
+  if M.vialsLeft then
+    for i, p in ipairs(M.vialsLeft) do if p == run.planet then table.remove(M.vialsLeft, i); break end end
+  end
+  if n >= total then
+    M.vialsLeft = {}
+    run.leg = { { pursue = "merus" } }; run.i = 1; run.planet = "Merus"
+    run.finish = function() clear(); run.active = false; run.leg = nil; info("green", "All vials bottled: with Merus") end
+    info("green", "Vial " .. n .. " of " .. total .. ": all bottled, back to Merus")
+    return nextStep()
+  end
+  info("green", "Vial " .. n .. " of " .. total .. " bottled on " .. (run.planet or "this world") .. " (" .. (h.steps or 0) .. " readings)")
+  if run.only then run.active = false; return end
+  run.timer = tempTimer(2, function() run.timer = nil; if run.active then nextVial() end end)
+end
+
+-- Walk the drain trace down: the distance is counted along the grid, so go one way until it
+-- stops dropping, step back, then the other way; the needle, once it shows, says which way.
+function M.hunt()
+  clear()
+  local h = run.hunt
+  if not h then h = { dir = "e", steps = 0, n = 0 }; run.hunt = h end
+  h.fresh = true
+  run.resume = M.hunt
+  local function go(...)
+    for _, d in ipairs({ ... }) do send(d) end
+    send("calibrate")
+  end
+  on("Drain trace: ", function()
+    local l = line or ""
+    timeout(60, "the drain trace")
+    h.steps = h.steps + 1
+    if h.steps > 600 then M.stop(); return info("yellow", "Lost the drain trace: find the grey patch by hand") end
+    if l:find("Drain trace: zero") then
+      local who = l:match("([^%.!]-) rises out of the grey patch")
+      who = who and who:match("^%s*(.-)%s*$")
+      if who and who ~= "" then
+        info("yellow", "The escapee: " .. who .. " - fighting")
+        send(M.attack .. " " .. (who:match("^(%S+)") or who):lower())
+        timeout(300, "the fight with " .. who .. " to end")
+      else
+        send("calibrate")   -- already beaten here: bottle it
+      end
+      return
+    end
+    local d = tonumber(l:match("Drain trace: (%d+) square"))
+    if not d then return end
+    local dirs = M.needle(l:match("The needle swings ([%a ]-)%."))
+    if #dirs > 0 then
+      h.n = h.n + 1
+      h.dir, h.gained, h.reversed, h.prev, h.fresh = dirs[(h.n % #dirs) + 1], true, false, d, false
+      return go(h.dir)
+    end
+    if h.fresh or not h.prev then h.fresh, h.prev = false, d; return go(h.dir) end
+    if d < h.prev then h.gained, h.prev = true, d; return go(h.dir) end
+    if d > h.prev then
+      if h.gained or h.reversed then   -- went past it on this axis (or worse both ways): back, other axis
+        local back = OPP[h.dir]
+        h.dir, h.gained, h.reversed = PERP[h.dir], false, false
+        return go(back, h.dir)
+      end
+      h.reversed, h.dir = true, OPP[h.dir]   -- wrong way: turn round
+      return go(h.dir, h.dir)
+    end
+    h.blocked = (h.blocked or 0) + 1        -- the same: that way's blocked
+    if h.blocked > 8 then M.stop(); return info("yellow", "Stuck on the map: walk round it, then moro hunt") end
+    h.dir, h.gained, h.reversed, h.prev = TURN[h.dir], false, false, d
+    go(h.dir)
+  end)
+  on("The spectrometer finds no drain trace here", function()
+    M.stop()
+    info("yellow", "No drain trace here: calibrate out on the planet's surface map, not in a city (then moro hunt)")
+  end)
+  on("The escapee collapses into grey dust", function() send("calibrate") end)
+  onRe([[^You bottle what is left of the light\. (\d+) of (\d+) vials]], function()
+    bottled(tonumber(matches[2]), tonumber(matches[3]))
+  end)
+  timeout(60, "the drain trace")
+  info("green", "Hunting the grey patch" .. (run.planet and (" on " .. run.planet) or ""))
+  send("calibrate")
+end
+
+local function startVial(planet)
+  run.planet, run.leg, run.i, run.hunt, run.finish = planet, {}, 1, nil, nil
+  for _, s in ipairs(TO_ATRIUM) do run.leg[#run.leg + 1] = s end
+  for _, s in ipairs(M.LEGS[planet]) do
+    run.leg[#run.leg + 1] = s
+    if type(s) == "table" and s.wait == "You step through the portal." then break end
+  end
+  run.leg[#run.leg + 1] = { hunt = true }
+  info("green", "Vials: off to " .. planet)
+  nextStep()
+end
+
+nextVial = function()
+  local left = M.vialsLeft
+  for _, p in ipairs(M.VIAL_PLANETS) do
+    local want = not left
+    for _, l in ipairs(left or {}) do if l == p then want = true end end
+    if want and not run.tried[p] then run.tried[p] = true; return startVial(p) end
+  end
+  run.active = false
+  info("yellow", "Vials: nothing left that I know of (Merus says which worlds are left)")
+end
+
+-- moro vials [planet]: through the Zeno Button vortexes to each world still to bottle
+function M.vials(planet)
+  M.stop()
+  run = { active = true, tried = {}, trigs = {} }
+  if planet then
+    for _, p in ipairs(M.VIAL_PLANETS) do
+      if p:lower() == planet:lower() then run.only = true; return startVial(p) end
+    end
+    run.active = false
+    return info("yellow", "Vials are on " .. table.concat(M.VIAL_PLANETS, ", "))
+  end
+  nextVial()
+end
+
+-- moro hunt: already on the surface map, find the grey patch from here
+function M.huntHere()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, only = true }
+  M.hunt()
+end
+
 -- "Sister Voll steps out of the dark at the end of the block, and the riot here has a leader."
 function M.leader(name)
   if not run.active then return end
@@ -601,7 +752,7 @@ function M.rival(name)
     run.rival = nil
     clear()
     info("green", "Rival down: back to " .. (run.planet or "the bulletins"))
-    run.timer = tempTimer(1, function() run.timer = nil; if run.active then nextStep() end end)
+    run.timer = tempTimer(1, function() run.timer = nil; if run.active then (run.resume or nextStep)() end end)
   end)
   timeout(180, "the fight with " .. name .. " to end")
 end
@@ -689,7 +840,14 @@ function M.line(l)
     return info("green", "moro riots walks to each block's leader")
   end
   if l:find("^Merus says, 'A Kai seal, ten million years old") then
-    return info("green", "Merus has the sealstone. That's as far as moro goes for now")
+    return info("green", "Merus has the sealstone")
+  end
+  if l:find("^Merus says, '%d+ of %d+ vials%. Still to bottle:") then
+    M.vialsLeft = M.parseLeft(l, "bottle")
+    if run.active then return end
+    if not M.auto then return info("green", "moro vials goes to each world still to bottle") end
+    info("green", "Vials still to bottle: " .. table.concat(M.vialsLeft or {}, ", ") .. " (moro stop to stop)")
+    return tempTimer(2, function() if not run.active then M.vials() end end)
   end
   local leader = l:match("^(.-) steps out of the dark at the end of the block")
   if leader then return M.leader(leader) end
@@ -699,6 +857,7 @@ function M.line(l)
   local clues = l:match("^Breaker order for today:%s*(.*)$")
   if clues then plaqueBuf = { clues }; return end
   local rival = l:match("^(.-) flies out of nowhere and attacks you!")
+    or l:match("^The sky splits open as (.-) crashes down upon you")
   if rival then return M.rival(rival) end
   if l:find("^%s*Prisoner manifest%.") then buf = { l }
   elseif buf then buf[#buf + 1] = l
@@ -721,6 +880,8 @@ M.HELP = {
   { "moro riots",              "After the core: kill the riot leaders in blocks B, D and C (runs by itself), then up to Administration" },
   { "moro vault",              "After the riots: past Warden Irico to Moro's Vault, get sealstone, then back to Merus" },
   { "moro merus",              "pursue merus: back to his office (from the Prison Planet too) to hand in the sealstone" },
+  { "moro vials [planet]",     "Each world still to bottle (or one): vortex there, find the grey patch, kill the escapee, bottle it" },
+  { "moro hunt",               "Already on a world's surface map: find the grey patch from here (calibrate as you go)" },
   { "moro space <cmd>",       "Command that takes you somewhere you can leave into space (default crecall)" },
   { "moro attack <cmd>",       "Attack used on rivals that jump you on the way (default de)" },
   { "moro stop",               "Stop whatever run is going" },
@@ -749,6 +910,8 @@ function M.command(c, arg)
   elseif c == "riots" or c == "riot" then M.riots()
   elseif c == "vault" or c == "sealstone" then M.vault()
   elseif c == "merus" then M.merus()
+  elseif c == "vials" or c == "vial" then M.vials(arg)
+  elseif c == "hunt" or c == "calibrate" then M.huntHere()
   elseif c == "space" and arg then M.space = arg; info("white", "To space: " .. arg .. ", then leave")
   elseif c == "attack" and arg then M.attack = arg; info("white", "Rival attack: " .. arg)
   elseif c == "stop" then M.stop()
