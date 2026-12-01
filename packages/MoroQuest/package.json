@@ -1,6 +1,6 @@
 {
   "name": "MoroQuest",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "title": "Moro questline helper",
   "description": "The Moro questline for Agent Merus, chained by itself from the Galactic King's 'breakout': goes to Merus, decodes the scrambled prisoner manifest, reports back, posts the wanted bulletins at all five spaceports (recall, Zeno Button, vortexes), fighting off rivals on the way, then goes to the comms deck for the recorded transmission and on to the Prison Planet's Power Core, where it solves the breaker plaque, then puts down the riots in cell blocks B, C and D and brings the sealstone from Moro's Vault back to Merus, then bottles the vials on Vegeta, Iceria and Konats (finds each grey patch with calibrate, kills the escapee). Type `moro help`.",
   "author": "Vorrac",

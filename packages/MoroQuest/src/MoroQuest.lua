@@ -1311,6 +1311,17 @@ function M.raid()
   info("green", "Off to the Withered Planet to signal Moro")
   nextStep()
 end
+-- After the raid: back to Merus for the final 'report' (Merus says it as you walk in)
+function M.final()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "the final report", i = 1, leg = {
+    { pursue = "merus" }, { delay = 1 }, "say report",
+    { wait = "Moro's story is complete", timeout = 30 },
+  } }
+  run.finish = function() clear(); run.active = false; run.leg = nil end
+  info("green", "Back to Merus with the final report")
+  nextStep()
+end
 function M.elder()
   M.stop()
   run = { active = true, tried = {}, trigs = {}, planet = "the Aoru elder", i = 1, leg = elderLeg() }
@@ -1518,6 +1529,16 @@ function M.line(l)
     return tempTimer(2, function() if not run.active then M.sealHall() end end)
   end
   if l:find("^Seven%-Three's fingers drift toward your neck") then return send("sever reach") end
+  if l:find("^Then Merus comes through: When you are clear, bring your final 'report'") then
+    return info("green", "Moro is down. Loot up, then moro stage final (pursues Merus and says report)")
+  end
+  if l:find("Your final 'report', when you are ready%.") then
+    if M.auto and not (run.active and run.planet == "the final report") then send("say report") end
+    return
+  end
+  if l:find("^Moro's story is complete for this remort") then
+    return info("green", "The Moro questline is done for this remort")
+  end
   if l:find("^Merus says, 'The veins are cut") then
     return info("green", "Moro's raid: bring a group and breathing protection, then moro stage raid (flies up over the Withered Planet and signals)")
   end
@@ -1658,6 +1679,7 @@ M.STAGES = {
   { "veins",       "Withered Planet: the three vein chambers, kill + sever each, then the elder [2|3 = from that chamber]", function(a) M.veins(a) end },
   { "elder",       "After the veins: pursue the Aoru elder, then Merus and his Records Vault", function() M.elder() end },
   { "raid",        "Group + breathing protection: over the Withered Planet, signal, Moro rises", function() M.raid() end },
+  { "final",       "After Moro's raid: pursue merus and say report to close the questline", function() M.final() end },
 }
 local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end

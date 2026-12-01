@@ -819,3 +819,23 @@ moro.stage("raid")
 run(30)
 ok(signalled, "flies over the Withered Planet and signals")
 respond = nil
+
+-- 16. The final report
+moro.stop()
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+respond = function(c)
+  if c == "pursue merus" then
+    say("Merus sets the prisoner manifest beside Aoru's memory record. There is one thing left to put on file. Your final 'report', when you are ready.")
+    return say("You have successfully tracked down Merus!")
+  end
+  if c == "say report" then return say("Moro's story is complete for this remort. Boss encounters you have already unlocked remain available.") end
+end
+moro.stage("final")
+run(20)
+all = table.concat(sent, "|")
+local _, reports = all:gsub("say report", "")
+ok(all:find("pursue merus|say report", 1, true) and reports == 1, "pursues Merus and says report once: " .. all)
+ok(LOG:find("questline is done", 1, true), "announces the questline done")
+respond = nil

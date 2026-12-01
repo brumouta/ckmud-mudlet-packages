@@ -47,6 +47,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `veins` | The three vein chambers (kill the husk, sever the vein), then the elder and Merus [2\|3] |
 | `elder` | After the veins: the Aoru elder, then Merus's Records Vault and back to Merus |
 | `raid` | Group: over the Withered Planet, `signal`, Moro rises |
+| `final` | After the raid: pursue Merus and say report |
 | `wardcell` | With Boss Macareni's ward cell: `pursue merus` |
 | `warden` | `pursue irico` with the ward cell, then take his log back to Merus |
 | `wardenpad` | Already on the Prison Planet: walk on up to Warden Irico's office |
@@ -224,3 +225,7 @@ already cleared; `moro stage elder` does just the elder-to-Merus part.
 
 Moro's raid needs a group and breathing protection: `moro stage raid` flies up over the Withered
 Planet and sends `signal`, and Moro, the Sealed Sorcerer rises. The fight is yours.
+
+When Moro is down, Merus asks for your final report. Loot up, then `moro stage final` pursues him
+and says `report` ("Moro's story is complete for this remort"). With `moro auto` on, walking into his
+office yourself also says report when he asks for it. The questline repeats each remort.
