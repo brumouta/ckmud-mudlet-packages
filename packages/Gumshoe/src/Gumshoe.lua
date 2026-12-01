@@ -1498,6 +1498,9 @@ finish = function()
     function(nxt) cmd("notebook guests", { { "@guests", "ok" } }, G.stepTimeout, function() nxt() end) end,
     function(nxt) cmd("accuse", { { "@accuse", "ok" } }, G.stepTimeout, function() nxt() end) end,
   }, function()
+    -- the notebook can arrive after its wait ran out (a slow answer): if it turned out the weapon
+    -- is in a present, go back for it instead of settling for a guess
+    if G.running and G.unwrapWait() ~= nil then G.reread = false; return plan() end
     local r = G.solve()
     -- each check at most once a case, so an answer this script misreads can't loop
     if r.plate and G.plateTried then r.plate = nil end
