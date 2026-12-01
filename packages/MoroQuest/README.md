@@ -172,5 +172,12 @@ gives the code: "Your tally names crate 846") and `hail 846`. The hatch stays op
 minutes. It listens in all three coil chambers (port: north twice from the Boarding Passage;
 starboard: south twice; crown: east, then up) and kills the corridor guards on the way. Each coil
 hums low, in the middle or high, so it uses `shunt coil` in that order. Then it goes east along
-the Drive Gallery and Aft Passage, north into the Brigade Mess Hall to kill Majora, and east to
-Saganbo's Bridge to kill Saganbo.
+the Drive Gallery and Aft Passage, north into the Brigade Mess Hall to kill Majora ("Majora turns to bar your way"), and east to
+Saganbo's Bridge to kill Saganbo. He swells with Moro's power twice. When "You receive the Brigade
+star chart" appears it pursues Merus, which works straight from the ship, and he pays out. The
+coils stay quiet once shunted, so if you come back (for example the hatch shut on you) it goes
+straight from the airlock to Majora. It only remembers this until you restart Mudlet.
+
+Merus's next job is Konats: the seal hall north of Konaria Prime (`enter pagoda`, say drill to
+Hanaki), then the sealstone to the archway beside Sacred Kai World in Otherworld (`enter
+archway`), with a group for the escaped copy. That isn't automated yet.

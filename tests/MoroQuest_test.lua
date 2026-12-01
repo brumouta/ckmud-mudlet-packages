@@ -627,7 +627,10 @@ respond = function(c)
       say("The corridor guard falls. This watch is clear."); return say("a Brigade corridor guard is dead!  R.I.P.") end
     return say("No way!  You're fighting for your life!")
   end
-  if boss and c == "de " .. boss:lower() then local b = boss; boss = nil; return say(b .. " is dead!  R.I.P.") end
+  if boss and c == "de " .. boss:lower() then local b = boss; boss = nil
+    if b == "Saganbo" then say("You receive the Brigade star chart."); return say("Saganbo, breaking beneath Moro's power is dead!  R.I.P.") end
+    return say(b .. " is dead!  R.I.P.") end
+  if c == "pursue merus" then spot = "merus"; say("Merus says, 'Then we learn how to pull a world back out of him. Here are 1,000,000,000 zenni and 10,000 tokens.'"); return say("You have successfully tracked down Merus!") end
   if c == "shunt coil" then
     local h = HUM[spot]; shunted[#shunted + 1] = h[1]
     say("The coil settles. " .. #shunted .. " of three notes are quiet.")
@@ -651,5 +654,13 @@ all = table.concat(sent, "|")
 ok(all:find("look waybill|hail 846", 1, true), "reads the waybill, hails 846")
 ok(guardsDone["Port Guard Walk"] and guardsDone["Starboard Guard Walk"], "kills both corridor guards")
 ok(table.concat(shunted, ",") == "crown,starboard,port", "shunts low, middle, high: " .. table.concat(shunted, ","))
-ok(all:find("de majora", 1, true) and all:find("de saganbo", 1, true) and LOG:find("Majora and Saganbo are down", 1, true), "Majora in the mess hall, then Saganbo on the bridge")
+ok(all:find("de majora", 1, true) and all:find("de saganbo", 1, true) and LOG:find("Saganbo is down", 1, true), "Majora in the mess hall, then Saganbo on the bridge")
+ok(spot == "merus" and LOG:find("Merus has the Brigade star chart", 1, true), "then pursues Merus with the star chart")
+-- second time: the coils are already quiet, straight to Majora
+ok(moro.coilsDone, "remembers the drive is steady")
+sent, LOG, spot, hatch, shunted = {}, "", "space", false, {}
+moro.stage("brigade")
+run(300)
+all = table.concat(sent, "|")
+ok(not all:find("shunt coil", 1, true) and all:find("hail 846|e|e|e|n|de majora", 1, true), "coils already done: straight to Majora: " .. all:sub(-80))
 respond = nil

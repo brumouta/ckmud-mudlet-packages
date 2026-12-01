@@ -1038,6 +1038,19 @@ M.coils = M.coils or {}
 local PITCH = { low = 1, middle = 2, high = 3 }
 
 -- after listening: shunt the coils low, middle, high (starting from the crown chamber)
+-- from the Boarding Passage: Majora in the mess hall ("Majora turns to bar your way"), then
+-- Saganbo on the bridge east of it ("Saganbo, breaking beneath Moro's power is dead!")
+function M.brigadeBosses()
+  return {
+    W(BP, { "e", DG }, { "e", "Aft Passage" }, { "n", "Brigade Mess Hall" }),
+    function() return M.attack .. " majora" end,
+    { wait = "Majora is dead!", timeout = 600 },
+    W("Brigade Mess Hall", { "e", "Saganbo's Bridge" }),
+    function() return M.attack .. " saganbo" end,
+    { wait = "You receive the Brigade star chart", timeout = 600 },
+  }
+end
+
 local function planShunts()
   local order = {}
   for name, pitch in pairs(M.coils) do order[#order + 1] = { name = name, pitch = pitch } end
@@ -1052,12 +1065,7 @@ local function planShunts()
     at = c.name
   end
   steps[#steps + 1] = TO_HUB[at]
-  steps[#steps + 1] = W(BP, { "e", DG }, { "e", "Aft Passage" }, { "n", "Brigade Mess Hall" })
-  steps[#steps + 1] = function() return M.attack .. " majora" end
-  steps[#steps + 1] = { wait = "is dead!  R.I.P.", timeout = 600 }
-  steps[#steps + 1] = W("Brigade Mess Hall", { "e", "Saganbo's Bridge" })
-  steps[#steps + 1] = function() return M.attack .. " saganbo" end
-  steps[#steps + 1] = { wait = "is dead!  R.I.P.", timeout = 600 }
+  for _, st in ipairs(M.brigadeBosses()) do steps[#steps + 1] = st end
   for i = #steps, 1, -1 do
     local st = steps[i]
     if type(st) == "function" then local f = st; steps[i] = { call = function() send(f()) end } end
@@ -1077,15 +1085,26 @@ function M.brigade()
     "look waybill", { wait = "it opens the Brigade's airlock", timeout = 10 }, { delay = 1 },
     { call = function() send("hail " .. (M.hailCode or "846")) end },
     { wait = "The inner hatch opens", timeout = 10 },
-    W("Brigade Airlock", { "e", BP }, { "n", PGW }, { "n", PCC }),
-    W(PCC, { "s", PGW }, { "s", BP }, { "s", SGW }, { "s", SCC }),
-    W(SCC, { "n", SGW }, { "n", BP }, { "e", DG }, { "u", CCC }),
-    { wait = "The coil here hums", timeout = 10 }, { delay = 1 },
-    { call = planShunts },
   } }
+  local leg = run.leg
+  if M.coilsDone then   -- the coils stay quiet: straight on to Majora
+    leg[#leg + 1] = W("Brigade Airlock", { "e", BP })
+    for _, st in ipairs(M.brigadeBosses()) do
+      if type(st) == "function" then local f = st; st = { call = function() send(f()) end } end
+      leg[#leg + 1] = st
+    end
+  else
+    leg[#leg + 1] = W("Brigade Airlock", { "e", BP }, { "n", PGW }, { "n", PCC })
+    leg[#leg + 1] = W(PCC, { "s", PGW }, { "s", BP }, { "s", SGW }, { "s", SCC })
+    leg[#leg + 1] = W(SCC, { "n", SGW }, { "n", BP }, { "e", DG }, { "u", CCC })
+    leg[#leg + 1] = { wait = "The coil here hums", timeout = 10 }
+    leg[#leg + 1] = { delay = 1 }
+    leg[#leg + 1] = { call = planShunts }
+  end
   run.finish = function()
     clear(); run.active = false; run.leg = nil
-    info("green", "Majora and Saganbo are down (paste me what comes next)")
+    info("green", "Saganbo is down and the Brigade star chart is yours")
+    run.timer = tempTimer(2, function() run.timer = nil; M.toMerus("Star chart") end)   -- pursue works from the ship
   end
   info("green", "Off to the Brigade ship (bring your group)")
   nextStep()
@@ -1277,6 +1296,13 @@ function M.line(l)
     info("green", "Merus has the dragon stone chip")
     if M.auto and now() - lastReady >= 60 then lastReady = now(); send("say ready") end
     return
+  end
+  if l:find("^The drive is steady%.") then M.coilsDone = true; return end
+  if l:find("^Merus says, 'Then we learn how to pull a world back out of him") then
+    return info("green", "Merus has the Brigade star chart")
+  end
+  if l:find("^Merus says, 'Hanaki keeps the seal hall on Konats") then
+    return info("green", "Next: Konats, the seal hall north of Konaria Prime: enter pagoda, say drill to Hanaki; then the sealstone to the archway beside Sacred Kai World in Otherworld (enter archway), group for the escaped copy. moro doesn't do this yet: paste me the log")
   end
   if l:find("^Merus says, 'Bring a group%. Take the boarding tube east") then
     if not M.auto then return info("green", "Next: the Brigade ship (bring a group): moro stage brigade") end
