@@ -818,6 +818,18 @@ function M.interrogate()
   nextName()
 end
 
+-- After the unmask: north from the galley to the bridge (what Boss Macareni wants isn't known yet)
+function M.bridge()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "the bridge", i = 1,
+          leg = { { walk = { { "n", "Macareni Bridge" } }, from = "Macareni Galley" } } }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "On the Macareni Bridge with Boss Macareni")
+  end
+  nextStep()
+end
+
 function M.galley()
   M.stop()
   M.crew = {}
@@ -1026,6 +1038,13 @@ function M.line(l)
     if M.auto then return tempTimer(1, function() if not run.active then M.galley() end end) end
     return info("green", "moro stage galley questions the crew")
   end
+  if l:find("Boss Macareni is on the bridge, north of the galley", 1, true) then
+    if M.auto then
+      info("green", "Seven-Three unmasked: up to the bridge for Boss Macareni (paste me what happens there)")
+      return tempTimer(1, function() if not run.active then M.bridge() end end)
+    end
+    return info("green", "Seven-Three unmasked: Boss Macareni is on the bridge, moro stage bridge")
+  end
   if l == "Macareni Galley" then M.crew = {} end
   -- "Linguin sets down his polishing rag. To question him, use 'interrogate linguin'."
   local who = l:match("^(%u%a+) .-use 'interrogate %a+'%.$")
@@ -1081,6 +1100,7 @@ M.STAGES = {
   { "waybill",     "On the Docking Collar: check every crate, tally the odd one",          function() M.waybill() end },
   { "galley",      "After the tally: into the galley to question the crew",                function() M.galley() end },
   { "interrogate", "In the galley: question the crew and unmask the impostor",             function() M.interrogate() end },
+  { "bridge",      "After the unmask: north from the galley to Boss Macareni on the bridge", function() M.bridge() end },
 }
 local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end

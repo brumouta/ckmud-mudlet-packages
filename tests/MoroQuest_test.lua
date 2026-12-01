@@ -441,6 +441,8 @@ respond = function(c)
     for _, b in ipairs(BILL) do say("Crate " .. b[1] .. ", " .. b[2] .. " units, " .. b[3] .. ".") end
     return say("")
   end
+  if c == "unmask penna" then return say("Penna's face slides like wet paint. Seven-Three sits where he sat, pale and smiling. Recording, he says, and touches the back of your neck. Then he is gone. Boss Macareni is on the bridge, north of the galley.") end
+  if c == "n" and at == #rooms + 1 then at = at + 1; return say("Macareni Bridge") end
   if c == "tally 846" then return say("Crate 846 does not match the hold. You circle it on the waybill. Question the crew in the galley north of the hold with 'interrogate <name>'. Compare the replies before using 'unmask <name>'.") end
   if c == "n" and at == #rooms then
     at = at + 1; say("Macareni Galley")
@@ -475,6 +477,7 @@ ok(all:find("crecall|leave|survey 11 fly|enter|look waybill|n|look crates|n|look
 ok(all:find("look crates|tally 846|n|interrogate linguin|interrogate orzo|interrogate penna|interrogate fusill|interrogate rigatto", 1, true), "tallies crate 846, then questions the crew in the galley")
 ok(LOG:find("Rigatto: <white>Six years", 1, true), "shows what they said")
 ok(all:find("interrogate rigatto|unmask penna", 1, true), "unmasks Penna, who repeated Orzo's answer")
+ok(all:find("unmask penna|n", 1, true) and LOG:find("On the Macareni Bridge", 1, true), "then north to the bridge")
 ok(LOG:find("Waybill line 8, crate 846: waybill 87 units, hold 78", 1, true), "finds crate 846: 87 on the waybill, 78 in the hold")
 respond = nil
 

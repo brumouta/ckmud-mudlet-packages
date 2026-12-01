@@ -32,6 +32,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `waybill` | On the Docking Collar: check every hold's crate against the waybill and `tally` the odd one |
 | `galley` | After the tally: into the galley to question the crew |
 | `interrogate` | In the galley: question the crew and `unmask` the impostor |
+| `bridge` | After the unmask: north from the galley to Boss Macareni on the bridge |
 
 The old one-word commands (`moro riots`, `moro vials` and so on) still work.
 
@@ -132,3 +133,6 @@ before theirs. In the first run that was Penna, who repeated Orzo's "Three contr
 mutiny". If the notice says something else, it shows the answers and leaves `unmask` to you. Run
 `moro stage anchorage` to start it by hand, or `moro stage waybill` if you're already on the Docking
 Collar.
+
+Once unmasked, Seven-Three vanishes ("Boss Macareni is on the bridge, north of the galley"), and
+it walks north to the Macareni Bridge. What happens there isn't automated yet.
