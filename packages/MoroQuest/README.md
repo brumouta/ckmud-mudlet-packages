@@ -115,6 +115,9 @@ Cargo Checkpoint to the Secured Energy Freight Bay) and runs `look crates` in ea
 checks every crate against its waybill line (units, contents, seal) and shows the line that
 doesn't match, and sends `tally <crate number>` (it wants the crate number, not the line). Then it
 goes north into the Macareni Galley, runs `interrogate` on each of the crew (Linguin, Orzo, Penna,
-Fusill, Rigatto) and shows their replies. Picking who to `unmask` is still up to you. Run
+Fusill, Rigatto) in the order the room lists them. A Patrol notice on the wall gives the rule ("Seven-Three
+copies what he has just heard"), so it unmasks the one whose answer repeats the answer just
+before theirs. In the first run that was Penna, who repeated Orzo's "Three contracts and one
+mutiny". If the notice says something else, it shows the answers and leaves `unmask` to you. Run
 `moro anchorage` to start it by hand, or `moro waybill` if you're already on the Docking
 Collar.

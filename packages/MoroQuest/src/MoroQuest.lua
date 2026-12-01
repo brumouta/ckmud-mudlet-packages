@@ -764,33 +764,56 @@ function M.waybillReport()
   end
 end
 
--- After the tally: north into the galley, `interrogate` each of the crew and show the replies
--- (the one to `unmask` is up to you for now)
+-- After the tally: north into the galley and `interrogate` each of the crew, in the order the
+-- room lists them. A Patrol notice says how to spot the impostor ("Seven-Three copies what he
+-- has just heard": the one whose answer repeats the answer just before theirs), then `unmask`.
 M.CREW = { "Linguin", "Orzo", "Penna", "Fusill", "Rigatto" }
-M.crew, M.replies = M.crew or {}, M.replies or {}
+M.crew, M.answers = M.crew or {}, M.answers or {}
+
+-- the impostor from the answers in the order asked, if the notice's rule is one we know
+function M.impostor(answers, notice)
+  notice = (notice or ""):lower()
+  if notice ~= "" and not notice:find("copies what") then return nil, "a notice I don't know" end
+  local found
+  for i = 2, #answers do
+    if answers[i].text == answers[i - 1].text then
+      if found then return nil, "more than one repeats" end
+      found = answers[i].name
+    end
+  end
+  return found
+end
+
+local function crewReport(names)
+  cecho("\n<cyan>[moro] What the crew said:\n")
+  for _, a in ipairs(M.answers) do cecho("<yellow>  " .. a.name .. ": <white>" .. a.text .. "\n") end
+  if M.notice then cecho("<cyan>  Notice: <white>" .. M.notice .. "\n") end
+  local who, why = M.impostor(M.answers, M.notice)
+  if who then
+    info("green", who .. " repeated the answer before theirs: unmask " .. who:lower())
+    if M.auto then send("unmask " .. who:lower()) end
+  else
+    info("yellow", "Couldn't pick the impostor (" .. (why or "nobody repeated an answer") .. "): unmask <name> by hand, and paste me the log")
+  end
+end
+
 function M.interrogate()
   M.stop()
   local names = (#M.crew > 0) and M.crew or M.CREW
-  M.replies = {}
+  M.answers = {}
   run = { active = true, tried = {}, trigs = {}, planet = "the galley" }
   info("green", "Questioning the crew: " .. table.concat(names, ", "))
   local i = 0
   local function nextName()
     i = i + 1
     local name = names[i]
-    if not name then
-      M.asking = nil
-      run.active = false
-      cecho("\n<cyan>[moro] What the crew said:\n")
-      for _, n in ipairs(names) do
-        cecho("<yellow>  " .. n .. ":\n")
-        for _, r in ipairs(M.replies[n] or { "(nothing)" }) do cecho("<white>    " .. r .. "\n") end
-      end
-      return info("green", "Pick the one whose story doesn't fit: unmask <name>. Paste me the replies and I'll make moro pick")
-    end
-    M.asking, M.replies[name] = name, {}
+    if not name then run.active = false; return crewReport(names) end
+    clear()
     send("interrogate " .. name:lower())
-    run.timer = tempTimer(3, function() run.timer = nil; if run.active then nextName() end end)
+    local function go() clear(); run.timer = tempTimer(1, function() run.timer = nil; if run.active then nextName() end end) end
+    on(name .. " answers: ", go)
+    on(name .. " has already answered you", go)
+    timeout(15, name .. "'s answer")
   end
   nextName()
 end
@@ -1004,16 +1027,17 @@ function M.line(l)
     return info("green", "moro galley questions the crew")
   end
   if l == "Macareni Galley" then M.crew = {} end
-  local who = l:match("^(%u%a+) .+ as you enter%.$")
+  -- "Linguin sets down his polishing rag. To question him, use 'interrogate linguin'."
+  local who = l:match("^(%u%a+) .-use 'interrogate %a+'%.$")
   if who then
     for _, n in ipairs(M.crew) do if n == who then return end end
     M.crew[#M.crew + 1] = who
     return
   end
-  if M.asking and l:find(M.asking, 1, true) and not l:find("^interrogate") then
-    local r = M.replies[M.asking]
-    r[#r + 1] = l
-  end
+  local notice = l:match("^A Patrol notice is taped to the galley wall: (.+)$")
+  if notice then M.notice = notice; return end
+  local name, said = l:match("^(%u%a+) answers: (.+)$")
+  if name then M.answers[#M.answers + 1] = { name = name, text = said }; return end
   if l:find("^Merus says, '%d+ of %d+ vials%. Still to bottle:") then
     M.vialsLeft = M.parseLeft(l, "bottle")
     if run.active then return end
