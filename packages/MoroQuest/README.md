@@ -4,7 +4,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 
 | Command | What it does |
 |---|---|
-| (automatic) | Walk up to the Galactic King on the Command Deck and the rest runs by itself: `say breakout`, `pursue merus`, `look prisonmanifest`, `decipher` each name, back into Merus's office to report, the five bulletins, the transmission and the Prison Planet's Power Core |
+| (automatic) | Walk up to the Galactic King on the Command Deck and the rest runs by itself: `say breakout`, `pursue merus`, `look prisonmanifest`, `decipher` each name, back into Merus's office to report, the five bulletins, the transmission, the Prison Planet's Power Core and the cell-block riots |
 | `moro decipher` | Send `decipher` for each name |
 | `moro auto [on\|off]` | Chain the steps by itself (default on). Off: it only shows the names (click to decipher) and the next command |
 | `moro decode a d <words>` | Decode words by hand with any key |
@@ -12,6 +12,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `moro comms` | Go to the Station's comms deck for the recorded transmission (runs by itself after the last bulletin) |
 | `moro prison` | Fly to the Prison Planet, land, walk to the Power Core and solve the breaker plaque (runs by itself after the transmission) |
 | `moro core` | Already on the Prison Planet: walk on to the Power Core from wherever you are on the way |
+| `moro riots` | After the core: kill the riot leaders in blocks B, D and C, then go up to the Administrative Stair (runs by itself) |
 | `moro space <cmd>` | What gets you somewhere you can `leave` into space (default `crecall`, the Galactic Federation clan hall) |
 | `moro attack <cmd>` | Attack used on rivals that jump you on the way (default `de`) |
 | `moro stop` | Stop the bulletin or comms run |
@@ -68,3 +69,11 @@ whatever clues are there. It knows these wordings (and their *not* / *never* for
  A clue it
 doesn't know is shown; if the rest still leave only one order it goes ahead, otherwise it lists the
 orders that fit and leaves it to you.
+
+## The riots
+
+With the core back on, a riot leader waits at the far end of three cell blocks. From the Power
+Core it walks back up to the Central Guard Post (under Arrival Records) and on to block B's
+Exercise Pen, block D's Nest (down the Cell Wing Stair, west) and block C's Chapel (east), fighting
+each leader as it steps out ("... goes down. 2 of 3 blocks quiet."). After the last one it goes up
+to the Administrative Stair, towards Warden Irico. Clerk Ista's 'records' job isn't part of it.

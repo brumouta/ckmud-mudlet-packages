@@ -10,6 +10,9 @@
 --    walk to its Communications Deck, where Jaco's recording plays (landmark for the Prison Planet).
 -- 4. The Power Core: fly to the Prison Planet, land, walk to the Power Core, read the plaque and
 --    `reroute` the four breakers in the order its clues allow (worked out by trying every order).
+-- 5. The riots: with the lights back on, a riot leader waits at the far end of cell blocks B, D
+--    and C. Walk to each, kill it ("... goes down. 2 of 3 blocks quiet."), then head up towards
+--    Warden Irico's office.
 moro = moro or {}
 local M = moro
 
@@ -210,6 +213,12 @@ nextStep = function()
   if type(step) == "string" then send(step); run.i = run.i + 1; return nextStep() end
   if step.pursue then return doPursue(step.pursue) end
   if step.walk then return doWalk(step) end
+  if step.leader then
+    clear()
+    if (M.quiet or 0) >= step.leader then return stepDone() end
+    return timeout(30, "the riot leader in block " .. step.block
+      .. " (look around the block's far end; once it's dead, moro riots carries on)")
+  end
   if step.survey then return doSurvey(step.survey, step.arrive) end
   if step.wait then
     clear()
@@ -463,6 +472,80 @@ function M.plaque(text)
   end
 end
 
+-- ---------------------------------------------------------------- 5. the riots
+-- From the Power Core back up to the Central Guard Post (under Arrival Records), then the far end
+-- of each block: B (west, the Exercise Pen), D (below, west, the Nest), C (east, the Chapel).
+-- The leader steps out as you walk in; after the last one, up to the Administrative Stair.
+M.RIOT_LEGS = {
+  { walk = {
+      { "s", "Power Control Vestibule" }, { "s", "Power Stair" }, { "u", "Pump Repair Bay" },
+      { "e", "Maintenance Office" }, { "e", "Tool Issue Cage" }, { "e", "Workers' Muster" },
+      { "u", "Workshop Stair" }, { "w", "Admission Stair" }, { "u", "Admission Hall" },
+      { "n", "Duty Clerk's Counter" }, { "n", "Arrival Records" }, { "d", "Central Guard Post" },
+      { "w", "Cell Block B, Entrance" }, { "w", "Cell Block B, Guard Walk" },
+      { "w", "Cell Block B, Lower Gallery" }, { "w", "Cell Block B, Reinforced Doors" },
+      { "w", "Cell Block B, Far Gate" }, { "w", "Cell Block B, Exercise Pen" } },
+    from = "Power Core" },
+  { leader = 1, block = "B" },
+  { walk = {
+      { "e", "Cell Block B, Far Gate" }, { "e", "Cell Block B, Reinforced Doors" },
+      { "e", "Cell Block B, Lower Gallery" }, { "e", "Cell Block B, Guard Walk" },
+      { "e", "Cell Block B, Entrance" }, { "e", "Central Guard Post" }, { "d", "Cell Wing Stair" },
+      { "n", "Cell Block Junction" }, { "w", "Cell Block D, Entrance" }, { "w", "Cell Block D, Guard Walk" },
+      { "w", "Cell Block D, Isolation Gallery" }, { "w", "Cell Block D, Sealed Doors" },
+      { "s", "Cell Block D, Nest" } },
+    from = "Cell Block B, Exercise Pen" },
+  { leader = 2, block = "D" },
+  { walk = {
+      { "n", "Cell Block D, Sealed Doors" }, { "e", "Cell Block D, Isolation Gallery" },
+      { "e", "Cell Block D, Guard Walk" }, { "e", "Cell Block D, Entrance" }, { "e", "Cell Block Junction" },
+      { "e", "Cell Block C, Entrance" }, { "e", "Cell Block C, Guard Walk" }, { "e", "Cell Block C, Upper Gallery" },
+      { "e", "Cell Block C, Narrow Doors" }, { "e", "Cell Block C, Far Gate" }, { "e", "Cell Block C, Chapel" } },
+    from = "Cell Block D, Nest" },
+  { leader = 3, block = "C" },
+  { walk = {
+      { "w", "Cell Block C, Far Gate" }, { "w", "Cell Block C, Narrow Doors" }, { "w", "Cell Block C, Upper Gallery" },
+      { "w", "Cell Block C, Guard Walk" }, { "w", "Cell Block C, Entrance" }, { "w", "Cell Block Junction" },
+      { "s", "Cell Wing Stair" }, { "u", "Central Guard Post" }, { "u", "Arrival Records" },
+      { "s", "Duty Clerk's Counter" }, { "u", "Administrative Stair" } },
+    from = "Cell Block C, Chapel" },
+}
+
+-- moro riots: from the Power Core (or anywhere along the way, after a stop)
+function M.riots()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "the riots", i = 1, leg = {} }
+  for _, s in ipairs(M.RIOT_LEGS) do run.leg[#run.leg + 1] = s end
+  -- carry on from the first block that isn't quiet yet
+  local q = M.quiet or 0
+  if q > 0 then
+    run.i = 2 * q + 1
+    run.walkPos = -1   -- position unknown: `look` first
+  end
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    info("green", "Cell blocks quiet. Warden Irico is upstairs: find his antechamber from here (Administration)")
+  end
+  info("green", "Riots: off to the leaders in blocks B, D and C")
+  nextStep()
+end
+
+-- "Sister Voll steps out of the dark at the end of the block, and the riot here has a leader."
+function M.leader(name)
+  if not run.active then return end
+  local target = (name:match("(%S+)$") or name):lower()
+  clear()
+  info("yellow", "Riot leader: " .. name .. " - fighting")
+  send(M.attack .. " " .. target)
+  local function down()
+    clear()
+    run.timer = tempTimer(1, function() run.timer = nil; if run.active then nextStep() end end)
+  end
+  on(" goes down. ", down)
+  on("The last riot leader goes down", down)
+  timeout(300, "the fight with " .. name .. " to end")
+end
+
 -- A rival jumps you on the way: fight back, then pick the step up again (redo the pursue)
 function M.rival(name)
   if not run.active or run.rival then return end
@@ -557,9 +640,16 @@ function M.line(l)
   end
   if l:find("^The core roars back to full strength%.") then
     local blocks = l:match("from blocks (.-)%.")
-    return info("green", "Power restored" .. (blocks and (": voices from blocks " .. blocks) or "")
-      .. ". That's as far as moro goes for now")
+    M.quiet = 0
+    info("green", "Power restored" .. (blocks and (": riots in blocks " .. blocks) or ""))
+    if M.auto then return tempTimer(2, function() M.riots() end) end
+    return info("green", "moro riots walks to each block's leader")
   end
+  local leader = l:match("^(.-) steps out of the dark at the end of the block")
+  if leader then return M.leader(leader) end
+  local quiet = l:match(" goes down%. (%d+) of %d+ blocks quiet")
+  if quiet then M.quiet = tonumber(quiet); return end
+  if l:find("^The last riot leader goes down") then M.quiet = 3; return end
   local clues = l:match("^Breaker order for today:%s*(.*)$")
   if clues then plaqueBuf = { clues }; return end
   local rival = l:match("^(.-) flies out of nowhere and attacks you!")
@@ -574,7 +664,7 @@ end
 
 -- ---------------------------------------------------------------- `moro` alias
 M.HELP = {
-  { "(automatic)",             "Walk up to the Galactic King (Command Deck): the rest runs by itself, up to the Power Core" },
+  { "(automatic)",             "Walk up to the Galactic King (Command Deck): the rest runs by itself, through the cell-block riots" },
   { "moro decipher",           "Send decipher for each name" },
   { "moro auto [on|off]",      "Chain every step by itself: breakout, Merus, decipher, report, bulletins (default on)" },
   { "moro decode a d <words>", "Decode words by hand with a key" },
@@ -582,9 +672,10 @@ M.HELP = {
   { "moro comms",              "Go to the Station's comms deck for the recorded transmission (after the bulletins)" },
   { "moro prison",             "Fly to the Prison Planet and walk to the Power Core, then solve the plaque (after the transmission)" },
   { "moro core",               "Already on the Prison Planet: walk on to the Power Core from wherever you are on the way" },
+  { "moro riots",              "After the core: kill the riot leaders in blocks B, D and C (runs by itself), then up to Administration" },
   { "moro space <cmd>",       "Command that takes you somewhere you can leave into space (default crecall)" },
   { "moro attack <cmd>",       "Attack used on rivals that jump you on the way (default de)" },
-  { "moro stop",               "Stop the bulletin, comms or Prison Planet run" },
+  { "moro stop",               "Stop whatever run is going" },
   { "moro update",             "Update MoroQuest to the latest release" },
 }
 function M.help()
@@ -607,6 +698,7 @@ function M.command(c, arg)
   elseif c == "comms" or c == "transmission" then M.comms()
   elseif c == "prison" then M.prison()
   elseif c == "core" then M.prison(true)
+  elseif c == "riots" or c == "riot" then M.riots()
   elseif c == "space" and arg then M.space = arg; info("white", "To space: " .. arg .. ", then leave")
   elseif c == "attack" and arg then M.attack = arg; info("white", "Rival attack: " .. arg)
   elseif c == "stop" then M.stop()

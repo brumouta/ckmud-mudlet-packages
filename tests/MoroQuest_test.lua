@@ -272,6 +272,48 @@ end
 ok(moro.clue("Silver sits beside red", isC) == nil, "a clue about a color that isn't there isn't guessed at")
 ok(moro.clue("The core hums quietly", isC) == nil, "a sentence that isn't a clue is left alone")
 
-LOG = ""
+
+-- 5. the riots ------------------------------------------------------------------------
+moro.stop(); moro.auto = true
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+local LEADERS = { ["Cell Block B, Exercise Pen"] = { "Sister Voll", "Sister Voll" },
+                  ["Cell Block D, Nest"] = { "Pyke", "Pyke" },
+                  ["Cell Block C, Chapel"] = { "Krugg", "Krugg the Chainbreaker" } }
+local here, killed, fighting = "Power Core", 0, nil
+local exits = {}
+for _, leg in ipairs(moro.RIOT_LEGS) do
+  if leg.walk then
+    local prev = leg.from
+    for _, r in ipairs(leg.walk) do exits[prev .. "|" .. r[1]] = r[2]; prev = r[2] end
+  end
+end
+respond = function(c)
+  if c == "look" then return say(here) end
+  if fighting and c:match("^de ") then
+    local who = fighting; fighting = nil; killed = killed + 1
+    if killed < 3 then say(who[1] .. " goes down. " .. killed .. " of 3 blocks quiet.")
+    else say("The last riot leader goes down and the cell blocks fall silent. Warden Irico is upstairs in Administration.") end
+    say(who[2] .. " is dead!  R.I.P.")
+    return
+  end
+  if fighting then return say("No way!  You're fighting for your life!") end
+  local to = exits[here .. "|" .. c]
+  if to then
+    here = to; say(here)
+    local l = LEADERS[here]
+    if l and not l.done then
+      l.done = true; fighting = l
+      say(l[1] .. " steps out of the dark at the end of the block, and the riot here has a leader.")
+    end
+  end
+end
 moro.line("The core roars back to full strength. Every light in the cell blocks comes on at once, and three voices start shouting from blocks B, C and D.")
-ok(LOG:find("voices from blocks B, C and D", 1, true), "the core comes back: says so")
+run(60)
+local all = table.concat(sent, "|")
+ok(LOG:find("riots in blocks B, C and D", 1, true), "the core comes back: off to the riots")
+ok(all:find("de voll", 1, true) and all:find("de pyke", 1, true) and all:find("de krugg", 1, true), "fights all three leaders: " .. all:sub(1, 80))
+ok(killed == 3 and here == "Administrative Stair", "ends on the Administrative Stair (" .. here .. ")")
+ok(LOG:find("Cell blocks quiet", 1, true), "says the blocks are quiet")
+respond = nil
