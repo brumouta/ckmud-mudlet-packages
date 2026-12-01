@@ -1,5 +1,6 @@
 -- moro: the Moro questline. Run from the repo root: lua tests/MoroQuest_test.lua
 local now, id, timers, temps, inbox, sent = 0, 0, {}, {}, {}, {}
+function getEpoch() return now end
 local respond
 function send(c) sent[#sent + 1] = c; if respond then respond(c) end end
 function cecho(s) LOG = (LOG or "") .. s end
@@ -9,6 +10,7 @@ function tempTrigger(t, f) id = id + 1; temps[id] = { t = t, f = f }; return id 
 local RE = {
   [ [[^\s*(\d+)\. (.+), go \w+]] ] = function(l) local n, a = l:match("^%s*(%d+)%. (.+), go %a+"); if n then return { l, n, a } end end,
   [ [[^.*$]] ] = function(l) return { l } end,
+  [ [[^The radar shrieks: (.+) is here]] ] = function(l) local w = l:match("^The radar shrieks: (.+) is here"); if w then return { l, w } end end,
   [ [[^You bottle what is left of the light\. (\d+) of (\d+) vials]] ] = function(l)
     local a, b = l:match("^You bottle what is left of the light%. (%d+) of (%d+) vials"); if a then return { l, a, b } end end,
 }
@@ -523,3 +525,66 @@ moro.vials = old
 LOG = ""
 moro.command("stage", "nope")
 ok(LOG:find("No stage 'nope'", 1, true), "an unknown stage says so")
+
+-- 10. the dragon balls: Namek, Oriz, the radar hunt (two lieutenants), back to Oriz, then Merus
+moro.stop()
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+local SPOTS = { { 11, 5 }, { -9, 3 }, { 4, -14 }, { 20, 20 }, { -6, -6 } }
+local LIEUT = { { 7, 9, "Yuzun" }, { -15, 2, "Shimorekka" } }
+local bx, by, got, place, fightingL = 0, 0, 0, nil, nil
+local DIRS = { n = { 0, -1 }, s = { 0, 1 }, e = { 1, 0 }, w = { -1, 0 } }
+respond = function(c)
+  if c == "enter vortex" then place = "namek"; return say("You step through the portal.") end
+  if c == "survey" then return say(" 5. Moori's Village, go North") end
+  if c == "survey 5 fly" then place = "village"; return say("You land on the ground in front of Moori's Village.") end
+  if c == "e" and place == "village" then place = "door"; return say("a grassy field") end
+  if c == "enter" and place == "door" then place = "shrine"; return say("Dragon Clan Shrine Door") end
+  if c == "n" and place == "shrine" then
+    place = "hall"; say("Dragon Clan Basin Hall")
+    if got == 7 then return say("Oriz lays the seven in the basin's hollows and they turn grey. He breaks a chip from the basin's rim and hands it to you: a piece of the dragon stone for the Patrol.") end
+    return say("Oriz says, 'The Patrol sends you, and the Brigade sends thieves.'")
+  end
+  if c == "s" and place == "hall" then place = "shrine"; return say("Dragon Clan Shrine Door") end
+  if c == "leave" and place == "shrine" then place = "surface"; bx, by = 0, 0; return say("a grassy field") end
+  if c == "leave" and place == "hq" then place = "space"; return say("You fly up into the air.") end
+  if c == "crecall" then place = "hq"; return say("Galactic Federation HeadQuarters") end
+  if c == "pursue merus" and place == "space" then
+    place = "merus"; say("Merus says, 'A chip of the dragon stone. Without a wish they will try something worse, and we will be 'ready'. Here are 1,000,000,000 zenni and 10,000 tokens.'"); return say("You have successfully tracked down Merus!")
+  end
+  if place ~= "surface" then return end
+  if DIRS[c] then bx, by = bx + DIRS[c][1], by + DIRS[c][2]; return say("a grassy field") end
+  if fightingL and c:match("^de ") then
+    fightingL.done = true; fightingL = nil; got = got + 1
+    say("The lieutenant falls. You recover the six star shrine ball.")
+    if got == 7 then say("That is all seven: take them to Oriz in the basin hall.") end
+    return
+  end
+  if c == "radar" then
+    for _, b in ipairs(SPOTS) do
+      if not b.done and b[1] == bx and b[2] == by then
+        b.done = true; got = got + 1
+        return say("The radar chimes. You lift the three star shrine ball from where it lay. " .. got .. " of 7.")
+      end
+    end
+    for _, l in ipairs(LIEUT) do
+      if not l.done and l[1] == bx and l[2] == by then fightingL = l; return say("The radar shrieks: " .. l[3] .. " is here, and the ball goes with them.") end
+    end
+    if got == 7 then return say("That is all seven: take them to Oriz in the basin hall.") end
+    local best, bd
+    for _, b in ipairs(SPOTS) do if not b.done then local d = math.abs(b[1] - bx) + math.abs(b[2] - by); if not bd or d < bd then best, bd = b, d end end end
+    for _, b in ipairs(LIEUT) do if not b.done then local d = math.abs(b[1] - bx) + math.abs(b[2] - by); if not bd or d < bd then best, bd = b, d end end end
+    local ns = (best[2] > by and "south") or (best[2] < by and "north") or ""
+    local ew = (best[1] > bx and "east") or (best[1] < bx and "west") or ""
+    return say("Nearest signal: " .. bd .. " square" .. (bd == 1 and "" or "s") .. ", " .. (ns .. " " .. ew):gsub("^ ", ""):gsub(" $", "") .. ".")
+  end
+end
+moro.line("Merus says, 'Take this dragon radar. The dragon clan keeps a shrine beside Moori's village: 'enter shrine' east of the village and speak with its keeper.'")
+run(1500)
+all = table.concat(sent, "|")
+ok(all:find("s|w|w|enter vortex|survey|survey 5 fly|e|enter|n|s|leave|radar", 1, true), "Namek, the shrine, Oriz, then out to the radar: " .. all:sub(1, 90))
+ok(all:find("de yuzun", 1, true) and all:find("de shimorekka", 1, true), "kills both lieutenants")
+ok(got == 7, "all seven balls (" .. got .. ")")
+ok(all:find("crecall|leave|pursue merus|say ready", 1, true) and place == "merus", "back to Oriz, then the dragon stone to Merus, say ready")
+respond = nil

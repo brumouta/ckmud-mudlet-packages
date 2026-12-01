@@ -915,6 +915,107 @@ function M.waybill()
   nextStep()
 end
 
+-- ---------------------------------------------------------------- 10. the dragon balls (Namek)
+-- Merus's dragon radar: Namek's vortex, survey to Moori's Village, the shrine door east of it, Oriz
+-- in the basin hall. Then `radar` on the surface: it always gives the nearest signal's distance and
+-- way, so follow it; five balls lie loose ("The radar chimes...") and two lieutenants carry the
+-- others ("The radar shrieks: Yuzun is here") - kill them. All seven back to Oriz, then to Merus.
+local function toShrine(leg)
+  leg[#leg + 1] = { survey = "Moori's Village" }
+  leg[#leg + 1] = "e"
+  leg[#leg + 1] = "enter"
+  leg[#leg + 1] = { wait = "Dragon Clan Shrine Door" }
+  leg[#leg + 1] = "n"
+  leg[#leg + 1] = { wait = "Dragon Clan Basin Hall" }
+  return leg
+end
+
+function M.namek()
+  M.stop()
+  local leg = {}
+  for _, s in ipairs(TO_ATRIUM) do leg[#leg + 1] = s end
+  for _, s in ipairs(M.LEGS.Namek) do
+    leg[#leg + 1] = s
+    if type(s) == "table" and s.wait == "You step through the portal." then break end
+  end
+  toShrine(leg)
+  run = { active = true, tried = {}, trigs = {}, planet = "Namek", i = 1, leg = leg }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    run.timer = tempTimer(2, function()
+      run.timer = nil
+      if not M.auto then return info("green", "With Oriz: moro stage radar out on the surface") end
+      send("s"); send("leave")
+      tempTimer(2, function() if not run.active then M.radar() end end)
+    end)
+  end
+  info("green", "Off to Namek and the dragon clan shrine")
+  nextStep()
+end
+
+-- Walk the radar down: one step at a time when close, a few when far (the lieutenants move)
+function M.radar()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "the dragon balls", only = true }
+  local h = { n = 0, steps = 0 }
+  run.radar = h
+  local function scan()
+    clear()
+    run.resume = scan
+    on("Nearest signal: ", function()
+      local l = line or ""
+      h.steps = h.steps + 1
+      if h.steps > 400 then M.stop(); return info("yellow", "Radar: lost the signal, carry on by hand") end
+      local d = tonumber(l:match("Nearest signal: (%d+) square")) or 1
+      local dirs = M.needle(l:match("square[s]?, ([%a ]-)%."))
+      if #dirs == 0 then return send("radar") end
+      local k = (d > 12 and 4) or (d > 6 and 2) or 1
+      for _ = 1, k do h.n = h.n + 1; send(dirs[(h.n % #dirs) + 1]) end
+      send("radar")
+      timeout(60, "the radar")
+    end)
+    on("The radar chimes.", function() send("radar") end)
+    onRe([[^The radar shrieks: (.+) is here]], function()
+      local who = matches[2]
+      info("yellow", "Brigade lieutenant: " .. who .. " - fighting")
+      send(M.attack .. " " .. (who:match("^(%S+)") or who):lower())
+      timeout(300, "the fight with " .. who)
+    end)
+    on("The lieutenant falls.", function() send("radar") end)
+    on("That is all seven: take them to Oriz", function()
+      clear(); run.active = false
+      info("green", "All seven dragon balls")
+      if M.auto then run.timer = tempTimer(2, function() run.timer = nil; M.oriz() end) end
+    end)
+    on("The radar only finds the shrine's balls on Namek", function()
+      M.stop(); info("yellow", "Radar: out on Namek's surface first (leave the shrine), then moro stage radar")
+    end)
+    timeout(60, "the radar")
+    send("radar")
+  end
+  info("green", "Following the dragon radar")
+  scan()
+end
+
+-- All seven: back to the shrine (pursue can't find Oriz from the surface)
+function M.oriz()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "Oriz", i = 1, leg = toShrine({}) }
+  run.finish = function() clear(); run.active = false; run.leg = nil end
+  info("green", "Taking the seven to Oriz")
+  nextStep()
+end
+
+-- The dragon stone chip: out into space, then pursue Merus
+function M.stoneToMerus()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "Merus", i = 1,
+          leg = { M.space, "leave", { wait = "You fly up into the air." }, { pursue = "merus" } } }
+  run.finish = function() clear(); run.active = false; run.leg = nil end
+  info("green", "Dragon stone in hand: back to Merus")
+  nextStep()
+end
+
 -- "Sister Voll steps out of the dark at the end of the block, and the riot here has a leader."
 function M.leader(name)
   if not run.active then return end
@@ -1094,7 +1195,20 @@ function M.line(l)
     return info("green", "Merus has Irico's log")
   end
   if l:find("^Merus says, 'Take this dragon radar") then
-    return info("green", "Next: Namek, Moori's village: 'enter shrine' east of the village and speak with its keeper. moro doesn't do this part yet: paste me the log")
+    if not M.auto then return info("green", "Next: Namek's dragon clan shrine (east of Moori's Village): moro stage namek") end
+    return tempTimer(2, function() if not run.active then M.namek() end end)
+  end
+  if l:find("^Merus says, 'A chip of the dragon stone") then
+    info("green", "Merus has the dragon stone chip")
+    if M.auto and now() - lastReady >= 60 then lastReady = now(); send("say ready") end
+    return
+  end
+  if l:find("^Merus says, 'Bring a group%. Take the boarding tube east") then
+    return info("green", "Next is a group fight: boarding tube east from the freighter's Docking Collar, Brigade Airlock (look waybill, hail <code>), shunt coil low, middle, high; Majora in the mess hall, Saganbo on the bridge. moro doesn't do this yet: paste me the log")
+  end
+  if l:find("^Oriz lays the seven in the basin's hollows") then
+    if not M.auto then return info("green", "Dragon stone chip: take it to Merus (moro stage stone)") end
+    return tempTimer(2, function() if not run.active then M.stoneToMerus() end end)
   end
   if l:find("^Merus says, 'Warden Irico needs that ward cell") then
     if not M.auto then return info("green", "moro stage warden takes the ward cell to Warden Irico") end
@@ -1159,6 +1273,10 @@ M.STAGES = {
   { "wardcell",    "With Boss Macareni's ward cell: pursue merus",                         function() M.wardCell() end },
   { "warden",      "pursue irico with the ward cell, then his log back to Merus",          function() M.warden() end },
   { "wardenpad",   "Already on the Prison Planet: walk on up to Warden Irico's office",     function() M.warden(true) end },
+  { "namek",       "With Merus's dragon radar: Namek, the shrine east of Moori's Village, Oriz", function() M.namek() end },
+  { "radar",       "On Namek's surface: follow the radar to all seven balls, kill the lieutenants", function() M.radar() end },
+  { "oriz",        "All seven: back to Oriz in the dragon clan shrine",                     function() M.oriz() end },
+  { "stone",       "With the dragon stone chip: out into space and pursue Merus",            function() M.stoneToMerus() end },
 }
 local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end
