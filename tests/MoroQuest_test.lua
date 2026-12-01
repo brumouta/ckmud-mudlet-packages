@@ -422,3 +422,37 @@ moro.line("Merus says, 'The light is being bottled and shipped somewhere. Say 'r
 ok(table.concat(sent, "|") == "say ready", "says ready to Merus, once")
 local q = moro.needle("south east"); ok(q[1] == "s" and q[2] == "e", "needle: south east")
 respond = nil
+
+-- 8. the waybill: walk the holds north from the Docking Collar, find the odd crate
+moro.stop()
+for k in pairs(temps) do temps[k] = nil end
+for k in pairs(timers) do timers[k] = nil end
+sent, LOG = {}, ""
+local BILL = { { "114", 40, "dried starlight" }, { "227", 65, "ration bricks" }, { "305", 12, "Patrol uniforms" },
+  { "418", 90, "ki batteries" }, { "562", 25, "engine coils" }, { "639", 50, "grey ore" },
+  { "771", 33, "medical gel" }, { "846", 87, "sealed energy jars" } }
+local room = "Macareni Docking Collar"
+local rooms = { "Macareni Docking Collar" }
+for _, r in ipairs(moro.HOLDS) do rooms[#rooms + 1] = r[2] end
+local at = 1
+respond = function(c)
+  if c == "look waybill" then
+    say("Stolen waybill, eight crates for the Macareni freighter. Compare each line with 'look crates' in the holds; 'tally <number>' records your conclusion:")
+    for _, b in ipairs(BILL) do say("Crate " .. b[1] .. ", " .. b[2] .. " units, " .. b[3] .. ".") end
+    return say("")
+  end
+  if c == "n" and at < #rooms then at = at + 1; return say(rooms[at]) end
+  if c == "look crates" then
+    local b = BILL[at - 1]
+    local u = b[1] == "846" and 78 or b[2]
+    return say("Crate " .. b[1] .. ", " .. u .. " units, " .. b[3] .. ". Its seal is intact.")
+  end
+end
+moro.line("Merus says, 'The Patrol lifted this waybill off a Macareni gang courier. Their freighter is at the Brigade Anchorage, landmark 11 on the survey.'")
+say("Macareni Docking Collar")
+run(60)
+all = table.concat(sent, "|")
+ok(all:find("look waybill|n|look crates|n|look crates", 1, true), "reads the waybill, then each hold's crate: " .. all:sub(1, 60))
+ok(at == #rooms, "walks to the Secured Energy Freight Bay")
+ok(LOG:find("Waybill line 8, crate 846: waybill 87 units, hold 78", 1, true) and LOG:find("tally 8", 1, true), "finds crate 846: 87 on the waybill, 78 in the hold")
+respond = nil

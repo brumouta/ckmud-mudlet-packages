@@ -727,6 +727,63 @@ function M.huntHere()
   M.hunt()
 end
 
+-- ---------------------------------------------------------------- 8. the waybill
+-- On the Macareni freighter (Brigade Anchorage): read the stolen waybill, walk the holds north
+-- from the Docking Collar reading each crate, and find the line that doesn't match.
+M.HOLDS = {
+  { "n", "Forward Cargo Checkpoint" }, { "n", "Ration Freight Bay" }, { "n", "Garment Freight Bay" },
+  { "n", "Insulated Cargo Bay" }, { "n", "Machinery Freight Bay" }, { "n", "Ore Freight Bay" },
+  { "n", "Medical Freight Bay" }, { "n", "Secured Energy Freight Bay" },
+}
+M.bill, M.hold = M.bill or {}, M.hold or {}
+
+-- the waybill lines that don't match their crate: { {line, crate, why}, ... }
+function M.mismatches()
+  local out = {}
+  for i, b in ipairs(M.bill) do
+    local h = M.hold[b.crate]
+    local why
+    if not h then why = "not seen in the holds"
+    elseif h.units ~= b.units then why = "waybill " .. b.units .. " units, hold " .. h.units
+    elseif h.what ~= b.what then why = "waybill " .. b.what .. ", hold " .. h.what
+    elseif not h.seal:find("intact") then why = h.seal end
+    if why then out[#out + 1] = { line = i, crate = b.crate, why = why } end
+  end
+  return out
+end
+
+function M.waybillReport()
+  local bad = M.mismatches()
+  if #bad == 0 then return info("yellow", "Waybill: every crate matches (or the waybill wasn't read): look waybill, then moro waybill") end
+  for _, m in ipairs(bad) do
+    info("green", "Waybill line " .. m.line .. ", crate " .. m.crate .. ": " .. m.why)
+  end
+  if #bad == 1 then
+    info("green", "Mismatched line: tally " .. bad[1].line .. "  (if it wants the crate number: tally " .. bad[1].crate .. ")")
+  end
+end
+
+-- moro waybill: from the Docking Collar, read the waybill and every crate on the way north
+function M.waybill()
+  M.stop()
+  M.bill, M.hold = {}, {}
+  local leg, prev = { "look waybill", { wait = "Stolen waybill", timeout = 10 } }, "Macareni Docking Collar"
+  for _, r in ipairs(M.HOLDS) do
+    leg[#leg + 1] = { walk = { r }, from = prev }
+    leg[#leg + 1] = "look crates"
+    leg[#leg + 1] = { wait = "Crate ", timeout = 10 }
+    prev = r[2]
+  end
+  run = { active = true, tried = {}, trigs = {}, planet = "the freighter's holds", i = 1, leg = leg }
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    M.waybillDue = nil
+    M.waybillReport()
+  end
+  info("green", "Waybill: reading the crates along the holds")
+  nextStep()
+end
+
 -- "Sister Voll steps out of the dark at the end of the block, and the riot here has a leader."
 function M.leader(name)
   if not run.active then return end
@@ -855,8 +912,24 @@ function M.line(l)
     return send("say ready")
   end
   if l:find("lifted this waybill off a Macareni gang courier", 1, true) then
-    return info("green", "Next: the Macareni freighter at the Brigade Anchorage (landmark 11). Compare look waybill with look crates in its holds, then tally <line>. Needs breathing in vacuum. moro doesn't do this step yet: paste me the log")
+    M.waybillDue = true
+    return info("green", "Next: the Macareni freighter at the Brigade Anchorage (landmark 11; you need to breathe in vacuum). Once aboard, moro waybill reads the crates for you")
   end
+  if l == "Macareni Docking Collar" and M.waybillDue and M.auto and not run.active then
+    M.waybillDue = nil
+    return tempTimer(1, function() if not run.active then M.waybill() end end)
+  end
+  if l:find("^Stolen waybill") then M.bill, M.billOpen = {}, true; return end
+  local crate, units, what, rest = l:match("^Crate (%d+), (%d+) units, ([^%.]-)%.%s*(.*)$")
+  if crate then
+    if rest == "" and M.billOpen then
+      M.bill[#M.bill + 1] = { crate = crate, units = tonumber(units), what = what }
+    elseif rest ~= "" then
+      M.hold[crate] = { units = tonumber(units), what = what, seal = rest }
+    end
+    return
+  end
+  M.billOpen = nil
   if l:find("^Merus says, '%d+ of %d+ vials%. Still to bottle:") then
     M.vialsLeft = M.parseLeft(l, "bottle")
     if run.active then return end
@@ -896,6 +969,7 @@ M.HELP = {
   { "moro vault",              "After the riots: past Warden Irico to Moro's Vault, get sealstone, then back to Merus" },
   { "moro merus",              "pursue merus: back to his office (from the Prison Planet too) to hand in the sealstone" },
   { "moro vials [planet]",     "Each world still to bottle (or one): vortex there, find the grey patch, kill the escapee, bottle it" },
+  { "moro waybill",            "On the Macareni freighter's Docking Collar: read the waybill and each hold's crate, show the mismatched line" },
   { "moro hunt",               "Already on a world's surface map: find the grey patch from here (calibrate as you go)" },
   { "moro space <cmd>",       "Command that takes you somewhere you can leave into space (default crecall)" },
   { "moro attack <cmd>",       "Attack used on rivals that jump you on the way (default de)" },
@@ -927,6 +1001,7 @@ function M.command(c, arg)
   elseif c == "merus" then M.merus()
   elseif c == "vials" or c == "vial" then M.vials(arg)
   elseif c == "hunt" or c == "calibrate" then M.huntHere()
+  elseif c == "waybill" or c == "crates" then M.waybill()
   elseif c == "space" and arg then M.space = arg; info("white", "To space: " .. arg .. ", then leave")
   elseif c == "attack" and arg then M.attack = arg; info("white", "Rival attack: " .. arg)
   elseif c == "stop" then M.stop()
