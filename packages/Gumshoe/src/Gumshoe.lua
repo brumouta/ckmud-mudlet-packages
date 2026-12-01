@@ -114,6 +114,8 @@ function G.newCase()
   G.gravityShut, G.flashlight = false, false
   G.portraits, G.plaque, G.code = {}, nil, nil
   G.inspected, G.logsRead, G.plated, G.analyzed = false, {}, nil, nil
+  G.passage = nil            -- locked room: where the hidden way in starts
+  G.presents, G.unwrapped, G.unwrapAt, G.tag = false, {}, nil, nil   -- Christmas: the weapon's empty case is in a present
   G.plateTried, G.analyzeTried, G.darkWarned = false, false, false
   G.akw = { suspects = {}, weapons = {}, rooms = {}, format = nil }  -- keywords from `accuse`
   G.tries = {}
@@ -376,6 +378,9 @@ local function parseLead(done, n, text)
     local w, r = text:match("^Weapon: the (.-), kept in the (.-)%.")
     if done and w then G.weapon = w; G.weaponCands = { { name = w, room = roomName(r) } } end
     if text:find("^Stash:") then G.case.kind = "theft" end
+    -- locked room: "Way in: the passage runs from the Grand Hall into the bolted Dining Room."
+    local from = text:match("passage runs from the (.-) into")
+    if from then G.passage = roomName(from); G.case.kind = "locked" end
     local caps = text:match("capsules found, in (.-)%. ")
     if caps then
       caps = caps:gsub("the ", ""):gsub("Pond and Aviary", "Pond&Aviary")
@@ -419,8 +424,10 @@ end
 local function notebookLine(l)
   local mins = l:match("^Status: %u+, (%d+) minutes left")
   if mins then G.case.minutes = tonumber(mins); return end
-  local scene = l:match("^Case: .*, (.-)$")
-  if scene then G.case.scene = roomName(scene); G.case.title = l:match("^Case: (.*)$"); return end
+  -- "Case: the robot DJ smashed, Dining Room" / locked room: "..., Study, bolted from inside"
+  local title = l:match("^Case: (.*)$")
+  local scene = title and title:gsub(", bolted from inside$", ""):match(".*, (.-)$")
+  if scene then G.case.scene = roomName(scene); G.case.title = title; return end
   local diff = l:match("^Difficulty: (%a+)")
   if diff then G.case.difficulty = diff; return end
   local wrong = l:match("^Wrong accusations: (%d+)")
@@ -644,8 +651,25 @@ function G.line(l)
   if stillAt and TIMES[stillAt] and (l:find("still") or l:find("nothing had gone off")) then G.quiet[TIMES[stillAt]] = true end
   -- delayed sabotage: the timer at the scene, and the weapon's empty case
   if l:find("delay timer") then readDelay(l) end
+  -- Christmas: "Both are missing; the empty case of one is hidden in a present under the tree in the Grand Hall (unwrap <1 to 6>)."
+  if l:find("hidden in a present under the tree") then G.presents = true end
+  -- "The house robots are watching. Give it 22 more seconds."
+  local wait = l:match("^The house robots are watching%. Give it (%d+) more seconds?")
+  if wait then G.unwrapAt = G.clock() + tonumber(wait) + 1 - G.UNWRAP_COOLDOWN; G.unwrapToldWait = true end
   local cw, cr = l:match("the empty case of the (.-), its foam.-keeps it in the (.-), so")
   if cw then G.weapon = cw; G.weaponCands = { { name = cw, room = roomName(cr) } }; G.case.kind = "sabotage" end
+  -- a present: "Under the paper: the empty case of the Battle Jacket Mk.0! The gift tag reads: To Bulma, from someone with a quiet ki."
+  if not cw and l:find("mpty case of the ") then
+    for _, c in ipairs(G.weaponCands) do
+      if l:find("mpty case of the " .. c.name, 1, true) then G.weapon = c.name; G.weaponCands = { c }; break end
+    end
+  end
+  -- the gift tag says how the culprit looks: as good as a verified clue
+  local tag = l:match("gift tag reads: .-from someone with (.-)%.?$")
+  if tag then
+    local cat, val = G.classify(tag)
+    if cat then G.tag = { cat = cat, val = val, text = tag } end
+  end
   -- "The stand-ins' party log: by midnight, Dr. Briefs had found the cradle in the Study empty."
   local emptyBy = l:match("party log: by (%a+), .*cradle.* empty")
   if emptyBy and TIMES[emptyBy] then G.quiet[TIMES[emptyBy]] = true end
@@ -766,6 +790,12 @@ function G.line(l)
     if l:find("^Findings:") then B.accuse = nil; G.emit("accuse") end
   end
 
+  -- a second attack mid-case: "A crash and a yelp: somebody just went for Yamcha too, and missed. Question them while it is fresh."
+  local target = l:match("^A crash and a yelp: somebody just went for (.-) too")
+  if target then
+    info("yellow", "Somebody went for " .. target .. ": question " .. guestKw(target) .. " while it's fresh (" .. (G.where[target] and ("in the " .. G.where[target]) or "find them") .. ")")
+  end
+
   -- the Phantom's calling cards: kept when the case is solved, three summon him
   if l:find("^Tucked out of sight: a black calling card") then
     G.card = G.room or "house"
@@ -833,6 +863,7 @@ function G.weighEvidence()
       if e.status == "genuine" then values[e.cat].genuine = e.val end
     end
   end
+  if G.tag and values[G.tag.cat] then values[G.tag.cat].genuine = G.tag.val end
   for _, e in pairs(G.evidence) do
     if e.status == "planted" then e.state = "planted"
     elseif not e.cat then e.state = "unknown"
@@ -997,6 +1028,13 @@ function G.solve()
   G.weighEvidence()
   local theft = G.case.kind == "theft"
   local times = G.crimeTimes()
+  -- locked room: the rooms the hidden way can start from (the one the notebook found, else every candidate)
+  local locked
+  if G.case.kind == "locked" then
+    locked = {}
+    if G.passage then locked[G.passage] = true
+    else for _, room in ipairs(G.partyRooms) do locked[room] = true end end
+  end
   local rows = {}
   for _, s in ipairs(G.suspects()) do
     local tr = G.traits[s] or {}
@@ -1010,6 +1048,17 @@ function G.solve()
     row.rank = -1
     for _, t in ipairs(times) do
       local rank, tag, why = G.alibi(s, t)
+      if locked then
+        -- the culprit stood where the hidden way starts; anyone caught lying could have been there too
+        local st = G.statements[t] and G.statements[t][s]
+        local at = st and locked[st.room]
+        if at then
+          rank, tag, why = 3, "at the way in", "the " .. st.room .. " (" .. why .. ")"
+          row.room = row.room or st.room
+          row.wayIn = (row.wayIn or 0) + 1
+        elseif rank == 3 then rank = 2
+        else rank = 0 end
+      end
       row.alibis[t] = { rank = rank, tag = tag, why = why }
       if rank > row.rank then row.rank, row.time = rank, t end
     end
@@ -1035,6 +1084,15 @@ function G.solve()
   if not top then return r end
   r.suspect, r.time = top.name, top.time
   r.sure = #top.misses == 0 and top.rank == 3 and (not rows[2] or rows[2].rank < 3)
+  if locked then
+    -- the clues pick one of those at the way in: sure when every other candidate is ruled out by a clue
+    r.room = top.room
+    -- the time: the hour they stood at the way in (sure only if that's a single hour)
+    r.sure = top.rank == 3 and #top.misses == 0 and top.matches > 0 and G.passage ~= nil and top.wayIn == 1
+    for i = 2, #rows do
+      if rows[i].rank >= 2 and #rows[i].misses == 0 then r.sure = false end
+    end
+  end
 
   -- theft: the stash is the capsule room the thief went to after the theft
   if theft then
@@ -1079,7 +1137,11 @@ function G.solve()
   r.sure = r.sure and not r.weaponGuess and not r.stashGuess
   r.noStatements = next(G.statements[9] or {}) == nil and next(G.statements[12] or {}) == nil
   if r.noStatements then r.sure = false end
-  if theft and r.suspect and r.stash and r.time then
+  if locked then
+    if r.suspect and r.room and r.time then
+      r.line = ("accuse %s through %s at %s"):format(guestKw(r.suspect), G.keyword(r.room, G.akw.rooms), TIME_WORD[r.time])
+    end
+  elseif theft and r.suspect and r.stash and r.time then
     r.line = ("accuse %s stash %s at %s"):format(guestKw(r.suspect), G.keyword(r.stash, G.akw.rooms), TIME_WORD[r.time])
   elseif G.case.kind == "accomplices" then
     if r.suspect and r.partner and r.weapon and r.time then
@@ -1107,7 +1169,9 @@ function G.report(r)
   local tw = {}
   for _, t in ipairs(r.times) do tw[#tw + 1] = TIME_WORD[t] end
   local what
-  if G.case.kind == "theft" then
+  if G.case.kind == "locked" then
+    what = "   Way in: " .. (r.room or G.passage or "?") .. (G.passage and "" or " (not found yet)")
+  elseif G.case.kind == "theft" then
     local caps = {}
     for room in pairs(G.capsules) do caps[#caps + 1] = room end
     table.sort(caps)
@@ -1193,6 +1257,7 @@ function G.todo()
     if G.code then add("Lab Vestibule", "press") elseif not G.plaque then add("Portrait Gallery", "portraits") end
   end
   if G.open.suite == false and G.phrase then add("Upper Landing East", "phrase") end
+  if G.unwrapReady() then add("Grand Hall", "unwrap") end
   if G.open.gravity == false and searches == 0 then add("Robot Charging Bay", "shut") end
   if searches == 0 then
     local lost = false
@@ -1222,6 +1287,17 @@ function G.nearest(t)
   end
   return best
 end
+
+-- Christmas presents: one unwrap a minute, until the weapon's case turns up
+G.UNWRAP_COOLDOWN = 62
+function G.nextPresent()
+  for n = 1, 6 do if not G.unwrapped[n] then return n end end
+end
+function G.unwrapWait()
+  if not G.presents or G.weapon or not G.nextPresent() or (G.tries.unwrap or 0) >= 12 then return nil end
+  return math.max(0, (G.unwrapAt or -1e9) + G.UNWRAP_COOLDOWN - G.clock())
+end
+function G.unwrapReady() return G.unwrapWait() == 0 end
 
 local DO = {}
 local function tried(key) G.tries[key] = (G.tries[key] or 0) + 1 end
@@ -1335,6 +1411,22 @@ function DO.confront(g, cb)
   end)
 end
 
+function DO.unwrap(_, cb)
+  local n = G.nextPresent()
+  if not n or G.weapon then return cb() end
+  tried("unwrap")
+  cmd("unwrap " .. n, { { "mpty case of the", "found" }, { "^Inside: ", "opened" }, { "house robots are watching", "cool" }, { "seconds?", "cool" }, { "[Ww]ait", "cool" },
+                        { "at Christmas only", "none" }, { "already", "done" } }, G.stepTimeout, function(k)
+    -- the robots say how long is left; otherwise a minute from now
+    if k ~= "cool" or not G.unwrapToldWait then G.unwrapAt = G.clock() end
+    G.unwrapToldWait = nil
+    if k == "none" then G.presents = false
+    elseif k ~= "cool" then G.unwrapped[n] = true end
+    if k == "found" then G.stale = true end
+    later(1, cb)
+  end)
+end
+
 function DO.visit(_, cb) cb() end
 
 local function doTasks(list, cb)
@@ -1375,6 +1467,12 @@ plan = function()
       if not ok then return halt("couldn't reach the " .. room) end
       doTasks(t[room], plan)
     end)
+  end
+  -- nothing else to do but the next present: wait out its cooldown
+  local w = G.unwrapWait()
+  if w and w > 0 then
+    info("cyan", ("Next present in %ds"):format(math.ceil(w)))
+    return later(w, plan)
   end
   if G.reread then return finish() end
   G.reread = true
@@ -1427,7 +1525,7 @@ function G.accuseLine(r)
   if not r or not r.line then info("yellow", "Not enough to accuse anyone yet: gum solve") return end
   local fmt = G.akw.format
   if fmt and not fmt:find("with <weapon> at <time>$") and not fmt:find("stash <room> at <time>$")
-    and not fmt:find("with <weapon> rigged at <time>$") then
+    and not fmt:find("with <weapon> rigged at <time>$") and not fmt:find("through <room> at <time>$") then
     info("yellow", "This case wants: " .. fmt .. " - accuse by hand")
     return
   end

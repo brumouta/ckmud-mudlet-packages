@@ -2,6 +2,8 @@
 
 Command: `gum`
 
+Install `gumshoe.xml` from the [latest release](../../../../releases/latest): one file for both Mudlet (Package Manager → Install, or `lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/gumshoe.xml")`) and the CKMud client (plugin catalog). There is no separate Gumshoe.mpackage any more: `gum update` in Mudlet replaces an old one with `gumshoe.xml`. How the file is built: [Gumshoe-plugin](Gumshoe-plugin).
+
 Solves Jaco's party cases at the Briefs house (`help mansion`). Type `gum case` and it does the rest: goes to Jaco, opens a Hard case, does the legwork, works out who did it and makes the accusation (sent twice: the second confirms it). It only accuses by itself when it's sure; a best guess is shown for you to decide. `gum auto off` goes back to doing each step by hand (`gum case`, `gum run`, `gum accuse` twice).
 
 ## Commands
@@ -18,6 +20,7 @@ Solves Jaco's party cases at the Briefs house (`help mansion`). Type `gum case` 
 | `gum cd` | How long until Jaco has a new case: 20 minutes after the case is finished (from *Case closed*, and again from the culprit's death if you kill them). It also tells you when the time is up, `gum case` warns if you go early, and the time is kept across Mudlet restarts |
 | `gum go <room>` | Walk to a room, e.g. `gum go kitchen` or `gum go lab` |
 | `gum reset` | Forget the case (a new case resets by itself) |
+| `gum update` | Mudlet: download the latest `gumshoe.xml` and swap it in (an old Gumshoe.mpackage goes too). The CKMud client updates plugins itself |
 | `gum auto [on\|off]` | On (the default): after `gum case`, start the run once Jaco has read the case out, and when the run ends sure of the answer, send the accusation twice (the second time confirms it). `gum run` with auto on also accuses at the end. Off: each step by hand |
 
 ## What `gum run` does
@@ -71,10 +74,11 @@ Cards turn up in 1 case in 8 on Easy, 1 in 4 on Normal and 1 in 2 on Hard. The K
 
 ## Limits
 
-- **Case types:** murder, theft, accomplices and delayed sabotage are solved. For locked room (`accuse <suspect> through <room> at <time>`, not seen by anyone yet), `gum solve` still shows the alibis and evidence, but `gum accuse` won't send anything until a real case shows how the way in is found.
+- **Case types:** murder, theft, accomplices, delayed sabotage and locked room are solved. Locked room (`accuse <suspect> through <room> at <time>`) takes the way in from the notebook ("the passage runs from the Grand Hall..."), keeps those who say they stood there at the time (and anyone caught lying), and lets the clues pick one. The time is the one hour the culprit says they stood at the way in. Only finished notebooks of two Hard cases have been seen, so how the way in is found before that lead is done is not known yet; until then every room on the notebook's Rooms line counts and it is never called sure. The scene is "bolted from inside": if the walk there to `inspect` is refused, do that lead by hand.
+- **A second attack** ("somebody just went for Yamcha too") is only announced: gum says who to question, but what that guest then says is not read yet.
 - **The map** is fixed, mapped from one case. If the house ever changes, the room list in `G.EXITS` needs updating.
 - **Hard cases** are read from the intro: the lab analyzer is off, so it never suggests or walks to `analyze`. The extra liar and second broken log sensor need nothing special, but only the intro of a Hard case has been seen so far.
-- **Monthly twists** (from `help mansion`): January a fast watch, February guest dolls, March a lying witness, April eggs, May Goten and Trunks run off with clues (tag them), June a storm, July a pair slips off, August dark rooms, September the moon roof, October masks, November a feast, December presents to unwrap. Only November's (the seating chart) has been seen; the others may need changes when they come.
+- **Monthly twists** (from `help mansion`): January a fast watch, February guest dolls, March a lying witness, April eggs, May Goten and Trunks run off with clues (tag them), June a storm, July a pair slips off, August dark rooms, September the moon roof, October masks, November a feast, December presents to unwrap. November's seating chart is read. December's presents: when the weapon lead says the empty case is in a present under the tree, gum unwraps them in the Grand Hall one at a time until "Under the paper: the empty case of the ...!" turns up. A decoy answers "Inside: ...", the robots allow one a minute ("Give it N more seconds", and gum waits exactly that), and "You already opened that one" is skipped. The gift tag on the case ("from someone with a quiet ki") counts as a verified clue. The one that "is not a present" is the empty case itself. Another present can hold a Capsule Corp analysis chit (useless on Hard, where the lab analyzer is off); gum stops once the case is found and doesn't go after it. The others may need changes when they come.
 - **Upgrading mid-case** keeps what the case has found so far and adds anything the new version needs, so you can install a fix without starting over.
 
 ## One file for Mudlet and the CKMud client

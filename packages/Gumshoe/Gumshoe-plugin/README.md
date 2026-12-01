@@ -1,8 +1,9 @@
 # Gumshoe for Mudlet and the CKMud client
 
-`gumshoe.xml` is one copy of Gumshoe for both:
+`gumshoe.xml` is the only copy of Gumshoe, for both (the release no longer has a Gumshoe.mpackage):
 
-- **Mudlet:** install it with Package Manager → Install. Uninstall the old Gumshoe package first.
+- **Mudlet:** install it with Package Manager → Install. Uninstall the old Gumshoe package first. After that, `gum update`
+  downloads the latest `gumshoe.xml` and swaps it in (and removes an old Gumshoe.mpackage if it's still there).
 - **CKMud client:** put it in the plugin catalog (id `gumshoe`). Before installing, switch off or
   remove the old GumshoeCK package.
 
@@ -39,7 +40,7 @@ Don't edit the built script inside Mudlet: the next build would overwrite those 
 
 ## Rebuild and test
 
-1. Raise the version in `tail.lua` (and in `../package.json` if the game logic changed).
+1. Raise the version in `tail.lua` and in `../package.json`, to the same number: it's one product now.
 2. From the root of this repository, run the tests. `sh tests/run.sh` builds the package, then
    `dist/gumshoe.xml` (with `tools/plugin/build-plugin.cjs`, a copy of the CKMud-2D-Desktop build
    script), then runs `test.lua` against it in Lua 5.1. CI does the same, and the release attaches

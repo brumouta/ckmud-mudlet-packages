@@ -1,0 +1,141 @@
+## notebook
+========================================
+GALACTIC PATROL, PARTY INCIDENT REPORT
+Case: Dr. Briefs' stand-in smashed, Study, bolted from inside
+Status: OPEN, 30 minutes left
+Difficulty: Hard, one more liar, no lab analyzer, a second broken sensor
+Kind: Locked room. Name who did it, the room the hidden way starts from, and when.
+Wrong accusations: 0 of 3. notebook commands lists every command.
+========================================
+Season: Christmas.
+Leads:
+ [ ] 1. When: inspect remains at the scene for the stand-in's last telemetry.
+ [x] 2. Way in: the passage runs from the Family Lounge into the bolted Study. notebook <time> shows who stood in the Family Lounge then; the clues pick one of them.
+ [x] 3. Physical evidence: 6 of 6 found. search the rooms; the lab analyzer is off on a Hard case. notebook guests shows who looks like what.
+      #1 [unverified] a single dark hair caught on a splinter
+      #2 [unverified] an untouched slice of cake, the fork never lifted
+      #3 [unverified] a trail of light, quick footprints through spilled punch
+      #4 [unverified] a fork with a smear of birthday frosting
+      #5 [unverified] a patch of air so still your ki sense slides off it
+      #6 [unverified] deep footprints pressed into the carpet pile
+      Plate: Mai ate cake.
+      Searched: every open room.
+ [x] 4. Statements: 12 of 12. question <guest> where they stand; notebook <time> compares them, and read log <time> in the Inner Hall counts heads. Find the three who stood where the hidden way starts at the time, then let the clues pick one of them.
+ [x] 5. Secrets: Launch (confronted), a phrase on the back; Mr. Satan (confronted); Tien (confronted)
+      Scribbled on the back: "hoi poi hooray".
+ [x] 6. Sealed rooms: the lab open; the Gravity Chamber open; Bulma's Suite open.
+ [ ] 7. Accuse: 12 of 4 findings. Anywhere in the house: accuse <suspect> through <room> at <time>, then accuse yes. accuse alone shows the words.
+Rooms: Family Lounge.
+Times: nine, ten, eleven, midnight (or 9 to 12).
+========================================
+## statements
+========================================
+STATEMENTS ABOUT NINE
+========================================
+Dining Room, 3 say so:
+   Yajirobe, with Mr. Satan and Gohan.
+   Mr. Satan, with Yajirobe and Gohan.
+   Gohan, with Yajirobe and Mr. Satan.
+Study, 3 say so:
+   Chi-Chi, with Dende and Mr. Popo.
+   Dende, with Chi-Chi and Mr. Popo.
+   Mr. Popo, with Chi-Chi and Dende.
+Robot Workshop, 3 say so:
+   Launch, with Tien and Puar.
+   Tien, with Launch and Puar.
+   Puar, with Launch and Tien.
+Conservatory, 3 say so:
+   Mai, with Piccolo and Videl.
+   Piccolo, with Mai and Videl.
+   Videl, with Mai and Piccolo.
+========================================
+========================================
+STATEMENTS ABOUT TEN
+========================================
+Grand Hall, 3 say so:
+   Videl, with Chi-Chi and Mr. Popo.
+   Chi-Chi, with Videl and Mr. Popo.
+   Mr. Popo, with Videl and Chi-Chi.
+Kitchen, 3 say so:
+   Launch, with Yajirobe and Tien.
+   Yajirobe, with Launch and Tien.
+   Tien, with Launch and Yajirobe.
+Study, 3 say so:
+   Gohan, with Piccolo and Puar.
+   Piccolo, with Gohan and Puar.
+   Puar, with Gohan and Piccolo.
+Conservatory, 3 say so:
+   Mai, with Mr. Satan and Dende.
+   Mr. Satan, with Mai and Dende.
+   Dende, with Mai and Mr. Satan.
+========================================
+========================================
+STATEMENTS ABOUT ELEVEN
+========================================
+Dining Room, 2 say so:
+   Tien, with Mr. Popo.
+   Mr. Popo, with Tien.
+Kitchen, 2 say so:
+   Yajirobe, with Chi-Chi.
+   Chi-Chi, with Yajirobe.
+Study, 2 say so:
+   Launch, with Mai.
+   Mai, with Launch.
+Menagerie Yard, 3 say so:
+   Piccolo, with Videl and Dende.
+   Videl, with Piccolo and Dende.
+   Dende, with Piccolo and Videl.
+Conservatory, 3 say so:
+   Mr. Satan, with Gohan and Puar (first said the Menagerie Yard).
+   Gohan, with Mr. Satan and Puar.
+   Puar, with Mr. Satan and Gohan.
+========================================
+========================================
+STATEMENTS ABOUT MIDNIGHT
+========================================
+Grand Hall, 3 say so:
+   Yajirobe, with Chi-Chi and Mr. Popo.
+   Chi-Chi, with Yajirobe and Mr. Popo.
+   Mr. Popo, with Yajirobe and Chi-Chi.
+Family Lounge, 3 say so:
+   Mai, with Piccolo and Videl.
+   Piccolo, with Mai and Videl.
+   Videl, with Mai and Piccolo.
+Robot Workshop, 3 say so:
+   Launch, with Mr. Satan and Gohan (first said the Grand Hall).
+   Mr. Satan, with Launch and Gohan.
+   Gohan, with Launch and Mr. Satan.
+Menagerie Yard, 3 say so:
+   Tien, with Puar and Dende (first said the Family Lounge).
+   Puar, with Tien and Dende.
+   Dende, with Tien and Puar.
+========================================
+## guests
+========================================
+THE GUESTS, AS ANYONE CAN SEE THEM
+========================================
+  Guest          Ki      Tread Hair
+  Launch         quiet   heavy not dark
+  Yajirobe       flaring heavy dark
+  Mai            quiet   light dark
+  Mr. Satan      quiet   heavy dark
+  Tien           flaring heavy not dark
+  Gohan          flaring heavy dark
+  Piccolo        flaring heavy not dark
+  Videl          flaring light dark
+Cake: Mai ate cake. Nobody else's plate is known.
+Witnesses: Chi-Chi, Puar, Dende and Mr. Popo. Never the culprit, never liars.
+Match these against your evidence: notebook lists what you found.
+========================================
+## accuse
+Accuse in one line, anywhere in the house:
+  accuse <suspect> through <room> at <time>
+The room is where the hidden way in starts: the party room at the far end of the passage.
+Suspects: launch yajirobe mai satan
+          tien gohan piccolo videl
+Rooms:    family
+Times:    nine ten eleven midnight (or 9 to 12)
+Example:  accuse yajirobe through family at ten
+Short:    accuse yajirobe family 10
+Then accuse yes makes the arrest.
+Findings: 12 of 4. Three wrong and the case goes cold.

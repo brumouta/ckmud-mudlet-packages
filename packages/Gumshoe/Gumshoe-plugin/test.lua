@@ -54,10 +54,18 @@ local function env(mudlet)
   if mudlet then   -- Mudlet: real os and io, regex aliases, no mud table
     e.mud = nil
     e.getMudletVersion = function() return 4, 19, 1 end
-    e.os = { time = function() return now end, date = function() return '12:00' end }
+    e.os = { time = function() return now end, date = function() return '12:00' end, remove = function() end }
     e.io = { open = function(p) if files[p] then return {} end end }
     e.tempAlias = function(re, fn) local i = id(); aliases[i] = {regex = re, f = fn}; return i end
     e.raiseEvent = function(ev, ...) for _, fn in ipairs(handlers[ev] or {}) do fn(ev, ...) end end
+    -- gum update: download, swap
+    e.killAnonymousEventHandler = function() end
+    e.lfs = { mkdir = function(d) effects[#effects + 1] = {'mkdir', d} end }
+    e.downloadFile = function(path, url) effects[#effects + 1] = {'download', path, url} end
+    e.getPackages = function() return { 'gumshoe', 'Gumshoe', 'Autolearn' } end
+    e.uninstallPackage = function(n) effects[#effects + 1] = {'uninstall', n} end
+    e.installPackage = function(p) effects[#effects + 1] = {'install', p} end
+    e.getPackageInfo = function() return '' end
   end
   return e
 end
@@ -243,6 +251,19 @@ check('Mudlet: no dashboard registration', count('register') == 0)
 check('Mudlet: one trigger and one regex alias', count_of(triggers) == 1 and count_of(aliases) == 1 and select(2, next(aliases)).regex ~= nil)
 input('gum help'); h = output()
 check('Mudlet: gum help with gum repeat, Mudlet colours untouched', h:find('gum repeat') ~= nil and h:find('<cyan>') ~= nil, h)
+check('Mudlet: gum help lists gum update', h:find('gum update') ~= nil, h)
+effects = {}; input('gum update')
+local dl
+for _, x in ipairs(effects) do if x[1] == 'download' then dl = x end end
+check('Mudlet: gum update downloads gumshoe.xml from the latest release, keeping its name',
+  dl and dl[3]:find('/releases/latest/download/gumshoe%.xml$') ~= nil and dl[2] == '/package/Gumshoe-update/gumshoe.xml', dl and (dl[2] .. ' ' .. dl[3]))
+for _, fn in ipairs(handlers.sysDownloadDone or {}) do fn('sysDownloadDone', dl and dl[2]) end
+advance(1)
+local swapped = {}
+for _, x in ipairs(effects) do if x[1] == 'uninstall' or x[1] == 'install' then swapped[#swapped + 1] = x[1] .. ' ' .. x[2] end end
+check('Mudlet: then swaps out the old Gumshoe.mpackage and gumshoe.xml for it', table.concat(swapped, ', ') ==
+  'uninstall Gumshoe, uninstall gumshoe, install /package/Gumshoe-update/gumshoe.xml', table.concat(swapped, ', '))
+output()
 sent = {}; E.gum.room = 'Entrance Hall'; input('gum go kitchen')
 check('Mudlet: walks straight away, no plugin control', #sent > 0 and count('claim') == 0, #sent)
 input('gum stop'); output()

@@ -811,6 +811,68 @@ ok(G.auto == false, "gum auto off")
 G.run(); ok(G.autoChain == false, "off: gum run doesn't arm the accusation"); G.stop()
 G.command("auto", "on")
 
+-- Locked room (a real Hard Christmas case) ----------------------------------------------------
+local L, lcur = {}, nil
+for l in io.lines("tests/fixtures/gumshoe-locked.log") do
+  local name = l:match("^## (.+)$")
+  if name then lcur = name; L[lcur] = {} elseif lcur then table.insert(L[lcur], l) end
+end
+G.newCase(); G.room = nil; sent = {}; LOG = ""
+feed(L.notebook); feed(L.statements); feed(L.guests); feed(L.accuse)
+ok(G.case.kind == "locked" and G.passage == "Grand Hall", "locked room: the kind, and the passage from the Grand Hall")
+local lr = G.solve()
+ok(lr.suspect == "Videl" and lr.room == "Grand Hall" and lr.time == 12, "locked room: Videl, the only dark-haired light tread in the Grand Hall at midnight")
+ok(lr.line == "accuse videl through grand at midnight" and lr.sure, "locked room: sure, and the line: " .. tostring(lr.line))
+ok(G.accuseLine(lr) == lr.line, "locked room: gum accuse sends it")
+-- a second one: the time lead not done yet (the bolted Study is the scene), the Family Lounge only used at midnight
+L, lcur = {}, nil
+for l in io.lines("tests/fixtures/gumshoe-locked2.log") do
+  local name = l:match("^## (.+)$")
+  if name then lcur = name; L[lcur] = {} elseif lcur then table.insert(L[lcur], l) end
+end
+G.newCase(); G.room = nil
+feed(L.notebook)
+ok(G.case.scene == "Dr. Briefs' Study" and G.passage == "Family Lounge", "locked room: the scene is the Study, not 'bolted from inside'")
+local td = G.todo()
+local inspects = false
+for _, a in ipairs(td["Dr. Briefs' Study"] or {}) do if a.kind == "inspect" then inspects = true end end
+ok(inspects, "locked room: the time lead sends it to inspect in the Study")
+feed(L.statements); feed(L.guests); feed(L.accuse)
+lr = G.solve()
+ok(lr.line == "accuse mai through family at midnight" and lr.sure, "locked room 2: Mai, dark hair and quiet ki, the only one at the way in: " .. tostring(lr.line))
+
+-- Christmas: the weapon's empty case is in one of six presents under the tree (one unwrap a minute)
+G.newCase(); G.room = nil; G.clock = function() return now end
+feed({ "Dr. Briefs' stand-in reads the scan: a hundred tiny stings in a neat little pattern. Either the Hoi Poi Hornets from the Conservatory, or the Capsule Taser from the Kitchen. Both are missing.",
+       " [ ] 2. Weapon: the Hoi Poi Hornets or the Capsule Taser (a hundred tiny stings in a neat little pattern). Both are missing; the empty case of one is hidden in a present under the tree in the Grand Hall (unwrap <1 to 6>)." })
+local function hasTask(room, kind)
+  for _, x in ipairs(G.todo()[room] or {}) do if x.kind == kind then return true end end
+end
+ok(G.presents and hasTask("Grand Hall", "unwrap") and G.nextPresent() == 1, "presents: the weapon lead sends it to unwrap in the Grand Hall")
+G.unwrapped[1] = true; G.unwrapAt = now
+ok(not hasTask("Grand Hall", "unwrap") and G.unwrapWait() > 55 and G.nextPresent() == 2, "presents: then a minute's wait before present 2")
+wait(G.UNWRAP_COOLDOWN)
+ok(hasTask("Grand Hall", "unwrap"), "presents: and after it, the next one")
+feed({ "The house robots are watching. Give it 22 more seconds." })
+ok(G.unwrapWait() == 23, "presents: the robots' wait is used as told: " .. tostring(G.unwrapWait()))
+feed({ "Shoved out of sight: the empty case of the Capsule Taser, its foam still shaped to it. Dr. Briefs keeps it in the Kitchen, so whoever rigged it took it from there earlier in the night." })
+ok(G.weapon == "Capsule Taser" and G.unwrapWait() == nil and not hasTask("Grand Hall", "unwrap"), "presents: the case found, no more unwrapping")
+-- the real present line: "Mk.0" doesn't cut the name short, and the gift tag settles the ki clues
+G.newCase(); G.presents = true
+feed({ "Dr. Briefs' stand-in reads the scan: crushed, not struck, as if the room's gravity leaned on one spot. Either the Gravity Gauntlet from the Robot Workshop, or the Battle Jacket Mk.0 from the Grand Hall. Both are missing.",
+       "Under the paper: the empty case of the Battle Jacket Mk.0! The gift tag reads: To Bulma, from someone with a quiet ki." })
+ok(G.weapon == "Battle Jacket Mk.0" and #G.weaponCands == 1 and G.weaponCands[1].room == "Grand Hall" and G.unwrapWait() == nil,
+  "presents: the Battle Jacket Mk.0 from the real line")
+G.evidence = { [1] = { text = "fresh scorch marks, the wallpaper still smoking", status = "unverified" },
+               [5] = { text = "a patch of air so still your ki sense slides off it", status = "unverified" } }
+G.weighEvidence()
+ok(G.tag and G.tag.val == "quiet" and G.evidence[5].state == "genuine" and G.evidence[1].state == "planted",
+  "presents: the gift tag's quiet ki makes the still air genuine and the scorch marks planted")
+G.newCase(); G.clock = os.time
+
+LOG = ""; feed({ "A crash and a yelp: somebody just went for Yamcha too, and missed. Question them while it is fresh." })
+ok(LOG:find("question yamcha", 1, true), "a second attack says who to question")
+
 -- gum cd: Jaco's next case, 20 minutes after the culprit dies ------------------------------
 G.clock = function() return now end
 G.nextCase = nil

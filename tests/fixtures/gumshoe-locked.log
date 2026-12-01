@@ -1,0 +1,121 @@
+## notebook
+========================================
+GALACTIC PATROL, PARTY INCIDENT REPORT
+Case: the robot DJ smashed, Dining Room, bolted from inside
+Status: OPEN, 30 minutes left
+Difficulty: Hard, one more liar, no lab analyzer, a second broken sensor
+Kind: Locked room. Name who did it, the room the hidden way starts from, and when.
+Wrong accusations: 0 of 3. notebook commands lists every command.
+========================================
+Season: Christmas.
+Leads:
+ [x] 1. When: between eleven and midnight; the party log says all was quiet at eleven.
+ [x] 2. Way in: the passage runs from the Grand Hall into the bolted Dining Room. notebook <time> shows who stood in the Grand Hall then; the clues pick one of them.
+ [x] 3. Physical evidence: 6 of 6 found. search the rooms; the lab analyzer is off on a Hard case. notebook guests shows who looks like what.
+      #1 [unverified] a single dark hair caught on a splinter
+      #2 [unverified] a trail of light, quick footprints through spilled punch
+      #3 [unverified] a patch of air so still your ki sense slides off it
+      #4 [unverified] fresh scorch marks, the wallpaper still smoking
+      #5 [unverified] an untouched slice of cake, the fork never lifted
+      #6 [unverified] a fork with a smear of birthday frosting
+      Plate: Videl ate cake.
+      Searched: every open room.
+ [x] 4. Statements: 12 of 12. question <guest> where they stand; notebook <time> compares them, and read log <time> in the Inner Hall counts heads. Find the three who stood where the hidden way starts at the time, then let the clues pick one of them.
+ [x] 5. Secrets: Master Roshi (confronted); Emperor Pilaf (confronted), a phrase on the back; Tien (confronted)
+      Scribbled on the back: "chop chop".
+ [x] 6. Sealed rooms: the lab open; the Gravity Chamber open; Bulma's Suite open.
+ [ ] 7. Accuse: 12 of 4 findings. Anywhere in the house: accuse <suspect> through <room> at <time>, then accuse yes. accuse alone shows the words.
+Rooms: Grand Hall, Kitchen.
+Times: nine, ten, eleven, midnight (or 9 to 12).
+========================================
+## statements
+========================================
+STATEMENTS ABOUT NINE
+========================================
+Grand Hall, 3 say so:
+   Master Roshi, with Tien and Mr. Popo (first said the Study).
+   Tien, with Master Roshi and Mr. Popo.
+   Mr. Popo, with Master Roshi and Tien.
+Family Lounge, 3 say so:
+   Mai, with Videl and Puar.
+   Videl, with Mai and Puar.
+   Puar, with Mai and Videl.
+Study, 3 say so:
+   Launch, with Emperor Pilaf and Chi-Chi.
+   Emperor Pilaf, with Launch and Chi-Chi.
+   Chi-Chi, with Launch and Emperor Pilaf.
+Conservatory, 3 say so:
+   Yamcha, with Yajirobe and Android 18.
+   Yajirobe, with Yamcha and Android 18.
+   Android 18, with Yamcha and Yajirobe.
+========================================
+========================================
+STATEMENTS ABOUT ELEVEN (in the window)
+========================================
+Family Lounge, 3 say so:
+   Emperor Pilaf, with Tien and Mr. Popo.
+   Tien, with Emperor Pilaf and Mr. Popo.
+   Mr. Popo, with Emperor Pilaf and Tien.
+Kitchen, 2 say so:
+   Yajirobe, with Android 18.
+   Android 18, with Yajirobe.
+Study, 2 say so:
+   Videl, with Puar.
+   Puar, with Videl.
+Robot Workshop, 2 say so:
+   Master Roshi, with Launch.
+   Launch, with Master Roshi.
+Conservatory, 3 say so:
+   Yamcha, with Mai and Chi-Chi.
+   Mai, with Yamcha and Chi-Chi.
+   Chi-Chi, with Yamcha and Mai.
+========================================
+========================================
+STATEMENTS ABOUT MIDNIGHT (in the window)
+========================================
+Grand Hall, 3 say so:
+   Launch, with Yajirobe and Videl.
+   Yajirobe, with Launch and Videl.
+   Videl, with Launch and Yajirobe.
+Family Lounge, 3 say so:
+   Yamcha, with Tien and Android 18.
+   Tien, with Yamcha and Android 18 (first said the Study).
+   Android 18, with Yamcha and Tien.
+Study, 3 say so:
+   Master Roshi, with Emperor Pilaf and Mr. Popo.
+   Emperor Pilaf, with Master Roshi and Mr. Popo (first said the Grand Hall).
+   Mr. Popo, with Master Roshi and Emperor Pilaf.
+Conservatory, 3 say so:
+   Mai, with Chi-Chi and Puar.
+   Chi-Chi, with Mai and Puar.
+   Puar, with Mai and Chi-Chi.
+========================================
+## guests
+========================================
+THE GUESTS, AS ANYONE CAN SEE THEM
+========================================
+  Guest          Ki      Tread Hair
+  Yamcha         flaring light dark
+  Master Roshi   flaring light not dark
+  Launch         quiet   heavy not dark
+  Yajirobe       flaring heavy dark
+  Emperor Pilaf  quiet   light not dark
+  Mai            quiet   light dark
+  Tien           flaring heavy not dark
+  Videl          flaring light dark
+Cake: Videl ate cake. Nobody else's plate is known.
+Witnesses: Android 18, Chi-Chi, Puar and Mr. Popo. Never the culprit, never liars.
+Match these against your evidence: notebook lists what you found.
+========================================
+## accuse
+Accuse in one line, anywhere in the house:
+  accuse <suspect> through <room> at <time>
+The room is where the hidden way in starts: the party room at the far end of the passage.
+Suspects: yamcha roshi launch yajirobe
+          pilaf mai tien videl
+Rooms:    grand kitchen
+Times:    nine ten eleven midnight (or 9 to 12)
+Example:  accuse roshi through kitchen at ten
+Short:    accuse roshi kitchen 10
+Then accuse yes makes the arrest.
+Findings: 12 of 4. Three wrong and the case goes cold.

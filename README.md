@@ -22,7 +22,7 @@ Self-contained [Mudlet](https://www.mudlet.org/) packages for CKMud: bots, event
 | [Majerska](packages/Majerska) | `maj help` | Travels to **Majerska's Cursed Canopy** on Earth and kills every boss there, weakest first. |
 | [Cumber](packages/Cumber) | `cumber help` | Does **Chief Rusk's containment assignment** on the Prison Planet: the records, both plates, the vent and the three load cards at the rig. |
 | [FusionQuest](packages/FusionQuest) | `fus help` | Runs the **West Capital fusion questline**: Doberman's capsules, the Red Ribbon factory, Bulma's jobs, Tongari Tower and Hatchiyack, then King Kai and the dance drills. |
-| [Gumshoe](packages/Gumshoe) | `gum help` | Solves Jaco's **Briefs mansion** party cases: walks the house, searches, questions, opens the sealed rooms and names who did it. |
+| [Gumshoe](packages/Gumshoe) | `gum help` | Solves Jaco's **Briefs mansion** party cases: walks the house, searches, questions, opens the sealed rooms and names who did it. Ships as `gumshoe.xml`, one file for Mudlet and the CKMud client. |
 | [CryonFarm](packages/CryonFarm) | `cryon help` | Farms the **Confession of Cryon Frigidus** in Iceria's hidden lab: the four DNA samples, the fields and the smack. |
 | [Gogeta](packages/Gogeta) | `gog help` | Loops **Kami's timeline portal**: counts your Essences and Diamonds, hands them to Kami, kills SSJ4 Goku, SSJ4 Vegeta and Gogeta, fights off rivals, repeats. Also buys Essences from the event shop. |
 | [ZenoButton](packages/ZenoButton) | `zb help`, `pb` | The **Zeno Button** shortcuts: `pbe`, `pbv`, `pbn`, `pbk` and `pbi` take you to the Earth, Vegeta, Namek, Konats or Iceria vortex from anywhere. Replaces the old Zeno Button module. |
@@ -39,9 +39,15 @@ lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/l
 
 Or download the `.mpackage` from the [latest release](../../releases/latest) and use **Toolbox → Package Manager → Install**.
 
+**Gumshoe is the exception:** it ships only as `gumshoe.xml`, the same file for Mudlet and the CKMud client. Uninstall any old `Gumshoe` package first, then:
+
+```
+lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/gumshoe.xml")
+```
+
 ## Updating
 
-Every package has an update command: its command followed by `update`, e.g. `maj update`, `al update`, `sc update`, `chores update`, `kt update`, `casino update`, `autobuff update`, `chatwnd update` or `health update`. It downloads the package from the latest release first and only then swaps it in, so if the download fails (offline, or the repository isn't public) your installed copy stays as it is. Older copies installed as `dl2` or `gumshoe` are replaced too. The shared code is [tools/shared/CKMudUpdate.lua](tools/shared/CKMudUpdate.lua).
+Every package has an update command: its command followed by `update`, e.g. `maj update`, `al update`, `sc update`, `chores update`, `kt update`, `casino update`, `autobuff update`, `chatwnd update` or `health update`. It downloads the package from the latest release first and only then swaps it in, so if the download fails (offline, or the repository isn't public) your installed copy stays as it is. Older copies installed as `dl2` are replaced too. `gum update` fetches `gumshoe.xml` and replaces an old `Gumshoe.mpackage` with it. The shared code is [tools/shared/CKMudUpdate.lua](tools/shared/CKMudUpdate.lua).
 
 ## Repository layout
 

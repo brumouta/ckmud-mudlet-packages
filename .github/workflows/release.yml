@@ -28,7 +28,8 @@ jobs:
           pattern: mpackage-*
           merge-multiple: true
           path: dist
-      - run: ls -l dist
+      # Gumshoe ships only as gumshoe.xml (Mudlet and the CKMud client); its .mpackage is just a build step
+      - run: rm -f dist/Gumshoe.mpackage && ls -l dist
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.version || github.ref_name }}
