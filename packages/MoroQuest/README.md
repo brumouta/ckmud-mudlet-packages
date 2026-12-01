@@ -4,25 +4,36 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 
 | Command | What it does |
 |---|---|
-| (automatic) | Walk up to the Galactic King on the Command Deck and the rest runs by itself: `say breakout`, `pursue merus`, `look prisonmanifest`, `decipher` each name, back into Merus's office to report, the five bulletins, the transmission, the Prison Planet's Power Core, the cell-block riots and the sealstone back to Merus |
-| `moro decipher` | Send `decipher` for each name |
-| `moro auto [on\|off]` | Chain the steps by itself (default on). Off: it only shows the names (click to decipher) and the next command |
+| (automatic) | Walk up to the Galactic King on the Command Deck and the rest runs by itself, each stage chaining to the next: the manifest, the bulletins, the transmission, the Power Core, the riots, the sealstone, the vials and the Macareni freighter |
+| `moro stages` | List every stage, in order |
+| `moro stage <name> [arg]` | Run a stage now, e.g. `moro stage riots`, `moro stage vials Iceria` |
+| `moro auto [on\|off]` | Chain the stages by itself (default on). Off: it only shows the names (click to decipher) and the next command |
 | `moro decode a d <words>` | Decode words by hand with any key |
-| `moro bulletins [planet]` | Post the wanted bulletins at every spaceport still to do (or just one planet) |
-| `moro comms` | Go to the Station's comms deck for the recorded transmission (runs by itself after the last bulletin) |
-| `moro prison` | Fly to the Prison Planet, land, walk to the Power Core and solve the breaker plaque (runs by itself after the transmission) |
-| `moro core` | Already on the Prison Planet: walk on to the Power Core from wherever you are on the way |
-| `moro riots` | After the core: kill the riot leaders in blocks B, D and C, then go up to the Administrative Stair (runs by itself) |
-| `moro vault` | After the riots: past Warden Irico to Moro's Vault, `get sealstone`, then `pursue merus` to hand it in (runs by itself) |
-| `moro merus` | `pursue merus` to hand in the sealstone |
-| `moro vials [planet]` | Go to each world still to bottle (or just one), find the grey patch, kill the escapee and bottle the vial |
-| `moro anchorage` | Fly to the Brigade Anchorage, board the freighter, then the waybill |
-| `moro galley` | After the tally: question the crew in the galley and show their replies |
-| `moro waybill` | On the Macareni freighter's Docking Collar: read the waybill and every hold's crate, and show the line that doesn't match |
-| `moro hunt` | Already on a world's surface map: find the grey patch from where you are |
 | `moro space <cmd>` | What gets you somewhere you can `leave` into space (default `crecall`, the Galactic Federation clan hall) |
-| `moro attack <cmd>` | Attack used on rivals that jump you on the way (default `de`) |
-| `moro stop` | Stop the bulletin or comms run |
+| `moro attack <cmd>` | Attack used on rivals and escapees (default `de`) |
+| `moro stop` | Stop whatever is running |
+
+## Stages
+
+| Stage | What it does |
+|---|---|
+| `manifest` | Send `decipher` for each name on the prisoner manifest |
+| `report` | Walk into Merus's office to report the names |
+| `bulletins [planet]` | Post the wanted bulletins at every spaceport still to do (or just one planet) |
+| `comms` | The Station's comms deck for the recorded transmission |
+| `prison` | Fly to the Prison Planet, land, walk to the Power Core and solve the breaker plaque |
+| `core` | Already on the Prison Planet: walk on to the Power Core from wherever you are on the way |
+| `riots` | Kill the riot leaders in blocks B, D and C, then go up to the Administrative Stair |
+| `vault` | Past Warden Irico to Moro's Vault, `get sealstone`, then `pursue merus` to hand it in |
+| `merus` | `pursue merus` to hand in the sealstone |
+| `vials [planet]` | Go to each world still to bottle (or just one), find the grey patch, kill the escapee and bottle the vial |
+| `hunt` | Already on a world's surface map: find the grey patch from where you are |
+| `anchorage` | Fly to the Brigade Anchorage, board the freighter, then the waybill |
+| `waybill` | On the Docking Collar: check every hold's crate against the waybill and `tally` the odd one |
+| `galley` | After the tally: into the galley to question the crew |
+| `interrogate` | In the galley: question the crew and `unmask` the impostor |
+
+The old one-word commands (`moro riots`, `moro vials` and so on) still work.
 
 ## The manifest
 
@@ -102,7 +113,7 @@ is the distance to the grey patch counted along the grid, so it walks one way un
 stops dropping, then the other way. Once the needle shows ("The needle swings south east") it
 follows the needle. At zero the escapee rises: it kills it, then uses `calibrate` again to bottle
 the light. After the last vial ("All four vials are full") it goes up into space (`crecall`, `leave`), because `pursue` can't sense Merus from a planet, then pursues him to hand them in. When he says "Say 'ready'" it says ready.  In a city `calibrate`
-finds nothing, so start `moro hunt` out on the map. If you lose the spectrometer or the case,
+finds nothing, so start `moro stage hunt` out on the map. If you lose the spectrometer or the case,
 `say lost` to Merus.
 
 ## The waybill
@@ -119,5 +130,5 @@ Fusill, Rigatto) in the order the room lists them. A Patrol notice on the wall g
 copies what he has just heard"), so it unmasks the one whose answer repeats the answer just
 before theirs. In the first run that was Penna, who repeated Orzo's "Three contracts and one
 mutiny". If the notice says something else, it shows the answers and leaves `unmask` to you. Run
-`moro anchorage` to start it by hand, or `moro waybill` if you're already on the Docking
+`moro stage anchorage` to start it by hand, or `moro stage waybill` if you're already on the Docking
 Collar.

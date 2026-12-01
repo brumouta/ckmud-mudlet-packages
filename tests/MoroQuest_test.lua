@@ -196,7 +196,7 @@ moro.auto = false; sent = {}; LOG = ""
 say("Saganbo. All five names: report to Merus. Walk into his office with the manifest; he will take your report.")
 say("Merus says, 'Five names. Four of them we can find. Here are the wanted bulletins: 'post bulletins' at the spaceports.'")
 run(2)
-ok(#sent == 0 and LOG:find("moro bulletins", 1, true), "auto off: nothing sent, shows the command")
+ok(#sent == 0 and LOG:find("moro stage bulletins", 1, true), "auto off: nothing sent, shows the command")
 
 -- 4. the Power Core -------------------------------------------------------------------
 local fits = moro.solve("Green is never last. Green goes last unless red goes first. Gold sits beside red.", { "gold", "green", "blue", "red" })
@@ -477,3 +477,17 @@ ok(LOG:find("Rigatto: <white>Six years", 1, true), "shows what they said")
 ok(all:find("interrogate rigatto|unmask penna", 1, true), "unmasks Penna, who repeated Orzo's answer")
 ok(LOG:find("Waybill line 8, crate 846: waybill 87 units, hold 78", 1, true), "finds crate 846: 87 on the waybill, 78 in the hold")
 respond = nil
+
+-- moro stages / moro stage
+moro.stop(); LOG, sent = "", {}
+moro.command("stages")
+ok(LOG:find("interrogate", 1, true) and LOG:find("manifest", 1, true), "moro stages lists them")
+local got
+local old = moro.vials
+moro.vials = function(a) got = a end
+moro.command("stage", "vials Iceria")
+ok(got == "Iceria", "moro stage vials Iceria runs that stage with its argument")
+moro.vials = old
+LOG = ""
+moro.command("stage", "nope")
+ok(LOG:find("No stage 'nope'", 1, true), "an unknown stage says so")

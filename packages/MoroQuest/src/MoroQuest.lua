@@ -57,9 +57,9 @@ function M.readManifest(text)
       cechoLink("<yellow>decipher " .. n, function() send("decipher " .. n) end, "send decipher " .. n, true)
       if i < #M.names then cecho("<white>, ") end
     end
-    cecho("\n<grey>  or moro decipher to send them all\n")
+    cecho("\n<grey>  or moro stage manifest to send them all\n")
   else
-    cecho("<grey>  moro decipher sends decipher for each\n")
+    cecho("<grey>  moro stage manifest sends decipher for each\n")
   end
   return M.names
 end
@@ -112,7 +112,7 @@ local function timeout(secs, what)
   run.timer = tempTimer(secs, function()
     run.timer = nil
     M.stop()
-    info("yellow", "Timed out waiting for " .. what .. " - finish this part by hand, then moro bulletins")
+    info("yellow", "Timed out waiting for " .. what .. " - finish this part by hand, then moro stage <name> to carry on (moro stages lists them)")
   end)
 end
 
@@ -224,7 +224,7 @@ nextStep = function()
     clear()
     if (M.quiet or 0) >= step.leader then return stepDone() end
     return timeout(30, "the riot leader in block " .. step.block
-      .. " (look around the block's far end; once it's dead, moro riots carries on)")
+      .. " (look around the block's far end; once it's dead, moro stage riots carries on)")
   end
   if step.survey then return doSurvey(step.survey, step.arrive) end
   if step.hunt then return M.hunt() end
@@ -665,13 +665,13 @@ function M.hunt()
       return go(h.dir, h.dir)
     end
     h.blocked = (h.blocked or 0) + 1        -- the same: that way's blocked
-    if h.blocked > 8 then M.stop(); return info("yellow", "Stuck on the map: walk round it, then moro hunt") end
+    if h.blocked > 8 then M.stop(); return info("yellow", "Stuck on the map: walk round it, then moro stage hunt") end
     h.dir, h.gained, h.reversed, h.prev = TURN[h.dir], false, false, d
     go(h.dir)
   end)
   on("The spectrometer finds no drain trace here", function()
     M.stop()
-    info("yellow", "No drain trace here: calibrate out on the planet's surface map, not in a city (then moro hunt)")
+    info("yellow", "No drain trace here: calibrate out on the planet's surface map, not in a city (then moro stage hunt)")
   end)
   on("The escapee collapses into grey dust", function() send("calibrate") end)
   onRe([[^You bottle what is left of the light\. (\d+) of (\d+) vials]], function()
@@ -754,7 +754,7 @@ end
 
 function M.waybillReport()
   local bad = M.mismatches()
-  if #bad == 0 then return info("yellow", "Waybill: every crate matches (or the waybill wasn't read): look waybill, then moro waybill") end
+  if #bad == 0 then return info("yellow", "Waybill: every crate matches (or the waybill wasn't read): look waybill, then moro stage waybill") end
   for _, m in ipairs(bad) do
     info("green", "Waybill line " .. m.line .. ", crate " .. m.crate .. ": " .. m.why)
   end
@@ -938,7 +938,7 @@ function M.line(l)
   if l:find("Here are the wanted bulletins", 1, true) then
     repClear()
     if not M.auto then
-      return info("green", "Bulletins for Earth, Vegeta, Namek, Iceria and Konats: moro bulletins posts them all")
+      return info("green", "Bulletins for Earth, Vegeta, Namek, Iceria and Konats: moro stage bulletins posts them all")
     end
     info("green", "Bulletins for Earth, Vegeta, Namek, Iceria and Konats: posting them all (moro stop to stop)")
     M.left = nil   -- Merus just handed them over: all five to post
@@ -983,7 +983,7 @@ function M.line(l)
     M.quiet = 0
     info("green", "Power restored" .. (blocks and (": riots in blocks " .. blocks) or ""))
     if M.auto then return tempTimer(2, function() M.riots() end) end
-    return info("green", "moro riots walks to each block's leader")
+    return info("green", "moro stage riots walks to each block's leader")
   end
   if l:find("^Merus says, 'A Kai seal, ten million years old") then
     return info("green", "Merus has the sealstone")
@@ -1005,7 +1005,7 @@ function M.line(l)
       info("green", "Off to the Macareni freighter (you need to breathe in vacuum; moro stop to stop)")
       return tempTimer(2, function() if not run.active then M.anchorage() end end)
     end
-    return info("green", "Next: the Macareni freighter at the Brigade Anchorage (landmark " .. M.anchorageMark .. "; you need to breathe in vacuum): moro anchorage")
+    return info("green", "Next: the Macareni freighter at the Brigade Anchorage (landmark " .. M.anchorageMark .. "; you need to breathe in vacuum): moro stage anchorage")
   end
   if l == "Macareni Docking Collar" and M.waybillDue and M.auto and not run.active then
     M.waybillDue = nil
@@ -1024,7 +1024,7 @@ function M.line(l)
   M.billOpen = nil
   if l:find("does not match the hold%. You circle it on the waybill") then
     if M.auto then return tempTimer(1, function() if not run.active then M.galley() end end) end
-    return info("green", "moro galley questions the crew")
+    return info("green", "moro stage galley questions the crew")
   end
   if l == "Macareni Galley" then M.crew = {} end
   -- "Linguin sets down his polishing rag. To question him, use 'interrogate linguin'."
@@ -1041,7 +1041,7 @@ function M.line(l)
   if l:find("^Merus says, '%d+ of %d+ vials%. Still to bottle:") then
     M.vialsLeft = M.parseLeft(l, "bottle")
     if run.active then return end
-    if not M.auto then return info("green", "moro vials goes to each world still to bottle") end
+    if not M.auto then return info("green", "moro stage vials goes to each world still to bottle") end
     info("green", "Vials still to bottle: " .. table.concat(M.vialsLeft or {}, ", ") .. " (moro stop to stop)")
     return tempTimer(2, function() if not run.active then M.vials() end end)
   end
@@ -1064,26 +1064,36 @@ function M.line(l)
 end
 
 -- ---------------------------------------------------------------- `moro` alias
+-- The stages, in questline order: `moro stages` lists them, `moro stage <name> [arg]` runs one
+M.STAGES = {
+  { "manifest",    "Decipher the five names on the prisoner manifest",                     function() M.decipher() end },
+  { "report",      "Walk into Merus's office to report the names",                         function() M.report() end },
+  { "bulletins",   "Post the wanted bulletins at every spaceport still to do [planet]",    function(a) M.bulletins(a) end },
+  { "comms",       "The Station's comms deck for the recorded transmission",               function() M.comms() end },
+  { "prison",      "Fly to the Prison Planet, walk to the Power Core, solve the plaque",   function() M.prison() end },
+  { "core",        "Already on the Prison Planet: walk on to the Power Core",              function() M.prison(true) end },
+  { "riots",       "Kill the riot leaders in blocks B, D and C",                           function() M.riots() end },
+  { "vault",       "Past Warden Irico to Moro's Vault, get the sealstone, back to Merus",  function() M.vault() end },
+  { "merus",       "pursue merus to hand in the sealstone",                                function() M.merus() end },
+  { "vials",       "Bottle a vial on each world still to do [planet]",                     function(a) M.vials(a) end },
+  { "hunt",        "Already on a world's surface map: find the grey patch from here",      function() M.huntHere() end },
+  { "anchorage",   "Fly to the Brigade Anchorage and board the Macareni freighter",        function() M.anchorage() end },
+  { "waybill",     "On the Docking Collar: check every crate, tally the odd one",          function() M.waybill() end },
+  { "galley",      "After the tally: into the galley to question the crew",                function() M.galley() end },
+  { "interrogate", "In the galley: question the crew and unmask the impostor",             function() M.interrogate() end },
+}
+local STAGE = {}
+for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end
+
 M.HELP = {
-  { "(automatic)",             "Walk up to the Galactic King (Command Deck): the rest runs by itself, up to the sealstone back to Merus" },
-  { "moro decipher",           "Send decipher for each name" },
-  { "moro auto [on|off]",      "Chain every step by itself: breakout, Merus, decipher, report, bulletins (default on)" },
+  { "(automatic)",             "Walk up to the Galactic King (Command Deck): each stage runs by itself and chains to the next" },
+  { "moro stages",             "Every stage, in order" },
+  { "moro stage <name> [arg]", "Run a stage now (e.g. moro stage riots, moro stage vials Iceria)" },
+  { "moro auto [on|off]",      "Chain every stage by itself (default on; off only shows the next command)" },
   { "moro decode a d <words>", "Decode words by hand with a key" },
-  { "moro bulletins [planet]", "Post the wanted bulletins at every spaceport still to do (or one planet)" },
-  { "moro comms",              "Go to the Station's comms deck for the recorded transmission (after the bulletins)" },
-  { "moro prison",             "Fly to the Prison Planet and walk to the Power Core, then solve the plaque (after the transmission)" },
-  { "moro core",               "Already on the Prison Planet: walk on to the Power Core from wherever you are on the way" },
-  { "moro riots",              "After the core: kill the riot leaders in blocks B, D and C (runs by itself), then up to Administration" },
-  { "moro vault",              "After the riots: past Warden Irico to Moro's Vault, get sealstone, then back to Merus" },
-  { "moro merus",              "pursue merus: back to his office (from the Prison Planet too) to hand in the sealstone" },
-  { "moro vials [planet]",     "Each world still to bottle (or one): vortex there, find the grey patch, kill the escapee, bottle it" },
-  { "moro anchorage",          "Out into space, survey 11 fly to the Brigade Anchorage, enter the freighter, then the waybill" },
-  { "moro galley",             "After the tally: into the galley, interrogate each of the crew and show what they said" },
-  { "moro waybill",            "On the Macareni freighter's Docking Collar: read the waybill and each hold's crate, show the mismatched line" },
-  { "moro hunt",               "Already on a world's surface map: find the grey patch from here (calibrate as you go)" },
-  { "moro space <cmd>",       "Command that takes you somewhere you can leave into space (default crecall)" },
-  { "moro attack <cmd>",       "Attack used on rivals that jump you on the way (default de)" },
-  { "moro stop",               "Stop whatever run is going" },
+  { "moro space <cmd>",        "Command that takes you somewhere you can leave into space (default crecall)" },
+  { "moro attack <cmd>",       "Attack used on rivals and escapees (default de)" },
+  { "moro stop",               "Stop whatever is running" },
   { "moro update",             "Update MoroQuest to the latest release" },
 }
 function M.help()
@@ -1091,8 +1101,23 @@ function M.help()
   for _, h in ipairs(M.HELP) do cecho(string.format("  <yellow>%-25s<white>%s\n", h[1], h[2])) end
 end
 
+function M.stage(name, arg)
+  local st = STAGE[(name or ""):lower()]
+  if not st then return info("red", "No stage '" .. tostring(name) .. "': see moro stages") end
+  st[3](arg)
+end
+
 function M.command(c, arg)
-  if c == "decipher" or c == "go" then M.decipher()
+  if c == "stages" then
+    cecho("\n<cyan>Moro questline stages (moro stage <name>):\n")
+    for i, st in ipairs(M.STAGES) do cecho(string.format("  <white>%2d <yellow>%-12s<white>%s\n", i, st[1], st[2])) end
+  elseif c == "stage" then
+    if not arg then return info("yellow", "moro stage <name> [arg]: see moro stages") end
+    local name, rest = arg:match("^(%S+)%s*(.-)$")
+    M.stage(name, rest ~= "" and rest or nil)
+  -- the old one-word commands still work
+  elseif STAGE[c or ""] then STAGE[c][3](arg)
+  elseif c == "decipher" or c == "go" then M.decipher()
   elseif c == "auto" then
     if arg == "on" then M.auto = true elseif arg == "off" then M.auto = false else M.auto = not M.auto end
     info("white", "Auto: " .. (M.auto and "on, every step chains by itself" or "off, it only shows the next command"))
