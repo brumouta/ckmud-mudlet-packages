@@ -34,7 +34,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `interrogate` | In the galley: question the crew and `unmask` the impostor |
 | `bridge` | After the unmask: north from the galley to Boss Macareni on the bridge |
 | `wardcell` | With Boss Macareni's ward cell: `pursue merus` |
-| `warden` | Fly to the Prison Planet and take the ward cell up to Warden Irico's office |
+| `warden` | `pursue irico` with the ward cell, then take his log back to Merus |
 | `wardenpad` | Already on the Prison Planet: walk on up to Warden Irico's office |
 
 The old one-word commands (`moro riots`, `moro vials` and so on) still work.
@@ -140,6 +140,8 @@ Collar.
 Once unmasked, Seven-Three vanishes ("Boss Macareni is on the bridge, north of the galley"), and
 it walks north to the Macareni Bridge and attacks Boss Macareni. He drops a humming ward cell, and
 `pursue merus` reaches Merus straight from the freighter. Merus wants the cell taken to Warden
-Irico, so it flies to the Prison Planet, lands and walks up from the Landing Pad: Admission Stair,
-Admission Hall, Duty Clerk's Counter, Administrative Stair, then north to the Warden's Office. It
-stops there for now.
+Irico, and `pursue irico` reaches him straight from Merus's office. Irico takes the cell and reads
+the restored log ("Saganbo's crew filed a flight plan for Namek"), and it pursues Merus again to
+hand that in (1,000,000,000 zenni and 10,000 tokens). When Merus says "Say 'ready'" it answers.
+He hands you a dragon radar for Namek (the shrine east of Moori's village), which isn't automated
+yet. Clerk Ista's 'records' job at the Duty Clerk's Counter isn't part of it.

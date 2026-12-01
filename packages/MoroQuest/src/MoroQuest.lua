@@ -830,14 +830,15 @@ function M.bridge()
   nextStep()
 end
 
--- Boss Macareni drops the ward cell: `pursue merus` reaches him from the freighter
-function M.wardCell()
+-- `pursue merus` (it reaches him from the freighter and the Prison Planet)
+function M.toMerus(why)
   M.stop()
   run = { active = true, tried = {}, trigs = {}, planet = "Merus", i = 1, leg = { { pursue = "merus" } } }
   run.finish = function() clear(); run.active = false; run.leg = nil end
-  info("green", "Ward cell in hand: back to Merus")
+  info("green", (why or "Back") .. ": to Merus")
   nextStep()
 end
+function M.wardCell() M.toMerus("Ward cell in hand") end
 
 -- Merus: "Warden Irico needs that ward cell." Fly to the Prison Planet and walk up from the
 -- Landing Pad to his office (Admission Stair, Duty Clerk's Counter, Administrative Stair)
@@ -849,17 +850,14 @@ M.TO_WARDEN = {
 }
 function M.warden(fromPad)
   M.stop()
-  local leg = {}
-  if not fromPad then
-    leg = { M.space, "leave", { survey = "Prison Planet", arrive = "You have arrived at Prison Planet." },
-            "land", { wait = "Landing Pad" } }
-  end
-  leg[#leg + 1] = { walk = M.TO_WARDEN, from = "Landing Pad" }
+  -- `pursue irico` reaches him straight from Merus's office; he takes the cell as you arrive
+  local leg = { { pursue = "irico" } }
+  if fromPad then leg = { { walk = M.TO_WARDEN, from = "Landing Pad" } } end
   run = { active = true, tried = {}, trigs = {}, planet = "Warden Irico", i = 1, leg = leg }
   if fromPad then run.walkPos = -1 end
   run.finish = function()
     clear(); run.active = false; run.leg = nil
-    info("green", "In Warden Irico's office with the ward cell (paste me what happens here)")
+    info("green", "In Warden Irico's office")
   end
   info("green", "Off to Warden Irico with the ward cell")
   nextStep()
@@ -1038,7 +1036,7 @@ function M.line(l)
   if l:find("^Merus says, 'This energy did not stay where it was eaten") then
     return info("green", "Merus has the four vials")
   end
-  if l:find("Say 'ready' and I will show you what the Patrol stole back", 1, true) then
+  if l:find("^Merus says, '.*Say 'ready'") then
     if not M.auto then return info("green", "say ready for Merus's next job") end
     if now() - lastReady < 60 then return end
     lastReady = now()
@@ -1087,6 +1085,16 @@ function M.line(l)
   if l:find("^Macareni drops a humming ward cell") then
     if not M.auto then return info("green", "Ward cell: pursue merus") end
     return tempTimer(2, function() if not run.active then M.wardCell() end end)
+  end
+  if l:find("^Irico reads the restored log aloud") then
+    if not M.auto then return info("green", "Take the log to Merus: pursue merus") end
+    return tempTimer(2, function() if not run.active then M.toMerus("Irico's log") end end)
+  end
+  if l:find("^Merus says, 'Saganbo's crew filed a flight plan for Namek") then
+    return info("green", "Merus has Irico's log")
+  end
+  if l:find("^Merus says, 'Take this dragon radar") then
+    return info("green", "Next: Namek, Moori's village: 'enter shrine' east of the village and speak with its keeper. moro doesn't do this part yet: paste me the log")
   end
   if l:find("^Merus says, 'Warden Irico needs that ward cell") then
     if not M.auto then return info("green", "moro stage warden takes the ward cell to Warden Irico") end
@@ -1149,7 +1157,7 @@ M.STAGES = {
   { "interrogate", "In the galley: question the crew and unmask the impostor",             function() M.interrogate() end },
   { "bridge",      "After the unmask: north from the galley to Boss Macareni on the bridge", function() M.bridge() end },
   { "wardcell",    "With Boss Macareni's ward cell: pursue merus",                         function() M.wardCell() end },
-  { "warden",      "Fly to the Prison Planet and take the ward cell up to Warden Irico",    function() M.warden() end },
+  { "warden",      "pursue irico with the ward cell, then his log back to Merus",          function() M.warden() end },
   { "wardenpad",   "Already on the Prison Planet: walk on up to Warden Irico's office",     function() M.warden(true) end },
 }
 local STAGE = {}

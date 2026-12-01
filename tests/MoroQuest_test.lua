@@ -436,6 +436,7 @@ local rooms = { "Macareni Docking Collar" }
 for _, r in ipairs(moro.HOLDS) do rooms[#rooms + 1] = r[2] end
 local at = 1
 local wroom
+local merusVisits = 0
 respond = function(c)
   if c == "look waybill" then
     say("Stolen waybill, eight crates for the Macareni freighter. Compare each line with 'look crates' in the holds; 'tally <number>' records your conclusion:")
@@ -450,8 +451,18 @@ respond = function(c)
     return say("Boss Macareni is dead!  R.I.P.")
   end
   if c == "pursue merus" then
-    say("Merus says, 'Warden Irico needs that ward cell. Find his office upstairs in Administration, beyond the Duty Clerk's Counter and Administrative Stair.'")
+    merusVisits = merusVisits + 1
+    if merusVisits == 1 then
+      say("Merus says, 'Warden Irico needs that ward cell. Find his office upstairs in Administration, beyond the Duty Clerk's Counter and Administrative Stair.'")
+    else
+      say("Merus says, 'Saganbo's crew filed a flight plan for Namek. Prisoners do not file flight plans. Here are 1,000,000,000 zenni and 10,000 tokens.'")
+    end
     say("Merus's Office"); return say("You have successfully tracked down Merus!")
+  end
+  if c == "pursue irico" then
+    say("Warden Irico says, 'My ward cell! The grid will hold now.'")
+    say("Irico reads the restored log aloud: Saganbo's crew filed a flight plan for Namek. Take that to Merus.")
+    say("Warden's Office"); return say("You have successfully tracked down Warden Irico!")
   end
   if c == "survey" then return say(" 7. Prison Planet, go North") end
   if c == "survey 7 fly" then return say("You have arrived at Prison Planet.") end
@@ -495,7 +506,7 @@ ok(LOG:find("Rigatto: <white>Six years", 1, true), "shows what they said")
 ok(all:find("interrogate rigatto|unmask penna", 1, true), "unmasks Penna, who repeated Orzo's answer")
 ok(all:find("unmask penna|n", 1, true) and LOG:find("On the Macareni Bridge", 1, true), "then north to the bridge")
 ok(all:find("de macareni", 1, true) and all:find("pursue merus", 1, true), "kills Boss Macareni, takes the ward cell to Merus")
-ok(wroom == #moro.TO_WARDEN and LOG:find("In Warden Irico's office", 1, true), "then flies to the Prison Planet and up to Warden Irico")
+ok(all:find("pursue merus|pursue irico|pursue merus", 1, true) and LOG:find("Merus has Irico's log", 1, true), "then pursues Irico with the cell and takes his log back to Merus")
 ok(LOG:find("Waybill line 8, crate 846: waybill 87 units, hold 78", 1, true), "finds crate 846: 87 on the waybill, 78 in the hold")
 respond = nil
 
