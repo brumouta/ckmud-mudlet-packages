@@ -271,3 +271,7 @@ for _, c in ipairs(cases) do
 end
 ok(moro.clue("Silver sits beside red", isC) == nil, "a clue about a color that isn't there isn't guessed at")
 ok(moro.clue("The core hums quietly", isC) == nil, "a sentence that isn't a clue is left alone")
+
+LOG = ""
+moro.line("The core roars back to full strength. Every light in the cell blocks comes on at once, and three voices start shouting from blocks B, C and D.")
+ok(LOG:find("voices from blocks B, C and D", 1, true), "the core comes back: says so")

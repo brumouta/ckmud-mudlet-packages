@@ -555,6 +555,11 @@ function M.line(l)
       return
     end
   end
+  if l:find("^The core roars back to full strength%.") then
+    local blocks = l:match("from blocks (.-)%.")
+    return info("green", "Power restored" .. (blocks and (": voices from blocks " .. blocks) or "")
+      .. ". That's as far as moro goes for now")
+  end
   local clues = l:match("^Breaker order for today:%s*(.*)$")
   if clues then plaqueBuf = { clues }; return end
   local rival = l:match("^(.-) flies out of nowhere and attacks you!")
