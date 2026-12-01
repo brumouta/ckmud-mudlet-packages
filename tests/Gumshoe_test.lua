@@ -862,6 +862,14 @@ local lr = G.solve()
 ok(lr.suspect == "Videl" and lr.room == "Grand Hall" and lr.time == 12, "locked room: Videl, the only dark-haired light tread in the Grand Hall at midnight")
 ok(lr.line == "accuse videl through grand at midnight" and lr.sure, "locked room: sure, and the line: " .. tostring(lr.line))
 ok(G.accuseLine(lr) == lr.line, "locked room: gum accuse sends it")
+-- Lights Out in a locked room: the remains name two weapons, but "accuse ... through" names none
+G.weaponCands = { { name = "Capsule Taser", room = "Kitchen" }, { name = "Hoi Poi Hornets", room = "Conservatory" } }
+lr = G.solve()
+ok(lr.sure and not lr.weaponGuess and lr.line == "accuse videl through grand at midnight", "locked room: two weapons still open, still sure: " .. tostring(lr.line))
+G.inspected, G.inspectCmd, G.case.scene = true, "inspect breaker", "Dining Room"
+local remainsTask = false
+for _, x in ipairs(G.todo()["Dining Room"] or {}) do if x.kind == "remains" then remainsTask = true end end
+ok(not remainsTask, "locked room: no trip to the remains for a weapon it doesn't need")
 -- a second one: the time lead not done yet (the bolted Study is the scene), the Family Lounge only used at midnight
 L, lcur = {}, nil
 for l in io.lines("tests/fixtures/gumshoe-locked2.log") do

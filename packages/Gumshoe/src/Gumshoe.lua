@@ -1129,6 +1129,8 @@ function G.solve()
       r.stashGuess = true
       if not r.stash then for room in pairs(G.capsules) do r.stash = r.stash or room end end
     end
+  -- a locked room names the way in, not the weapon
+  elseif locked then
   -- the weapon: known, or the one kept where the suspect had been before the attack
   elseif G.weapon then r.weapon = G.weapon
   elseif #G.weaponCands > 0 then
@@ -1280,7 +1282,7 @@ function G.todo()
   local inspectAt = G.inspectRoom or G.case.scene
   if not G.inspected and inspectAt and G.EXITS[inspectAt] and (G.tries.inspect or 0) < 2 then add(inspectAt, "inspect") end
   -- Lights Out: the breaker gave the time, the remains at the scene still name the two weapons
-  if G.inspected and G.inspectCmd == "inspect breaker" and #G.weaponCands == 0 and not G.weapon
+  if G.inspected and G.inspectCmd == "inspect breaker" and #G.weaponCands == 0 and not G.weapon and G.case.kind ~= "locked"
     and G.case.scene and G.EXITS[G.case.scene] and (G.tries.remains or 0) < 2 then
     add(G.case.scene, "remains")
   end
@@ -1551,7 +1553,7 @@ finish = function()
     -- is in a present, go back for it instead of settling for a guess
     -- and a present still to open is worth the wait unless the answer is already sure
     local r = G.solve()
-    if G.running and G.unwrapWait() ~= nil and ((G.presents and not G.weapon) or not r.sure) then
+    if G.running and G.unwrapWait() ~= nil and ((G.presents and not G.weapon and G.case.kind ~= "locked") or not r.sure) then
       G.reread = false; return plan()
     end
     -- each check at most once a case, so an answer this script misreads can't loop
