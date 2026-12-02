@@ -49,6 +49,16 @@ local function on_starting()
     end
 end
 
+-- Jaco's Front Steps and the lane east of them are NoRecall ("You cannot recall here!"): walk
+-- east to the Briefs Family Garden, the first room recall works from, before the recall.
+-- Steps east from each room (Old House Lane is two rooms of the same name, so it isn't listed).
+learn.GUMSHOE_WAY_OUT = { ["Front Steps"] = 6, ["Carriage Circle"] = 5, ["Lantern Walk"] = 4, ["Old Garden Gate"] = 1 }
+local function leave_no_recall(g)
+    local n = g and learn.GUMSHOE_WAY_OUT[g.room or ""]
+    if not n then return end
+    for _ = 1, n do send("e") end
+end
+
 local function on_done()
     local p = learn.gumshoe_paused
     if not p then return end
@@ -64,6 +74,7 @@ local function on_done()
     local g = gum()
     if g and g.rep then g.rep.claimed = "Autolearn" end -- instead of gum repeat wait's commands
     say("Gumshoe is done: back to learning (recall, rest, then the way back to " .. tostring(p.target) .. ")")
+    leave_no_recall(g)
     learn:go_rest()
 end
 

@@ -76,7 +76,7 @@ Gumshoe heads to Jaco it pauses, lets a fight end and wakes you if you're restin
 back at Jaco after the case, learning starts again and gets back the way resting does: the
 `al recall` recall, a rest, then your path back to the target, instead of the `gum repeat wait`
 commands. For that it needs `al recall` and `al path` set; without them it stays off after the
-case and says so. `al stop` while it's paused keeps it off. `al gumshoe off` turns this off.
+case and says so. `al stop` while it's paused keeps it off. `al gumshoe off` turns this off. On the Front Steps (no recall there) it first walks east to the Briefs Family Garden.
 
 ## Commands
 

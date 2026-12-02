@@ -163,7 +163,8 @@ function AL.line(l)
     local who = l:match("^(%w+ %w+ %w+) who%?$") or l:match("^(%w+ %w+) who%?$") or l:match("^(%w+) who%?$")
     if who then return learn:find_target(who) end
   end
-  if l:find("Maybe you should land first!", 1, true) then return learn:land() end
+  -- "Maybe you should land first!" (an attack) or "Maybe you should land first." (sleep)
+  if l:find("^Maybe you should land first[!.]") then return learn:land() end
   if l:find("You lack sufficient god ki to use that technique!", 1, true) then return learn:out_of_god_ki() end
 
   local skill = l:match("^You have learned (.+)!") or l:match("^You've learned the skill '(.+)' from .+%.")

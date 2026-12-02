@@ -453,6 +453,12 @@ SENT = {}
 local function land_fn() AL.line("Maybe you should land first!") end
 line("Maybe you should land first!")
 check(table.contains(SENT, "land"), "lands when told to while autolearn runs")
+-- sleeping while flying: "Maybe you should land first." (a full stop): land, then sleep
+SENT = {}
+AL.API.State:set(AL.API.State.REST)
+line("Maybe you should land first.")
+check(table.concat(SENT, "|") == "land|sleep", "resting while flying: lands, then sleeps (sent: " .. table.concat(SENT, " | ") .. ")")
+AL.API.State:set(AL.API.State.NORMAL)
 
 ---------------------------------------------------------------------------
 -- 8. Bot tick: should send a skill at the target
@@ -1027,6 +1033,16 @@ do
   check(Mode:is(Mode.Learning) and gum.rep.claimed == "Autolearn", "case done: learning again, instead of the wait commands")
   check(table.contains(SENT, "recall") and table.contains(SENT, "sleep") and State:is(State.REST),
         "heads back by recall and rest (sent: " .. table.concat(SENT, " | ") .. ")")
+  check(not table.contains(SENT, "e"), "not on the Front Steps: no walking out first")
+  -- back on Jaco's Front Steps (NoRecall): east out of the grounds, then recall
+  calls, SENT = {}, {}
+  raiseEvent("gumshoe.repeat.starting")
+  gum.room = "Front Steps"
+  SENT = {}
+  raiseEvent("gumshoe.repeat.done")
+  check(table.concat(SENT, "|"):find("e|e|e|e|e|e|recall", 1, true) ~= nil,
+        "on the Front Steps (NoRecall): six east to the garden, then recall (sent: " .. table.concat(SENT, " | ") .. ")")
+  gum.room = nil
   -- resting when the case comes up: woken before Gumshoe walks
   calls, SENT = {}, {}
   raiseEvent("gumshoe.repeat.starting")

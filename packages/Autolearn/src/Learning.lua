@@ -453,11 +453,13 @@ function learn:find_target(ability)
 end
 
 -- "Maybe you should land first!": the bot tried something that can't be done while
--- flying. Land; the next tick tries it again. Only while the bot runs, so a command
--- you typed yourself doesn't make you land.
+-- flying. Land; the next tick tries it again. Resting, it was the `sleep` that failed
+-- ("Maybe you should land first."), which nothing sends again: sleep after landing.
+-- Only while the bot runs, so a command you typed yourself doesn't make you land.
 function learn:land()
     if Mode:is(Mode.Learning) then
         send("land")
+        if State:is(State.REST) then send("sleep") end
     end
 end
 
