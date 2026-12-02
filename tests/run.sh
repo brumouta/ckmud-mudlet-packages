@@ -39,6 +39,18 @@ for dir in packages/*/*-plugin; do
   fi
 done
 
+# Catalog plugins (tools/build_plugins.py): every package with a "plugin" block, run in a stand-in
+# for the client's sandbox under Lua 5.1 and 5.4, then the static catalog (dist/site)
+if command -v node >/dev/null 2>&1 && command -v lua >/dev/null 2>&1; then
+  if out=$(python3 tools/build_plugins.py 2>&1 && python3 tests/plugins_test.py 2>&1 && python3 tools/plugin_catalog.py 2>&1); then
+    echo "PASS  catalog plugins ($(echo "$out" | grep -c '^ok ') runs, $(echo "$out" | tail -1))"
+  else
+    echo "FAIL  catalog plugins"; echo "$out" | grep -v "^ok \|^plugin " | tail -12; status=1
+  fi
+else
+  echo "SKIP  catalog plugins (needs node and lua)"
+fi
+
 # The plugin catalog service (catalog/): against stand-ins for ckmud.com and GitHub
 if command -v node >/dev/null 2>&1; then
   if out=$(node catalog/test.mjs 2>&1); then echo "PASS  catalog/test.mjs"

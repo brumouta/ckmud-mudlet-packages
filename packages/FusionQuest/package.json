@@ -34,5 +34,15 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "fusion-questline",
+    "name": "West Capital fusion questline",
+    "help": "fus help",
+    "stop": "fus stop",
+    "control": [
+      "movement",
+      "combat"
+    ]
+  }
 }

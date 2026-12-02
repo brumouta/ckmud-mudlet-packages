@@ -366,5 +366,20 @@
       ],
       "file": "src/triggers/AutoBuff_HealTick.lua"
     }
-  ]
+  ],
+  "plugin": {
+    "id": "autobuff-keeper",
+    "name": "AutoBuff buff keeper",
+    "description": "By Penguin. Keeps your buffs up: casts the ones you choose and recasts each one when it wears off. Type autobuff help. Knows Energy Shield, Zanzoken, Regenerate, Swiftness, Gigantification, Hasshuken, Herculean Force, Resonance, Hakai Barrier, Forcefield, Barrier, Infravision, Invigorate, Kino Tsurugi, Wrathful Fury, Demonic Will, Celestial Shield, Divine Judgement, Celestial Drain, Tremor Pulse, Kenjutsu and Protection Ballad. Recasts after a copyover too. (The timers window is Mudlet only.)",
+    "help": "autobuff help",
+    "control": [],
+    "omit": {
+      "scripts": [
+        "BuffWindow"
+      ],
+      "aliases": [
+        "buffwnd"
+      ]
+    }
+  }
 }

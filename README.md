@@ -45,6 +45,28 @@ Or download the `.mpackage` from the [latest release](../../releases/latest) and
 lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/gumshoe.xml")
 ```
 
+## In the CKMud client (plugin catalog)
+
+Most packages also come as plugins for the CKMud client (desktop, web and phone), from our own
+catalog. In the client open **Plugins → Browse plugin catalog → Manage catalogs**, add
+
+```
+https://brumouta.github.io/ckmud-mudlet-packages/catalog.json
+```
+
+and install from the list. The client checks the catalog for new versions itself, so there is no
+`update` command there. Each plugin has a card under **Plugins** with **Help** (its command list)
+and, where there is one, **Stop**. Plugins that walk or fight ask the client for movement/combat
+control before their first move and hand it back after 30 quiet seconds; if another plugin holds
+it, they stop and say so.
+
+In the catalog: AutoBuff (the timers window is Mudlet only), BossHelpers (its window too), Casino,
+Chores, CryonFarm, Cumber, FriezaQuest, FusionQuest, Gogeta, Gumshoe, IcerTrain, KaiokenTrain,
+Majerska, MoroQuest, YamoshiSpawn and ZenoButton. Not in it: Autolearn and DataLords2 (the client
+has official plugins of those names), Chat and Health (Mudlet windows and multi-line triggers),
+MSDP (built into the client) and Score (it hides and rewrites the score sheet, which the client
+can't do).
+
 ## Updating
 
 Every package has an update command: its command followed by `update`, e.g. `maj update`, `al update`, `sc update`, `chores update`, `kt update`, `casino update`, `autobuff update`, `chatwnd update` or `health update`. It downloads the package from the latest release first and only then swaps it in, so if the download fails (offline, or the repository isn't public) your installed copy stays as it is. Older copies installed as `dl2` are replaced too. `gum update` fetches `gumshoe.xml` and replaces an old `Gumshoe.mpackage` with it. The shared code is [tools/shared/CKMudUpdate.lua](tools/shared/CKMudUpdate.lua).
@@ -68,6 +90,10 @@ tools/
   build.py                builds every package into dist/ (see its header for package.json's keys)
   mpackage_to_muddler.py  + muddler_to_package.py: bring in a package exported from Mudlet
   plugin/                 build-plugin.cjs (copied from CKMud-2D-Desktop): <Pkg>-plugin/ folders -> dist/<pkg>.xml for the CKMud client
+                          client_head.lua / client_tail.lua: added to every catalog plugin (sandbox shims; card and control)
+  build_plugins.py        package.json "plugin" block -> dist/plugins/<id>.xml (see its header for the keys)
+  plugin_check.py         what the client's importer refuses and the Lua its sandbox lacks
+  plugin_catalog.py       dist/plugins -> dist/site (catalog.json + versioned files), deployed to GitHub Pages
 ```
 
 
@@ -93,6 +119,7 @@ Needs Lua 5.3+, Python 3 and Node (Node only builds the CKMud client plugins; th
 - **Blackjack, CryonFarm, DataLords2, FriezaQuest, Gumshoe, HighStakes, VideoPoker, YamoshiSpawn:** (HighStakes replays a real tournament log from `tests/fixtures/`) Mudlet's API is stubbed and real game output is replayed. YamoshiSpawn walks a model of the temple map, so a wrong turn fails the test. Gumshoe reads a real case and runs a whole one in a fake Briefs house. CryonFarm does a whole run in a fake lab built from the log's exits.
 - **Autolearn:** the real package sources run through a simulated session (connect → MSDP → score and learn sheets → prompts → the bot).
 - **KaiokenTrain, IcerTrain, Chores, Score:** real game lines through each package's line reader, and each bot's loop.
+- **Catalog plugins:** every plugin is built and run in [tests/plugin_sandbox.lua](tests/plugin_sandbox.lua), a stand-in for the client's sandbox (no `os`, no `load`, its timers, effect budget and regex limits), under Lua 5.1 and 5.4: it loads, registers, Help prints without sending, control is claimed before moving and given back, Stop works, and game lines don't error.
 - **Every package:** `tools/build.py` builds it, so a missing script file or a malformed package fails the run.
 
 ## Versioning
@@ -113,7 +140,9 @@ Bump the version of each package you changed, commit, then tag:
 git tag v2026.10.21 && git push --tags
 ```
 
-The release workflow runs every test, builds every package and attaches them to a GitHub release. That's what the install links and the `update` aliases download.
+The release workflow runs every test, builds every package and attaches them to a GitHub release. That's what the install links and the `update` aliases download. It also publishes the plugin catalog to GitHub Pages, so the client sees the new versions.
+
+To put another package in the catalog, give its `package.json` a `"plugin"` block (see [tools/build_plugins.py](tools/build_plugins.py)), then run `sh tests/run.sh`.
 
 ## Credits and license
 

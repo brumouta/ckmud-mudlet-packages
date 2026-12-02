@@ -1,6 +1,8 @@
 name: Release
 
-# Builds every package (via ci.yml) and publishes them as a GitHub release.
+# Builds every package (via ci.yml) and publishes them as a GitHub release, then publishes the
+# CKMud client plugin catalog (dist/site: catalog.json plus the plugin files) to GitHub Pages:
+# https://brumouta.github.io/ckmud-mudlet-packages/catalog.json
 # Either push a tag (git tag v1.2.0 && git push origin v1.2.0) or use "Run workflow" on the
 # Actions tab and type the version; the tag is then created for you.
 on:
@@ -14,6 +16,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   build:
@@ -38,3 +42,20 @@ jobs:
             dist/*.mpackage
             dist/*.xml
           generate_release_notes: true
+
+  catalog:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}catalog.json
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalog-site
+          path: site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

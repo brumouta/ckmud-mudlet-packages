@@ -567,5 +567,12 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "lucky-monkey-casino",
+    "name": "Lucky Monkey Casino helper",
+    "help": "casino help",
+    "stop": "casino stop",
+    "control": []
+  }
 }

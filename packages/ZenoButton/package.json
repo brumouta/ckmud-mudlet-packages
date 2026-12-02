@@ -27,5 +27,13 @@
       "script": "zb.go(matches[2])"
     }
   ],
-  "triggers": []
+  "triggers": [],
+  "plugin": {
+    "id": "zeno-button-shortcuts",
+    "name": "Zeno Button shortcuts",
+    "help": "zb help",
+    "control": [
+      "movement"
+    ]
+  }
 }

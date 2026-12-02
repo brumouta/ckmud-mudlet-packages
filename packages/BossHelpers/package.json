@@ -64,5 +64,17 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "boss-respawn-finder",
+    "name": "Boss respawn timer and finder",
+    "help": "boss help",
+    "stop": "boss find stop",
+    "control": [
+      "movement"
+    ],
+    "allow": [
+      "Geyser"
+    ]
+  }
 }

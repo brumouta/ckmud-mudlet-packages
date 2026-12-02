@@ -34,5 +34,15 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "majerska-canopy",
+    "name": "Majerska's Cursed Canopy clearer",
+    "help": "maj help",
+    "stop": "maj stop",
+    "control": [
+      "movement",
+      "combat"
+    ]
+  }
 }

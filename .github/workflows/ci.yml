@@ -25,6 +25,16 @@ jobs:
             node tools/plugin/build-plugin.cjs -o "$xml" "$dir/head.lua" "dist/$pkg.mpackage" "$dir/tail.lua"
             (cd "$dir" && lua5.1 test.lua "$GITHUB_WORKSPACE/$xml") || exit 1
           done
+      - name: Catalog plugins (build, sandbox test in Lua 5.1 and 5.4, static catalog)
+        run: |
+          sudo apt-get install -y lua5.4
+          python3 tools/build_plugins.py
+          python3 tests/plugins_test.py
+          python3 tools/plugin_catalog.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-site
+          path: dist/site
       - uses: actions/upload-artifact@v4
         with:
           name: mpackage-all

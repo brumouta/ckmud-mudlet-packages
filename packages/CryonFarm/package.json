@@ -34,5 +34,15 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "cryon-farm",
+    "name": "Cryon Frigidus farm",
+    "help": "cryon help",
+    "stop": "cryon stop",
+    "control": [
+      "movement",
+      "combat"
+    ]
+  }
 }

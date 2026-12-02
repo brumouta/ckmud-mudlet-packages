@@ -45,7 +45,7 @@ TRIGGER_KEYS = {"name", "patterns", "script", "file", "active", "multiline", "de
                 "matchall", "children", "folder"}
 ALIAS_KEYS = {"name", "regex", "script", "file", "active"}
 PACKAGE_KEYS = {"name", "version", "title", "description", "author", "icon", "resources",
-                "scripts", "aliases", "triggers"}
+                "scripts", "aliases", "triggers", "plugin"}   # plugin: see tools/build_plugins.py
 
 
 def flags(multiline=False, matchall=False):
@@ -127,14 +127,18 @@ def alias_xml(a):
 
 
 def script_xml(pkg_dir, s):
-    with open(os.path.join(pkg_dir, s["file"]), encoding="utf-8") as f:
-        code = f.read()
+    if "code" in s:
+        code = s["code"]
+    else:
+        with open(os.path.join(pkg_dir, s["file"]), encoding="utf-8") as f:
+            code = f.read()
     return (f'\t\t<Script isActive="yes" isFolder="no">\n\t\t\t<name>{escape(s["name"])}</name>\n'
             f'\t\t\t<packageName />\n\t\t\t<script>{escape(code)}</script>\n'
             f'\t\t\t<eventHandlerList />\n\t\t</Script>\n')
 
 
-def build(name):
+def manifest(name):
+    """packages/<name>/package.json, checked."""
     global PKG_DIR
     pkg_dir = os.path.join(PACKAGES, name)
     PKG_DIR = pkg_dir
@@ -145,13 +149,27 @@ def build(name):
     unknown = set(m) - PACKAGE_KEYS
     if unknown:
         raise ValueError(f"packages/{name}/package.json uses {sorted(unknown)}, which build.py doesn't know")
+    return pkg_dir, m
 
+
+def package_xml(name, before=(), after=(), omit_scripts=(), omit_aliases=(), update=True):
+    """The package's Mudlet XML. before/after: extra scripts ({name, code}) around the package's own
+    (tools/build_plugins.py adds the CKMud client head and tail this way); omit_*: names left out."""
+    pkg_dir, m = manifest(name)
+    scripts = ([UPDATE_SCRIPT] if update else []) + list(before) + \
+        [s for s in m["scripts"] if s["name"] not in omit_scripts] + list(after)
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE MudletPackage>\n<MudletPackage version="1.001">\n'
            "\t<TriggerPackage>\n" + "".join(trigger_xml(t, 2) for t in m["triggers"]) + "\t</TriggerPackage>\n"
-           "\t<AliasPackage>\n" + "".join(alias_xml(a) for a in m["aliases"]) + "\t</AliasPackage>\n"
-           "\t<ScriptPackage>\n" + "".join(script_xml(pkg_dir, s) for s in [UPDATE_SCRIPT] + m["scripts"]) + "\t</ScriptPackage>\n"
+           "\t<AliasPackage>\n" + "".join(alias_xml(a) for a in m["aliases"] if a["name"] not in omit_aliases) + "\t</AliasPackage>\n"
+           "\t<ScriptPackage>\n" + "".join(script_xml(pkg_dir, s) for s in scripts) + "\t</ScriptPackage>\n"
            "</MudletPackage>\n")
     ET.fromstring(xml.encode("utf-8"))   # a malformed package fails here, not in Mudlet
+    return m, xml
+
+
+def build(name):
+    pkg_dir, m = manifest(name)
+    _, xml = package_xml(name)
     config = f"mpackage = {lua_str(m['name'])}\nauthor = {lua_str(m['author'])}\n"
     if m.get("icon"):
         config += f"icon = {lua_str(m['icon'])}\n"

@@ -152,6 +152,10 @@ tempTimer(5, BT.ensureKnown)                -- just installed or reloaded mid-se
 
 -- ---------------------------------------------------------------- window
 function BT.showWindow(show)
+  -- the CKMud client has no windows (no Geyser): the countdown stays in boss status there
+  if show and not (rawget(_G, "Adjustable") and rawget(_G, "Geyser")) then
+    return info("yellow", "The respawn window needs Mudlet; use boss status here")
+  end
   if show and not BT.container then
     BT.container = Adjustable.Container:new({
       name = "Boss Respawn", x = "70%", y = "40%", width = "230px", height = "60px",

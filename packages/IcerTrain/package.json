@@ -34,5 +34,14 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "icer-form-trainer",
+    "name": "Icer form trainer",
+    "help": "ift help",
+    "stop": "ift stop",
+    "control": [
+      "movement"
+    ]
+  }
 }

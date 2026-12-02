@@ -39,5 +39,14 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "kaioken-trainer",
+    "name": "Kaioken mastery trainer",
+    "help": "kt help",
+    "stop": "kt stop",
+    "control": [
+      "movement"
+    ]
+  }
 }

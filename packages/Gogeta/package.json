@@ -308,5 +308,15 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "gogeta-portal",
+    "name": "Kami's timeline portal loop",
+    "help": "gog help",
+    "stop": "gog stop",
+    "control": [
+      "movement",
+      "combat"
+    ]
+  }
 }

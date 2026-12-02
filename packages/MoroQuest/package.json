@@ -34,5 +34,21 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "moro-questline",
+    "name": "Moro questline helper",
+    "help": "moro help",
+    "stop": "moro stop",
+    "control": [
+      "movement",
+      "combat"
+    ],
+    "actions": [
+      [
+        "Stages",
+        "moro stages"
+      ]
+    ]
+  }
 }

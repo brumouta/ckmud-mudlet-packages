@@ -114,5 +114,15 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "yamoshi-spawn",
+    "name": "Yamoshi spawn quest helper",
+    "help": "ys help",
+    "stop": "ys stop",
+    "control": [
+      "movement",
+      "combat"
+    ]
+  }
 }

@@ -34,5 +34,15 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "chores-bot",
+    "name": "Chores bot (fishing, cook, gravedigger)",
+    "help": "chores help",
+    "stop": "chores stop",
+    "control": [
+      "movement",
+      "combat"
+    ]
+  }
 }

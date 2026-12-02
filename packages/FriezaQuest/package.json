@@ -394,5 +394,15 @@
         }
       ]
     }
-  ]
+  ],
+  "plugin": {
+    "id": "frieza-spaceship-quest",
+    "name": "Frieza's Spaceship quest helper",
+    "help": "fq help",
+    "stop": "fq stop",
+    "control": [
+      "movement",
+      "combat"
+    ]
+  }
 }
