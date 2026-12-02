@@ -8,7 +8,7 @@ by fried; it doesn't need CK.
 
 ## Installation
 
-`lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/Chores.mpackage")`
+`lua installPackage("https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/Chores.mpackage")`
 
 **Requires the [MSDP](../MSDP) package** (with MSDP turned on in Mudlet's settings), which supplies
 your fatigue, base power level and opponent. Install it first. `chores update` updates Chores.

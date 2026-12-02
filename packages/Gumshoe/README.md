@@ -2,7 +2,7 @@
 
 Command: `gum`
 
-Install `gumshoe.xml` from the [latest release](../../../../releases/latest): one file for both Mudlet (Package Manager → Install, or `lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/gumshoe.xml")`) and the CKMud client (plugin catalog). There is no separate Gumshoe.mpackage any more: `gum update` in Mudlet replaces an old one with `gumshoe.xml`. In the CKMud desktop app, point **Help → Plugin catalog** at `https://ckmud-plugin-catalog.vercel.app/api.php` and Gumshoe shows up in the Plugin catalog with every update ([how](../../catalog)). How the file is built: [Gumshoe-plugin](Gumshoe-plugin).
+Install `gumshoe.xml` from the [latest release](../../../../releases/latest): one file for both Mudlet (Package Manager → Install, or `lua installPackage("https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/gumshoe.xml")`) and the CKMud client (plugin catalog). There is no separate Gumshoe.mpackage any more: `gum update` in Mudlet replaces an old one with `gumshoe.xml`. In the CKMud desktop app, point **Help → Plugin catalog** at `https://ckmud-plugin-catalog.vercel.app/api.php` and Gumshoe shows up in the Plugin catalog with every update ([how](../../catalog)). How the file is built: [Gumshoe-plugin](Gumshoe-plugin).
 
 Solves Jaco's party cases at the Briefs house (`help mansion`). Type `gum case` and it does the rest: goes to Jaco, opens a Hard case, does the legwork, works out who did it and makes the accusation (sent twice: the second confirms it). It only accuses by itself when it's sure; a best guess is shown for you to decide. `gum auto off` goes back to doing each step by hand (`gum case`, `gum run`, `gum accuse` twice).
 

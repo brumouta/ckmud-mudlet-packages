@@ -7,7 +7,7 @@ stops once Black Form is mastered (nothing left to train until your next remort 
 
 ## Installation
 
-`lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/IcerTrain.mpackage")`
+`lua installPackage("https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/IcerTrain.mpackage")`
 
 It doesn't need the MSDP package: fatigue comes from your prompt. `ift update` updates IcerTrain.
 

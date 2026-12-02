@@ -34,7 +34,7 @@ Install only the ones you want, plus **MSDP**: Autolearn, Chores, KaiokenTrain, 
 Paste this into Mudlet's input line, replacing `<Package>` with a name from the table (it is case-sensitive, e.g. `Score` or `FriezaQuest`):
 
 ```
-lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/<Package>.mpackage")
+lua installPackage("https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/<Package>.mpackage")
 ```
 
 Or download the `.mpackage` from the [latest release](../../releases/latest) and use **Toolbox → Package Manager → Install**.
@@ -42,7 +42,7 @@ Or download the `.mpackage` from the [latest release](../../releases/latest) and
 **Gumshoe is the exception:** it ships only as `gumshoe.xml`, the same file for Mudlet and the CKMud client. Uninstall any old `Gumshoe` package first, then:
 
 ```
-lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/gumshoe.xml")
+lua installPackage("https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/gumshoe.xml")
 ```
 
 ## In the CKMud client (plugin catalog)
@@ -51,7 +51,7 @@ Most packages also come as plugins for the CKMud client (desktop, web and phone)
 catalog. In the client open **Plugins → Browse plugin catalog → Manage catalogs**, add
 
 ```
-https://brumouta.github.io/ckmud-mudlet-packages/catalog.json
+https://vorrac.github.io/ckmud-mudlet-packages/catalog.json
 ```
 
 and install from the list. The client checks the catalog for new versions itself, so there is no

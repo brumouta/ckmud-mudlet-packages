@@ -7,7 +7,7 @@ self-contained - it does NOT require CK to be installed.
 
 ## Installation
 
-`lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/Autolearn.mpackage")`
+`lua installPackage("https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/Autolearn.mpackage")`
 
 **Requires the [MSDP](../MSDP) package**, which supplies the stats this package reads. Install it first.
 

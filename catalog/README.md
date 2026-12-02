@@ -2,7 +2,7 @@
 
 > **Replaced by the static catalog.** The client now takes community catalogs (Plugins → Browse
 > plugin catalog → Manage catalogs), so every release publishes
-> `https://brumouta.github.io/ckmud-mudlet-packages/catalog.json` to GitHub Pages
+> `https://vorrac.github.io/ckmud-mudlet-packages/catalog.json` to GitHub Pages
 > (tools/plugin_catalog.py). This proxy can be retired once nobody points the desktop app's test
 > catalog address at it.
 

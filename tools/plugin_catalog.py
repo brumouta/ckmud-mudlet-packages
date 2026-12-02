@@ -10,7 +10,7 @@ Writes dist/site/:
   index.html                    a short page for people who open the address in a browser
 
 In the client: Plugins -> Browse plugin catalog -> Manage catalogs, add
-https://brumouta.github.io/ckmud-mudlet-packages/catalog.json
+https://vorrac.github.io/ckmud-mudlet-packages/catalog.json
 """
 import html
 import json
@@ -22,7 +22,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGINS = os.path.join(ROOT, "dist", "plugins")
 SITE = os.path.join(ROOT, "dist", "site")
-BASE = os.environ.get("CATALOG_BASE", "https://brumouta.github.io/ckmud-mudlet-packages")
+BASE = os.environ.get("CATALOG_BASE", "https://vorrac.github.io/ckmud-mudlet-packages")
 ID = re.compile(r"^[a-z][a-z0-9-]{1,63}$")
 
 
@@ -76,7 +76,7 @@ def main():
 <style>body{{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem}}code{{word-break:break-all}}</style>
 <h1>CKMud plugin catalog</h1>
 <p>Plugins for the CKMud client, built from
-<a href="https://github.com/brumouta/ckmud-mudlet-packages">ckmud-mudlet-packages</a>.
+<a href="https://github.com/vorrac/ckmud-mudlet-packages">ckmud-mudlet-packages</a>.
 In the client open <b>Plugins &rarr; Browse plugin catalog &rarr; Manage catalogs</b> and add:</p>
 <p><code>{html.escape(BASE)}/catalog.json</code></p>
 <ul>

@@ -1,12 +1,12 @@
 // The CKMud client's plugin catalog (https://ckmud.com/plugins/api.php), with our plugins added
-// from the latest GitHub release of brumouta/ckmud-mudlet-packages. Point the desktop app at
+// from the latest GitHub release of vorrac/ckmud-mudlet-packages. Point the desktop app at
 // https://<this deployment>/api.php (Help → Plugin catalog) and the client offers our updates
 // like any other ("New Update!"). Everything else is passed through to the official catalog:
 // its plugins, downloads, and Unlock private.
 import { createHash } from 'node:crypto'
 
 const OFFICIAL = 'https://ckmud.com/plugins/api.php'
-const RELEASE = 'https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/'
+const RELEASE = 'https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/'
 const OURS = ['gumshoe']          // <id>.xml release assets, each with a mud.plugin.register{...}
 const TTL = 5 * 60 * 1000         // how long a fetched release file is reused
 const MAX = 3 * 1024 * 1024

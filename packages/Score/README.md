@@ -8,7 +8,7 @@ from the [CK](https://github.com/CKMud-Mudlet-Scripts/CK) package by fried; it d
 
 ## Installation
 
-`lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/Score.mpackage")`
+`lua installPackage("https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/Score.mpackage")`
 
 **Requires the [MSDP](../MSDP) package** (with MSDP turned on in Mudlet's settings): every number
 below comes from it, base PL included (it reads that from `score`). Install it first.

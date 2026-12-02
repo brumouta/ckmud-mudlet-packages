@@ -9,7 +9,7 @@ fried; it doesn't need CK.
 
 ## Installation
 
-`lua installPackage("https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/KaiokenTrain.mpackage")`
+`lua installPackage("https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/KaiokenTrain.mpackage")`
 
 **Requires the [MSDP](../MSDP) package** (with MSDP turned on in Mudlet's settings), which supplies
 your fatigue and the rest. Install it first. `kt update` updates KaiokenTrain.

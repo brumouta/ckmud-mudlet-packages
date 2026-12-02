@@ -1,10 +1,10 @@
 -- CKMudUpdate("<Package>"[, "<asset>"[, currentVersion]]): the `<prefix> update` command of every package in
--- brumouta/ckmud-mudlet-packages. Downloads the package's .mpackage (or the release asset named,
+-- vorrac/ckmud-mudlet-packages. Downloads the package's .mpackage (or the release asset named,
 -- e.g. "gumshoe.xml") from the latest release first and only then swaps it in, so a failed
 -- download (offline, or the repo not public yet) leaves the installed copy alone. tools/build.py
 -- adds this file to every package. It says which version you had and which one you got
 -- (currentVersion, a function, reads the running copy's version when Package Manager has none).
-CKMudUpdate_RELEASES = "https://github.com/brumouta/ckmud-mudlet-packages/releases/latest/download/"
+CKMudUpdate_RELEASES = "https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/"
 -- Names older copies were installed under: uninstalled too, so the update doesn't leave two copies
 CKMudUpdate_LEGACY = { DataLords2 = { "dl2" }, Gumshoe = { "gumshoe" } }
 
