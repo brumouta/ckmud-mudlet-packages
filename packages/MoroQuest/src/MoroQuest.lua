@@ -51,7 +51,7 @@ function M.readManifest(text)
   for word in list:gmatch("[^,%s]+") do M.names[#M.names + 1] = M.decode(word, from, to) end
   info("green", "Key " .. from .. " = " .. to .. ": " .. table.concat(M.names, ", ")
     .. "  (" .. done .. " of " .. total .. " deciphered)")
-  if M.auto then M.decipher(); return M.names end
+  if M.auto or M.decipherNext then M.decipherNext = false; M.sendDecipher(); return M.names end
   if cechoLink then
     cecho("<white>  click to send: ")
     for i, n in ipairs(M.names) do
@@ -65,9 +65,14 @@ function M.readManifest(text)
   return M.names
 end
 
-function M.decipher()
-  if #M.names == 0 then return info("yellow", "No manifest read yet: look prisonmanifest") end
+function M.sendDecipher()
   for _, n in ipairs(M.names) do send("decipher " .. n) end
+end
+-- moro stage manifest: read the manifest in hand first, so names from an older run never go out
+function M.decipher()
+  M.decipherNext = true
+  send("look prisonmanifest")
+  tempTimer(10, function() M.decipherNext = false end)
 end
 
 -- ---------------------------------------------------------------- 2. the wanted bulletins
@@ -130,6 +135,9 @@ function M.parseLeft(text, what)
 end
 
 local nextStep, nextLeg, doWalk
+-- after `leave`: the space room says you can land; "You fly up into the air." only shows when you
+-- weren't flying already
+M.IN_SPACE = { "You can 'land' here.", "You fly up into the air." }
 
 local function stepDone() clear(); run.i = run.i + 1; nextStep() end
 
@@ -167,7 +175,11 @@ doWalk = function(step)
   end
   onRe([[^.*$]], function()
     local l = line or ""
-    if l == step.from then return arrived(0) end
+    -- (not twice: this trigger also sees the line that started the walk)
+    if l == step.from then
+      if run.walkPos ~= 0 then arrived(0) end
+      return
+    end
     for i, r in ipairs(route) do
       if l == r[2] then
         if run.walkPos ~= i then arrived(i) end
@@ -240,8 +252,13 @@ nextStep = function()
   if step.delay then clear(); run.timer = tempTimer(step.delay, function() run.timer = nil; stepDone() end); return end
   if step.wait then
     clear()
-    on(step.wait, stepDone)
-    return timeout(step.timeout or 30, step.wait)
+    local waits = type(step.wait) == "table" and step.wait or { step.wait }
+    for _, w in ipairs(waits) do on(w, stepDone) end
+    if step.soft then   -- nothing came: carry on anyway
+      run.timer = tempTimer(step.timeout or 30, function() run.timer = nil; if run.active then stepDone() end end)
+      return
+    end
+    return timeout(step.timeout or 30, waits[1])
   end
 end
 
@@ -584,6 +601,7 @@ function M.merus()
   run.finish = function()
     clear(); run.active = false; run.leg = nil
     info("green", "With Merus and the sealstone")
+    M.nudgeMerus()
   end
   info("green", "Off to Merus with the sealstone")
   nextStep()
@@ -615,9 +633,13 @@ local function bottled(n, total)
   if n >= total then
     M.vialsLeft = {}
     -- pursue can't sense Merus from a planet: out into space first
-    run.leg = { M.space, "leave", { wait = "You fly up into the air." }, { pursue = "merus" } }
+    run.leg = { M.space, "leave", { wait = M.IN_SPACE }, { pursue = "merus" } }
     run.i = 1; run.planet = "Merus"
-    run.finish = function() clear(); run.active = false; run.leg = nil; info("green", "All vials bottled: with Merus") end
+    run.finish = function()
+      clear(); run.active = false; run.leg = nil
+      info("green", "All vials bottled: with Merus")
+      M.nudgeMerus()
+    end
     info("green", "Vial " .. n .. " of " .. total .. ": all bottled, back to Merus")
     return nextStep()
   end
@@ -634,16 +656,31 @@ function M.hunt()
   if not h then h = { dir = "e", steps = 0, n = 0 }; run.hunt = h end
   h.fresh = true
   run.resume = M.hunt
+  h.pending = nil
   local function go(...)
     for _, d in ipairs({ ... }) do send(d) end
     send("calibrate")
   end
+  -- The trace is counted along the grid, so while it drops one a step we can walk several squares
+  -- per reading: half the distance, or all of it once the other axis is lined up.
+  local function batch(d)
+    local n = h.aligned and d or math.floor(d / 2)
+    n = math.max(1, math.min(n, 20))
+    h.pending = { n = n, dir = h.dir, before = d }
+    local moves = {}
+    for i = 1, n do moves[i] = h.dir end
+    go((table.unpack or unpack)(moves))
+  end
+  -- a blocked or refused move spoils the sums: the next reading starts over from where we are
+  on("Alas, you cannot go that way", function() if h.pending then h.pending.blocked = true end end)
+  on("You're fighting for your life", function() if h.pending then h.pending.blocked = true end end)
   on("Drain trace: ", function()
     local l = line or ""
     timeout(60, "the drain trace")
     h.steps = h.steps + 1
     if h.steps > 600 then M.stop(); return info("yellow", "Lost the drain trace: find the grey patch by hand") end
     if l:find("Drain trace: zero") then
+      h.pending = nil
       local who = l:match("([^%.!]-) rises out of the grey patch")
       who = who and who:match("^%s*(.-)%s*$")
       if who and who ~= "" then
@@ -659,12 +696,32 @@ function M.hunt()
     if not d then return end
     local dirs = M.needle(l:match("The needle swings ([%a ]-)%."))
     if #dirs > 0 then
+      h.pending = nil
       h.n = h.n + 1
       h.dir, h.gained, h.reversed, h.prev, h.fresh = dirs[(h.n % #dirs) + 1], true, false, d, false
       return go(h.dir)
     end
+    local p = h.pending
+    h.pending = nil
+    if p and not p.blocked and p.before - d ~= p.n then
+      -- went past the patch's line on this axis: a steps before it, n - a after (drop = 2a - n)
+      local a2 = p.n + (p.before - d)
+      if a2 >= 0 and a2 < 2 * p.n and a2 % 2 == 0 then
+        local back = p.n - a2 / 2
+        local rest = d - back
+        local moves = {}
+        for i = 1, back do moves[i] = OPP[p.dir] end
+        h.dir, h.gained, h.reversed, h.prev, h.aligned = PERP[p.dir], false, false, rest, true
+        if rest > 0 then moves[#moves + 1] = h.dir end   -- lined up: try the other axis
+        return go((table.unpack or unpack)(moves))
+      end
+    end
+    if p and (p.blocked or p.before - d ~= p.n) then   -- the sums don't add up: one step at a time again
+      h.gained, h.reversed, h.aligned, h.prev = false, false, false, d
+      return go(h.dir)
+    end
     if h.fresh or not h.prev then h.fresh, h.prev = false, d; return go(h.dir) end
-    if d < h.prev then h.gained, h.prev = true, d; return go(h.dir) end
+    if d < h.prev then h.gained, h.prev = true, d; return batch(d) end
     if d > h.prev then
       if h.gained or h.reversed then   -- went past it on this axis (or worse both ways): back, other axis
         local back = OPP[h.dir]
@@ -779,16 +836,34 @@ end
 -- has just heard": the one whose answer repeats the answer just before theirs), then `unmask`.
 M.CREW = { "Linguin", "Orzo", "Penna", "Fusill", "Rigatto" }
 M.crew, M.answers = M.crew or {}, M.answers or {}
+-- every answer seen on this freighter, by name, kept across tries: asked again, the crew only say
+-- "Linguin has already answered you", so what they said the first time is all there is
+M.heard = M.heard or {}
 
 -- the impostor from the answers in the order asked, if the notice's rule is one we know
 function M.impostor(answers, notice)
   notice = (notice or ""):lower()
   if notice ~= "" and not notice:find("copies what") then return nil, "a notice I don't know" end
   local found
-  for i = 2, #answers do
-    if answers[i].text == answers[i - 1].text then
+  -- the first one asked has only heard your question: "Linguin repeats your question back to you"
+  for _, a in ipairs(answers) do
+    if a.echo then
       if found then return nil, "more than one repeats" end
-      found = answers[i].name
+      found = a.name
+    end
+  end
+  for i = 2, #answers do
+    local a, b = answers[i], answers[i - 1]
+    if not a.echo and not a.unknown and not b.unknown and a.text == b.text and a.name ~= found then
+      if found then return nil, "more than one repeats" end
+      found = a.name
+    end
+  end
+  if not found and answers[1] and answers[1].unknown then
+    local unknown = 0
+    for _, a in ipairs(answers) do if a.unknown then unknown = unknown + 1 end end
+    if unknown == 1 then
+      return nil, answers[1].name .. " answered before I could see it; asked first, they can only have repeated your question, so probably " .. answers[1].name
     end
   end
   return found
@@ -800,14 +875,44 @@ local function crewReport(names)
   if M.notice then cecho("<cyan>  Notice: <white>" .. M.notice .. "\n") end
   local who, why = M.impostor(M.answers, M.notice)
   if who then
-    info("green", who .. " repeated the answer before theirs: unmask " .. who:lower())
+    info("green", who .. " copied what they had just heard: unmask " .. who:lower())
     if M.auto then send("unmask " .. who:lower()) end
   else
     info("yellow", "Couldn't pick the impostor (" .. (why or "nobody repeated an answer") .. "): unmask <name> by hand, and paste me the log")
   end
 end
 
+-- the freighter from the Docking Collar up to the galley
+M.TO_GALLEY = {}
+for _, r in ipairs(M.HOLDS) do M.TO_GALLEY[#M.TO_GALLEY + 1] = r end
+M.TO_GALLEY[#M.TO_GALLEY + 1] = { "n", "Macareni Galley" }
+
+local ask
+-- moro stage interrogate: from the galley, or from anywhere on the freighter (walks up to it), or
+-- from anywhere else (flies to the Anchorage and boards first)
 function M.interrogate()
+  M.stop()
+  if not M.where or M.where == "Macareni Galley" then return ask() end
+  local walk = { walk = M.TO_GALLEY, from = "Macareni Docking Collar" }
+  local leg = { walk }
+  local onBoard = M.where == "Macareni Docking Collar"
+  for i, r in ipairs(M.TO_GALLEY) do if r[2] == M.where then onBoard = true; break end end
+  if not onBoard then
+    leg = { M.space, "leave", { wait = M.IN_SPACE },
+      "survey " .. M.anchorageMark .. " fly", { wait = "You have arrived at", timeout = 180 },
+      "enter", { wait = "Macareni Docking Collar", timeout = 20 }, walk }
+  end
+  run = { active = true, tried = {}, trigs = {}, planet = "the galley", i = 1, leg = leg }
+  if onBoard and M.where ~= "Macareni Docking Collar" then run.walkPos = -1 end   -- mid-route: look first
+  run.finish = function()
+    clear(); run.active = false; run.leg = nil
+    run.timer = tempTimer(1, function() run.timer = nil; ask() end)
+  end
+  info("green", onBoard and "Up to the galley to question the crew" or "Back to the Macareni freighter and up to the galley")
+  nextStep()
+end
+
+ask = function()
   M.stop()
   local names = (#M.crew > 0) and M.crew or M.CREW
   M.answers = {}
@@ -822,7 +927,13 @@ function M.interrogate()
     send("interrogate " .. name:lower())
     local function go() clear(); run.timer = tempTimer(1, function() run.timer = nil; if run.active then nextName() end end) end
     on(name .. " answers: ", go)
-    on(name .. " has already answered you", go)
+    on(name .. " repeats your question back", go)
+    on(name .. " has already answered you", function()
+      local was = M.heard[name]
+      M.answers[#M.answers + 1] = was and { name = name, text = was.text, echo = was.echo }
+        or { name = name, text = "(answered earlier, not seen)", unknown = true }
+      go()
+    end)
     timeout(15, name .. "'s answer")
   end
   nextName()
@@ -892,7 +1003,7 @@ M.anchorageMark = M.anchorageMark or 11
 function M.anchorage()
   M.stop()
   M.waybillDue = nil
-  local leg = { M.space, "leave", { wait = "You fly up into the air." },
+  local leg = { M.space, "leave", { wait = M.IN_SPACE },
     "survey " .. M.anchorageMark .. " fly", { wait = "You have arrived at", timeout = 180 },
     "enter", { wait = "Macareni Docking Collar", timeout = 20 } }
   run = { active = true, tried = {}, trigs = {}, planet = "the Brigade Anchorage", i = 1, leg = leg }
@@ -1020,7 +1131,7 @@ end
 function M.stoneToMerus()
   M.stop()
   run = { active = true, tried = {}, trigs = {}, planet = "Merus", i = 1,
-          leg = { M.space, "leave", { wait = "You fly up into the air." }, { pursue = "merus" } } }
+          leg = { M.space, "leave", { wait = M.IN_SPACE }, { pursue = "merus" } } }
   run.finish = function() clear(); run.active = false; run.leg = nil end
   info("green", "Dragon stone in hand: back to Merus")
   nextStep()
@@ -1085,14 +1196,15 @@ function M.brigade()
   M.stop()
   M.coils = {}
   run = { active = true, tried = {}, trigs = {}, planet = "the Brigade ship", i = 1, leg = {
-    M.space, "leave", { wait = "You fly up into the air." },
+    M.space, "leave", { wait = M.IN_SPACE },
     "survey " .. M.anchorageMark .. " fly", { wait = "You have arrived at", timeout = 180 },
     "enter", { wait = "Macareni Docking Collar", timeout = 20 },
     W("Macareni Docking Collar", { "e", "Macareni Coupling Chamber" }, { "e", "Enclosed Boarding Tube" },
       { "e", "Boarding Tube Pressure Joint" }, { "e", "Brigade Coupling Chamber" }, { "e", "Brigade Airlock" }),
     "look waybill", { wait = "it opens the Brigade's airlock", timeout = 10 }, { delay = 1 },
     { call = function() send("hail " .. (M.hailCode or "846")) end },
-    { wait = "The inner hatch opens", timeout = 10 },
+    -- (still open from a try in the last ten minutes: the hail isn't answered, east works anyway)
+    { wait = "The inner hatch opens", timeout = 8, soft = true },
   } }
   local leg = run.leg
   if M.coilsDone then   -- the coils stay quiet: straight on to Majora
@@ -1164,13 +1276,31 @@ end
 
 -- The First Seal: `look tablet` (the full word: "l tablet" shows only the stone) in the five
 -- alcoves ("The second mark is the eye."), then on the Seal Floor `inscribe` the five in order and
--- say seal. Keep the sealstone loose in your inventory. A wrong mark costs sixty seconds.
+-- go back down to the archivist (s, s, s from the Seal Floor) and say seal to him ("The five marks
+-- join around the empty center. Keep your sealstone loose and say 'seal' to the archivist.").
+-- Keep the sealstone loose in your inventory. A wrong mark costs sixty seconds.
 M.marks = M.marks or {}
 local ORDINAL = { first = 1, second = 2, third = 3, fourth = 4, fifth = 5 }
-function M.firstSeal()
+local function sealToArchivist(ANTE, UP)
+  return W("Seal Floor", { "s", UP }, { "s", "Seal Stair Landing" }, { "s", ANTE }), "say seal", { delay = 3 }
+end
+
+-- (how = "say": the marks are already in, just go down and say seal to the archivist)
+function M.firstSeal(how)
   M.stop()
-  M.marks = {}
   local ANTE, UP = "First Seal Antechamber", "Upper Alcove"
+  if how == "say" then
+    run = { active = true, tried = {}, trigs = {}, planet = "the archivist", i = 1,
+            leg = { sealToArchivist(ANTE, UP) } }
+    run.walkPos = -1
+    run.finish = function()
+      clear(); run.active = false; run.leg = nil
+      info("green", "Seal said to the archivist")
+    end
+    info("green", "Down to the archivist to say seal")
+    return nextStep()
+  end
+  M.marks = {}
   local look = function() return { "look tablet", { wait = " mark is the ", timeout = 10 } } end
   local leg = {}
   local function add(...) for _, st in ipairs({ ... }) do leg[#leg + 1] = st end end
@@ -1188,12 +1318,11 @@ function M.firstSeal()
     end
     info("green", "First Seal: " .. table.concat(order, ", "))
     for i, g in ipairs(order) do tempTimer(i, function() send("inscribe " .. g) end) end
-    tempTimer(#order + 1, function() send("say seal") end)
-  end }, { delay = 8 })
+  end }, { wait = "The five marks join around the empty center", timeout = 20 }, { delay = 1 }, sealToArchivist(ANTE, UP))
   run = { active = true, tried = {}, trigs = {}, planet = "the First Seal", i = 1, leg = leg }
   run.finish = function()
     clear(); run.active = false; run.leg = nil
-    info("green", "Pattern inscribed and seal said (paste me what happens next)")
+    info("green", "Pattern inscribed and seal said to the archivist")
   end
   info("green", "Reading the five alcove tablets")
   nextStep()
@@ -1202,11 +1331,12 @@ end
 -- ---------------------------------------------------------------- 14. Seven-Three (group) and the tracker
 -- With the seal rubbing: Merus's office, down to the Patrol Concourse, down to the Brig Corridor,
 -- north to the Detention Level, where Seven-Three waits. When "his fingers drift toward your neck"
--- it answers `sever reach`. "You receive Seven-Three's copy lattice", then back to Merus.
+-- it answers `sever` ("Use 'sever' by itself against a warned attack": not `sever reach`). "You receive Seven-Three's copy lattice", then back to Merus.
 function M.detention()
   M.stop()
   run = { active = true, tried = {}, trigs = {}, planet = "Seven-Three", i = 1, leg = {
-    { pursue = "merus" },
+    -- (from anywhere: out into space first, pursue can't sense Merus from Otherworld)
+    M.space, "leave", { wait = M.IN_SPACE }, { pursue = "merus" },
     W("Merus's Office", { "d", "Patrol Concourse" }, { "d", "Brig Corridor" }, { "n", "Detention Level" }),
     { call = function() send(M.attack .. " seven") end },
     { wait = "You receive Seven-Three's copy lattice", timeout = 600 },
@@ -1222,7 +1352,7 @@ M.witheredMark = M.witheredMark or 13
 function M.withered()
   M.stop()
   run = { active = true, tried = {}, trigs = {}, planet = "the Withered Planet", i = 1, leg = {
-    M.space, "leave", { wait = "You fly up into the air." },
+    M.space, "leave", { wait = M.IN_SPACE },
     "survey " .. M.witheredMark .. " fly", { wait = "You have arrived at", timeout = 180 },
     "land", { wait = "Cracked Landing", timeout = 20 },
   } }
@@ -1300,7 +1430,7 @@ end
 function M.raid()
   M.stop()
   run = { active = true, tried = {}, trigs = {}, planet = "Moro's raid", i = 1, leg = {
-    M.space, "leave", { wait = "You fly up into the air." },
+    M.space, "leave", { wait = M.IN_SPACE },
     "survey " .. M.witheredMark .. " fly", { wait = "You have arrived at", timeout = 180 },
     "signal", { wait = "The Patrol beacon finds the sorcerer", timeout = 20 },
   } }
@@ -1349,6 +1479,9 @@ function M.leader(name)
   timeout(300, "the fight with " .. name .. " to end")
 end
 
+M.MOVES = { n = true, s = true, e = true, w = true, u = true, d = true, ne = true, nw = true, se = true, sw = true,
+  north = true, south = true, east = true, west = true, up = true, down = true }
+
 -- A rival jumps you on the way: fight back, then pick the step up again (redo the pursue)
 function M.rival(name)
   if not run.active or run.rival then return end
@@ -1361,6 +1494,13 @@ function M.rival(name)
     run.rival = nil
     clear()
     info("green", "Rival down: back to " .. (run.planet or "the bulletins"))
+    -- jumped while waiting on a step: the command before it was likely refused ("You're fighting
+    -- for your life"), so send it again (not a move, though: that one went through)
+    local leg, i = run.leg, run.i
+    if not run.resume and leg and type(leg[i]) == "table" and leg[i].wait and i > 1 and type(leg[i - 1]) == "string"
+      and not M.MOVES[leg[i - 1]] then
+      run.i = i - 1
+    end
     run.timer = tempTimer(1, function() run.timer = nil; if run.active then (run.resume or nextStep)() end end)
   end)
   timeout(180, "the fight with " .. name .. " to end")
@@ -1391,10 +1531,43 @@ end
 local lastBreakout, lastReady = 0, 0
 local function now() return type(getEpoch) == "function" and getEpoch() or os.time() end
 
+-- Merus gives the next job as you walk in, but not always right after a handover: if he hasn't
+-- asked for anything a few seconds after we arrive, step out (s, the Evidence Laboratory) and back in
+local merusAsked, nudging = 0, false
+-- (slack: seconds before now that still count, for a job he gave in the lines just before arriving)
+function M.nudgeMerus(slack)
+  if not M.auto or nudging then return end
+  nudging = true
+  local at = now() - (slack or 0)
+  tempTimer(3, function()
+    nudging = false
+    if merusAsked >= at or run.active or (M.where and M.where ~= "Merus's Office") then return end
+    send("s"); send("n")
+  end)
+end
+
+-- moro start: from anywhere, up to the Galactic King on the Command Deck (Merus's office, n, d);
+-- he asks for 'breakout' as you walk in and the rest chains from there
+function M.start()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "the Galactic King", i = 1,
+          leg = { M.space, "leave", { wait = M.IN_SPACE }, { pursue = "merus" }, "n", "d" } }
+  run.finish = function() clear(); run.active = false; run.leg = nil end
+  info("green", "Off to the Galactic King on the Command Deck (moro stop to stop)")
+  nextStep()
+end
+
 -- ---------------------------------------------------------------- every line
-local buf, plaqueBuf
+local buf, plaqueBuf, prevLine
 function M.line(l)
   if type(l) ~= "string" then return end
+  -- the room you're in: its name is the line just above "Status:"
+  if l:find("^Status:") and prevLine and prevLine ~= "" then M.where = prevLine end
+  prevLine = l
+  -- arriving at Merus with nothing more to do there (not on the way through, as moro start is)
+  if l:find("^You have successfully tracked down Merus!") and not (run.active and run.leg and run.leg[run.i + 1]) then
+    M.nudgeMerus(2)
+  end
   if l:find("Here is the prisoner manifest", 1, true) then   -- (the rest may wrap onto the next line)
     return send("look prisonmanifest")
   end
@@ -1406,6 +1579,28 @@ function M.line(l)
     info("green", "Bulletins for Earth, Vegeta, Namek, Iceria and Konats: posting them all (moro stop to stop)")
     M.left = nil   -- Merus just handed them over: all five to post
     return tempTimer(1, function() M.bulletins() end)
+  end
+  if l:find("^Merus says, '.*Say 'ready'") or l:find("^Merus says, '%d+ of %d+ vials")
+    or l:find("^Merus says, 'Take this") or l:find("^Merus says, 'The Patrol lifted this waybill")
+    or l:find("^Merus says, 'Warden Irico needs that ward cell") or l:find("^Merus says, 'Hanaki keeps the seal hall")
+    or l:find("^Merus says, 'Bring a group") or l:find("^Merus says, 'The 'tracker' needs")
+    or l:find("^Merus says, 'If you still need the rubbing") then
+    merusAsked = now()
+  end
+  -- before the questline: Merus sends you to the King
+  if l:find("^Merus says, 'The chief wants you on the command deck") then
+    if not M.auto then return info("green", "The Galactic King is on the Command Deck: n, d from here (or moro start)") end
+    if run.active then return end
+    send("n"); send("d")
+    return
+  end
+  -- Merus hands over the spectrometer: all four worlds to bottle
+  if l:find("^Merus says, 'Take this spectrometer and vial case") then
+    M.vialsLeft = nil
+    if not M.auto then return info("green", "moro stage vials goes to each world") end
+    if run.active then return end
+    info("green", "Vials: Earth, Vegeta, Iceria and Konats (moro stop to stop)")
+    return tempTimer(2, function() if not run.active then M.vials() end end)
   end
   if l:find("Say 'breakout' if you will help", 1, true) then
     if not M.auto then return info("green", "say breakout to start the questline") end
@@ -1490,8 +1685,9 @@ function M.line(l)
     return info("green", "moro stage galley questions the crew")
   end
   if l:find("Boss Macareni is on the bridge, north of the galley", 1, true) then
+    M.heard = {}
     if M.auto then
-      info("green", "Seven-Three unmasked: up to the bridge for Boss Macareni (paste me what happens there)")
+      info("green", "Seven-Three unmasked: up to the bridge for Boss Macareni")
       return tempTimer(1, function() if not run.active then M.bridge() end end)
     end
     return info("green", "Seven-Three unmasked: Boss Macareni is on the bridge, moro stage bridge")
@@ -1528,7 +1724,12 @@ function M.line(l)
     if not M.auto then return info("green", "Next: Hanaki's seal hall on Konats: moro stage sealhall") end
     return tempTimer(2, function() if not run.active then M.sealHall() end end)
   end
-  if l:find("^Seven%-Three's fingers drift toward your neck") then return send("sever reach") end
+  if l:find("^Seven%-Three's fingers drift toward your neck") then return send("sever") end
+  -- fought by hand (no run): take the lattice to Merus all the same
+  if l:find("^You receive Seven%-Three's copy lattice") then
+    if not M.auto or run.active then return end
+    return tempTimer(3, function() if not run.active then M.toMerus("Copy lattice") end end)
+  end
   if l:find("^Then Merus comes through: When you are clear, bring your final 'report'") then
     return info("green", "Moro is down. Loot up, then moro stage final (pursues Merus and says report)")
   end
@@ -1577,6 +1778,11 @@ function M.line(l)
   end
   local call = l:match("^Hanaki calls: (%a+)%. Answer 'sever") or l:match("^A strike%. Repeat 'sever (%a+)'")
   if call then return send("sever " .. call) end
+  -- the seal said: "The stone belongs to this seal. Take its pattern to the Patrol's Detention Level
+  -- with your group, then report to Merus. Keep it for the tracker."
+  if l:find("^the Kai archivist says, 'The stone belongs to this seal") then
+    return info("green", "First Seal done. Next: Seven-Three on the Detention Level. Bring a group; moro stage detention when you're ready (keep the rubbing for the tracker)")
+  end
   if l:find("^Merus says, 'Bring a group%. Take the boarding tube east") then
     if not M.auto then return info("green", "Next: the Brigade ship (bring a group): moro stage brigade") end
     info("green", "Next: the Brigade ship. Bring a group; moro stage brigade when you're ready")
@@ -1618,7 +1824,17 @@ function M.line(l)
   local notice = l:match("^A Patrol notice is taped to the galley wall: (.+)$")
   if notice then M.notice = notice; return end
   local name, said = l:match("^(%u%a+) answers: (.+)$")
-  if name then M.answers[#M.answers + 1] = { name = name, text = said }; return end
+  if name then
+    M.answers[#M.answers + 1] = { name = name, text = said }
+    M.heard[name] = M.answers[#M.answers]
+    return
+  end
+  local echo = l:match("^(%u%a+) repeats your question back to you")
+  if echo then
+    M.answers[#M.answers + 1] = { name = echo, text = "(repeats your question)", echo = true }
+    M.heard[echo] = M.answers[#M.answers]
+    return
+  end
   if l:find("^Merus says, '%d+ of %d+ vials%. Still to bottle:") then
     M.vialsLeft = M.parseLeft(l, "bottle")
     if run.active then return end
@@ -1647,6 +1863,7 @@ end
 -- ---------------------------------------------------------------- `moro` alias
 -- The stages, in questline order: `moro stages` lists them, `moro stage <name> [arg]` runs one
 M.STAGES = {
+  { "start",       "From anywhere: up to the Galactic King on the Command Deck to begin",   function() M.start() end },
   { "manifest",    "Decipher the five names on the prisoner manifest",                     function() M.decipher() end },
   { "report",      "Walk into Merus's office to report the names",                         function() M.report() end },
   { "bulletins",   "Post the wanted bulletins at every spaceport still to do [planet]",    function(a) M.bulletins(a) end },
@@ -1673,7 +1890,7 @@ M.STAGES = {
   { "brigade",     "Group: the Brigade ship - airlock code, the three coils low/middle/high, Majora, Saganbo", function() M.brigade() end },
   { "sealhall",    "Konats: Hanaki's seal hall north of Konaria Prime, the sever drill",       function() M.sealHall() end },
   { "archway",     "Otherworld: survey to Sacred Kai World, the archway east of it, the Kai archivist", function() M.archway() end },
-  { "seal",        "At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, say seal", function() M.firstSeal() end },
+  { "seal",        "At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, back down, say seal [say = just that last bit]", function(a) M.firstSeal(a) end },
   { "detention",   "Group: Seven-Three on the Detention Level (below Merus), then back to Merus", function() M.detention() end },
   { "withered",    "While the tracker settles: fly to the Withered Planet (landmark 13) and land", function() M.withered() end },
   { "veins",       "Withered Planet: the three vein chambers, kill + sever each, then the elder [2|3 = from that chamber]", function(a) M.veins(a) end },
@@ -1685,7 +1902,7 @@ local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end
 
 M.HELP = {
-  { "(automatic)",             "Walk up to the Galactic King (Command Deck): each stage runs by itself and chains to the next" },
+  { "moro start",              "Go up to the Galactic King (Command Deck): each stage then runs by itself and chains to the next" },
   { "moro stages",             "Every stage, in order" },
   { "moro stage <name> [arg]", "Run a stage now (e.g. moro stage riots, moro stage vials Iceria)" },
   { "moro auto [on|off]",      "Chain every stage by itself (default on; off only shows the next command)" },
@@ -1745,4 +1962,26 @@ function M.command(c, arg)
   elseif c == "attack" and arg then M.attack = arg; info("white", "Rival attack: " .. arg)
   elseif c == "stop" then M.stop()
   else M.help() end
+end
+
+-- ---------------------------------------------------------------- Gumshoe's `gum repeat`
+-- A repeat case would walk you off mid-stage (in the log: instant transmission away from a vein's
+-- `sever` call). While a stage runs, hold the case; let it go once moro has been idle a few seconds
+-- (the gap between chained stages is shorter than that).
+local function gum() return type(_G.gum) == "table" and _G.gum or nil end
+function M.gumshoeStarting()
+  local g = gum()
+  if not (run.active and g and g.hold) then return end
+  g.hold("MoroQuest", 3600)
+  info("cyan", "Gumshoe's next case waits until this stage is done")
+  local idle = 0
+  local function check()
+    if run.active then idle = 0 else idle = idle + 1 end
+    if idle >= 3 then return g.release("MoroQuest") end
+    tempTimer(2, check)
+  end
+  tempTimer(2, check)
+end
+if type(registerNamedEventHandler) == "function" then
+  registerNamedEventHandler("MoroQuest", "moro gumshoe starting", "gumshoe.repeat.starting", function() M.gumshoeStarting() end)
 end

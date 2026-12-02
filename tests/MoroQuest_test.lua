@@ -22,12 +22,19 @@ local function pump()
     local l = table.remove(inbox, 1)
     line = l
     moro.line(l)
-    local ids = {}; for i in pairs(temps) do ids[#ids + 1] = i end; table.sort(ids)
-    for _, i in ipairs(ids) do
-      local t = temps[i]
-      if t then
-        if t.t and l:find(t.t, 1, true) then matches = { t.t }; t.f()
-        elseif t.re then local m = t.re(l); if m then matches = m; t.f() end end
+    -- as in Mudlet, a trigger made while this line is being handled sees the line too
+    local seen = {}
+    while true do
+      local ids = {}; for i in pairs(temps) do if not seen[i] then ids[#ids + 1] = i end end
+      if #ids == 0 then break end
+      table.sort(ids)
+      for _, i in ipairs(ids) do
+        seen[i] = true
+        local t = temps[i]
+        if t then
+          if t.t and l:find(t.t, 1, true) then matches = { t.t }; t.f()
+          elseif t.re then local m = t.re(l); if m then matches = m; t.f() end end
+        end
       end
     end
   end
@@ -58,8 +65,18 @@ say("Eudnnd, Ulphedfn, Whnwhn, Vdjdqer. 0 of 5 deciphered.")
 run(1)
 ok(table.concat(moro.names, ",") == "Vanta,Brakka,Rimeback,Tektek,Saganbo", "wrapped manifest: " .. table.concat(moro.names, ","))
 ok(LOG:find("Vanta, Brakka, Rimeback, Tektek, Saganbo", 1, true) and #sent == 0, "shown, nothing sent")
+moro.names = { "Vess", "Gorrum" }   -- left over from an older run: never sent
 moro.command("decipher")
-ok(table.concat(sent, "|") == "decipher Vanta|decipher Brakka|decipher Rimeback|decipher Tektek|decipher Saganbo", "moro decipher")
+ok(table.concat(sent, "|") == "look prisonmanifest", "moro decipher reads the manifest in hand first")
+say("Prisoner manifest. The broken seal prints the Patrol key: A reads as D. Priority names: Ydqwd, ")
+say("Eudnnd, Ulphedfn, Whnwhn, Vdjdqer. 0 of 5 deciphered.")
+run(1)
+ok(table.concat(sent, "|") == "look prisonmanifest|decipher Vanta|decipher Brakka|decipher Rimeback|decipher Tektek|decipher Saganbo",
+  "then deciphers those names: " .. table.concat(sent, "|"))
+sent = {}
+say("Prisoner manifest. The broken seal prints the Patrol key: A reads as D. Priority names: Ydqwd, Eudnnd, Ulphedfn, Whnwhn, Vdjdqer. 0 of 5 deciphered.")
+run(12)
+ok(#sent == 0, "a later look at the manifest only shows it (auto off)")
 ok(moro.decode("Tyllyx", "B", "Z") == "Vannaz", "another key: B reads as Z")
 ok(table.concat(moro.parseLeft("... Still to post: Vegeta, Namek, Iceria and Konats."), ",") == "Vegeta,Namek,Iceria,Konats"
    and #moro.parseLeft("Still to post: none.") == 0, "reads what's still to post")
@@ -357,7 +374,7 @@ for k in pairs(temps) do temps[k] = nil end
 for k in pairs(timers) do timers[k] = nil end
 sent, LOG = {}, ""
 local PATCH = { Vegeta = { 23, -9 }, Iceria = { -14, 6 }, Konats = { 0, 0 } }
-local world, x, y, vials, escapee, rivalAt, readings = nil, 0, 0, 1, nil, 30, 0
+local world, x, y, vials, escapee, rivalAt, readings = nil, 0, 0, 1, nil, 4, 0
 local fightingRival = false
 local D = { n = { 0, -1 }, s = { 0, 1 }, e = { 1, 0 }, w = { -1, 0 } }
 local function dist() local t = PATCH[world]; return math.abs(t[1] - x) + math.abs(t[2] - y), t end
@@ -416,6 +433,7 @@ all = table.concat(sent, "|")
 ok(all:find("recall|press button|s|e|e|enter vortex|calibrate", 1, true), "off to Vegeta through the vortex")
 ok(all:find("de vexith", 1, true), "fights the rival on the way, then carries on")
 ok(vials == 4, "bottles Vegeta, Iceria and Konats (" .. vials .. " of 4, " .. readings .. " readings)")
+ok(readings <= 30, "several squares per reading, not one: " .. readings .. " readings for 32 + 20 + 0 squares")
 ok(all:find("crecall|leave|pursue merus", 1, true) and LOG:find("All vials bottled", 1, true), "then out to space and back to Merus")
 ok(LOG:find("Merus has the four vials", 1, true), "hands them in")
 sent = {}
@@ -508,7 +526,7 @@ ok(LOG:find("Rigatto: <white>Six years", 1, true), "shows what they said")
 ok(all:find("interrogate rigatto|unmask penna", 1, true), "unmasks Penna, who repeated Orzo's answer")
 ok(all:find("unmask penna|n", 1, true) and LOG:find("On the Macareni Bridge", 1, true), "then north to the bridge")
 ok(all:find("de macareni", 1, true) and all:find("pursue merus", 1, true), "kills Boss Macareni, takes the ward cell to Merus")
-ok(all:find("pursue merus|pursue irico|pursue merus", 1, true) and LOG:find("Merus has Irico's log", 1, true), "then pursues Irico with the cell and takes his log back to Merus")
+ok(all:find("pursue merus|pursue irico|pursue merus", 1, true) and LOG:find("Merus has Irico's log", 1, true), "then pursues Irico with the cell and takes his log back to Merus: " .. all)
 ok(LOG:find("Waybill line 8, crate 846: waybill 87 units, hold 78", 1, true), "finds crate 846: 87 on the waybill, 78 in the hold")
 respond = nil
 
@@ -663,6 +681,18 @@ moro.stage("brigade")
 run(300)
 all = table.concat(sent, "|")
 ok(not all:find("shunt coil", 1, true) and all:find("hail 846|e|e|e|n|de majora", 1, true), "coils already done: straight to Majora: " .. all:sub(-80))
+ok(all:find("|enter|e|e|e|e|e|look waybill", 1, true), "five moves to the airlock, not six: " .. all:sub(1, 90))
+-- again within ten minutes: the hatch is still open and the hail isn't answered
+local realRespond = respond
+respond = function(c)
+  if c == "hail 846" then return say("Look...do we need to learn how to type again?") end
+  return realRespond(c)
+end
+sent, LOG, spot, hatch, shunted = {}, "", "space", true, {}
+moro.stage("brigade")
+run(300)
+all = table.concat(sent, "|")
+ok(all:find("hail 846|e|e|e|n|de majora", 1, true), "hatch still open: hail unanswered, walks on east: " .. all:sub(-80))
 respond = nil
 
 -- 12. Hanaki's drill on Konats, then the First Seal archway in Otherworld
@@ -728,13 +758,26 @@ respond = function(c)
   if R[at .. "|" .. c] then at = R[at .. "|" .. c]; return say(at) end
   if c == "look tablet" and TAB[at] then return say("The " .. TAB[at] .. ".") end
   local g = c:match("^inscribe (%a+)$")
-  if g and at == "Seal Floor" then inscribed[#inscribed + 1] = g; return end
-  if c == "say seal" and at == "Seal Floor" then sealed = true end
+  if g and at == "Seal Floor" then
+    inscribed[#inscribed + 1] = g
+    if #inscribed == 5 then return say("The five marks join around the empty center. Keep your sealstone loose and say 'seal' to the archivist.") end
+    return say(#inscribed .. " of five marks are in place.")
+  end
+  if c == "say seal" then sealed = at end
+  if c == "look" then return say(at) end
 end
 moro.stage("seal")
 run(60)
 ok(table.concat(inscribed, ",") == "star,eye,wave,sun,root", "inscribes star, eye, wave, sun, root: " .. table.concat(inscribed, ","))
-ok(sealed, "then says seal")
+ok(sealed == "First Seal Antechamber", "then back down to the archivist and says seal there: " .. tostring(sealed))
+-- moro stage seal say: from the Seal Floor with the marks in, just that
+sent, LOG, at, sealed = {}, "", "Seal Floor", false
+moro.stage("seal", "say")
+run(20)
+ok(sealed == "First Seal Antechamber" and table.concat(sent, "|") == "look|s|s|s|say seal", "moro stage seal say: down and say it: " .. table.concat(sent, "|"))
+LOG = ""
+moro.line("the Kai archivist says, 'The stone belongs to this seal. Take its pattern to the Patrol's Detention Level with your group, then report to Merus. Keep it for the tracker.'")
+ok(LOG:find("moro stage detention", 1, true), "the archivist takes the seal: points at the detention stage (a group fight)")
 respond = nil
 
 -- 14. Seven-Three on the Detention Level, then the tracker and the Withered Planet
@@ -763,8 +806,18 @@ end
 moro.stage("detention")
 run(30)
 all = table.concat(sent, "|")
-ok(all:find("pursue merus|d|d|n", 1, true) and all:find("sever reach", 1, true) and all:find("de seven", 1, true), "down to the Detention Level, severs his reach, fights Seven-Three")
+ok(all:find("crecall|leave|pursue merus|d|d|n", 1, true) and all:find("|sever|", 1, true) and not all:find("sever reach", 1, true)
+  and all:find("de seven", 1, true), "out to space, down to the Detention Level, sever (by itself), fights Seven-Three: " .. all)
 ok(merusN == 2 and LOG:find("copy lattice loose", 1, true), "then the lattice back to Merus")
+-- fought by hand, no run: the lattice still goes to Merus
+sent, merusN = {}, 1
+local wasAuto = moro.auto
+moro.auto = true
+moro.line("You receive Seven-Three's copy lattice.")
+run(10)
+ok(sent[1] == "pursue merus" and merusN == 2, "lattice from a fight by hand: pursues Merus: " .. table.concat(sent, "|"))
+moro.auto = wasAuto
+run(10)
 sent = {}
 moro.line("Merus says, 'The 'tracker' needs three minutes to settle. Explore the Withered Planet while I assemble it. Find Withered Planet at Space Map landmark 13.'")
 run(30)
@@ -839,3 +892,220 @@ local _, reports = all:gsub("say report", "")
 ok(all:find("pursue merus|say report", 1, true) and reports == 1, "pursues Merus and says report once: " .. all)
 ok(LOG:find("questline is done", 1, true), "announces the questline done")
 respond = nil
+
+-- moro start: from anywhere up to the Galactic King; into space without "You fly up" (already flying)
+local function fresh()
+  moro.stop()
+  for k in pairs(temps) do temps[k] = nil end
+  for k in pairs(timers) do timers[k] = nil end
+  sent, LOG = {}, ""
+end
+fresh(); moro.auto = true
+respond = function(c)
+  if c == "leave" then say("Galactic Federation HeadQuarters"); return say("You can 'land' here.") end
+  if c == "pursue merus" then say("Merus's Office"); return say("You have successfully tracked down Merus!") end
+  if c == "d" then
+    say("Command Deck")
+    return say("the Galactic King says, 'The Galactic Patrol needs every officer it has. Something broke out of our deepest prison. Say 'breakout' if you will help.'")
+  end
+end
+moro.command("start")
+run(20)
+all = table.concat(sent, "|")
+ok(all == "crecall|leave|pursue merus|n|d|say breakout", "moro start: space, Merus, n, d, breakout: " .. all)
+respond = nil
+
+-- Merus points at the King before the questline: walk there
+fresh()
+moro.line("Merus says, 'The chief wants you on the command deck, north of the concourse.'")
+ok(table.concat(sent, "|") == "n|d", "Merus's 'chief wants you': n, d to the Command Deck")
+
+-- after a handover Merus may say nothing until you walk in again: step out and back in
+fresh()
+respond = function(c)
+  if c == "pursue merus" then
+    say("Merus says, 'A Kai seal, ten million years old, split down the middle. Whatever was in that vault is loose.'")
+    return say("You have successfully tracked down Merus!")
+  end
+  if c == "n" then return say("Merus says, 'The escapees are feeding. Four worlds have gone grey in patches. Say 'ready' when you can go.'") end
+  if c == "say ready" then
+    return say("Merus says, 'Take this spectrometer and vial case. 'calibrate' on the maps of Earth, Vegeta, Iceria and Konats, starting from their landmarks.'")
+  end
+end
+moro.stage("merus")
+run(20)
+moro.stop()
+all = table.concat(sent, "|")
+ok(all:find("pursue merus|s|n|say ready", 1, true), "sealstone handed in, Merus quiet: out and back in, say ready: " .. all)
+ok(all:find("say ready|recall", 1, true) and LOG:find("Vials: off to Earth", 1, true), "the spectrometer starts the vials on all four worlds: " .. all)
+respond = nil
+
+-- Merus already asked: no stepping out
+fresh()
+respond = function(c)
+  if c == "pursue merus" then
+    say("Merus says, 'The escapees are feeding. Four worlds have gone grey in patches. Say 'ready' when you can go.'")
+    return say("You have successfully tracked down Merus!")
+  end
+end
+moro.stage("merus")
+run(20)
+all = table.concat(sent, "|")
+ok(not all:find("|s|n", 1, true), "Merus already asked: no stepping out: " .. all)
+respond = nil
+moro.auto = false
+
+-- the galley, another night: the first one asked repeats your question back (he has heard nothing else)
+fresh(); moro.auto = true
+moro.crew = { "Linguin", "Orzo", "Penna", "Fusill", "Rigatto" }
+respond = function(c)
+  local q = c:match("^interrogate (%a+)$")
+  if q then
+    local N = q:sub(1, 1):upper() .. q:sub(2)
+    if q == "linguin" then say("A Patrol notice is taped to the galley wall: Seven-Three copies what he has just heard.") end
+    say("You ask " .. N .. ": What would you do with a share of the Brigade's money?")
+    if q == "linguin" then return say("Linguin repeats your question back to you, word for word.") end
+    return say(N .. " answers: " .. ({ orzo = "Buy a ship.", penna = "Pay my debts.", fusill = "Lose it at cards.", rigatto = "Count it twice." })[q])
+  end
+end
+moro.stage("interrogate")
+run(30)
+all = table.concat(sent, "|")
+ok(all:find("interrogate rigatto|unmask linguin", 1, true), "Linguin repeated the question: asks everyone, unmasks Linguin: " .. all)
+ok(moro.impostor({ { name = "A", text = "x" }, { name = "B", text = "x" } }, "Seven-Three copies what he has just heard.") == "B",
+  "and still the one who repeats the answer before theirs")
+respond = nil
+moro.auto = false
+
+-- Irico's log handed in, Merus quiet (as in the log): out and back in, say ready... no: he gives the radar
+fresh(); moro.auto = true
+respond = function(c)
+  if c == "pursue merus" then
+    say("Merus says, 'Saganbo's crew filed a flight plan for Namek. Prisoners do not file flight plans. Here are 1,000,000,000 zenni and 10,000 tokens.'")
+    say("Merus's Office"); say("Status:  Normal")
+    return say("You have successfully tracked down Merus!")
+  end
+  if c == "s" then say("Evidence Laboratory"); return say("Status:  Normal") end
+  if c == "n" then
+    say("Merus's Office"); say("Status:  Normal")
+    return say("Merus says, 'The Brigade has gone to Namek for the dragon balls, to wish the Kai seal away. Say 'ready' and we beat them to it.'")
+  end
+end
+moro.line("Irico reads the restored log aloud: Saganbo's crew filed a flight plan for Namek. Take that to Merus.")
+run(20)
+all = table.concat(sent, "|")
+ok(all:find("pursue merus|s|n|say ready", 1, true), "Irico's log handed in, Merus quiet: out and back in, say ready: " .. all)
+respond = nil
+
+-- the galley again after a timeout: Linguin "has already answered you", but we saw him repeat the question
+fresh(); moro.auto = true
+moro.where = nil
+moro.crew = { "Linguin", "Orzo", "Penna", "Fusill", "Rigatto" }
+moro.heard = {}
+moro.line("A Patrol notice is taped to the galley wall: Seven-Three copies what he has just heard.")
+moro.line("Linguin repeats your question back to you, word for word.")
+moro.answers = {}
+local GOT = { orzo = "Pay off the flight school.", penna = "A new stove. A real one.", fusill = "Win it all back at cards.", rigatto = "Buy my own freighter and fire everyone." }
+respond = function(c)
+  local q = c:match("^interrogate (%a+)$")
+  if q == "linguin" then return say("Linguin has already answered you.") end
+  if q then
+    local N = q:sub(1, 1):upper() .. q:sub(2)
+    say("You ask " .. N .. ": What would you do with a share of the Brigade's money?")
+    return say(N .. " answers: " .. GOT[q])
+  end
+end
+moro.stage("interrogate")
+run(30)
+all = table.concat(sent, "|")
+ok(all:find("interrogate rigatto|unmask linguin", 1, true), "already answered: remembers Linguin repeated the question, unmasks him: " .. all)
+
+-- never saw it: says who it probably is, doesn't unmask on a guess
+fresh(); moro.auto = true
+moro.heard = {}
+moro.stage("interrogate")
+run(30)
+all = table.concat(sent, "|")
+ok(not all:find("unmask", 1, true) and LOG:find("probably Linguin", 1, true), "answer never seen: points at Linguin, no unmask: " .. all)
+respond = nil
+
+-- moro stage interrogate from Federation HQ (as in the log): flies back, boards, walks up, then asks
+fresh(); moro.auto = true
+moro.line("Galactic Federation HeadQuarters"); moro.line("Status:  Normal")
+local route, at2 = { "Macareni Docking Collar" }, 1
+for _, r in ipairs(moro.TO_GALLEY) do route[#route + 1] = r[2] end
+respond = function(c)
+  local function room(n) say(n); return say("Status:  Normal") end
+  if c == "crecall" then return room("Galactic Federation HeadQuarters") end
+  if c == "leave" then return say("You fly up into the air.") end
+  if c == "survey 11 fly" then return say("You have arrived at Brigade Anchorage.") end
+  if c == "enter" then at2 = 1; return room(route[1]) end
+  if c == "n" and at2 < #route then at2 = at2 + 1; return room(route[at2]) end
+  if c:match("^interrogate") then return say("Linguin has already answered you.") end
+end
+moro.stage("interrogate")
+run(60)
+all = table.concat(sent, "|")
+ok(all:find("crecall|leave|survey 11 fly|enter|n|n|n|n|n|n|n|n|n|interrogate linguin", 1, true), "from HQ: back to the freighter and up to the galley first: " .. all)
+ok(moro.where == "Macareni Galley", "ends in the galley")
+
+-- from partway up the holds: looks, walks on up
+fresh(); moro.auto = true
+at2 = 6
+moro.line(route[6]); moro.line("Status:  Normal")
+respond = function(c)
+  local function room(n) say(n); return say("Status:  Normal") end
+  if c == "look" then return room(route[at2]) end
+  if c == "n" and at2 < #route then at2 = at2 + 1; return room(route[at2]) end
+end
+moro.stage("interrogate")
+run(40)
+all = table.concat(sent, "|")
+ok(all:find("look|n|n|n|n|interrogate linguin", 1, true) and not all:find("crecall", 1, true), "from the holds: walks on up to the galley: " .. all)
+respond = nil
+moro.where = nil
+moro.auto = false
+
+-- Namek: Zikar jumps you as you step east to the shrine door, and 'enter' is refused mid-fight
+fresh(); moro.auto = true
+local spot, zikar = nil, true
+respond = function(c)
+  if c == "enter vortex" then return say("You step through the portal.") end
+  if c == "survey" then return say(" 5. Moori's Village, go North") end
+  if c == "survey 5 fly" then spot = "village"; return say("You land on the ground in front of Moori's Village.") end
+  if c == "e" and spot == "village" then
+    spot = "door"; say("a grassy field")
+    if zikar then zikar = false; return say("Zikar the Half-Breed flies out of nowhere and attacks you!") end
+    return
+  end
+  if c == "enter" and spot == "door" then
+    if fightingZ ~= false then return say("No way!  You're fighting for your life!") end
+    spot = "shrine"; return say("Dragon Clan Shrine Door")
+  end
+  if c == "de zikar" then fightingZ = false; return say("Zikar the Half-Breed is dead!  R.I.P.") end
+  if c == "n" and spot == "shrine" then return say("Dragon Clan Basin Hall") end
+end
+fightingZ = nil
+moro.stage("namek")
+run(60)
+all = table.concat(sent, "|")
+ok(all:find("e|enter|de zikar|enter|n", 1, true) and not all:find("de zikar|e|", 1, true), "Zikar at the shrine door: fights, enters again (doesn't step east again): " .. all)
+respond = nil
+moro.auto = false
+
+-- gum repeat mid-stage: the case is held until moro has been idle a few seconds
+fresh()
+local held, released = {}, {}
+gum = { hold = function(w, s) held[#held + 1] = w .. ":" .. tostring(s) end, release = function(w) released[#released + 1] = w end }
+moro.stage("seal", "say")   -- something that runs and waits
+moro.gumshoeStarting()
+ok(held[1] == "MoroQuest:3600" and #released == 0, "a stage running: holds Gumshoe's case")
+run(4)
+ok(#released == 0, "still running: still held")
+moro.stop()
+run(10)
+ok(released[1] == "MoroQuest", "idle again: lets the case go")
+fresh(); held = {}
+moro.gumshoeStarting()
+ok(#held == 0, "nothing running: no hold")
+gum = nil

@@ -4,7 +4,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 
 | Command | What it does |
 |---|---|
-| (automatic) | Walk up to the Galactic King on the Command Deck and the rest runs by itself, each stage chaining to the next: the manifest, the bulletins, the transmission, the Power Core, the riots, the sealstone, the vials and the Macareni freighter |
+| `moro start` | Goes up to the Galactic King on the Command Deck from anywhere (space, `pursue merus`, n, d; or just walk in there) and the rest runs by itself, each stage chaining to the next: the manifest, the bulletins, the transmission, the Power Core, the riots, the sealstone, the vials and the Macareni freighter |
 | `moro stages` | List every stage, in order |
 | `moro stage <name> [arg]` | Run a stage now, e.g. `moro stage riots`, `moro stage vials Iceria` |
 | `moro auto [on\|off]` | Chain the stages by itself (default on). Off: it only shows the names (click to decipher) and the next command |
@@ -41,7 +41,7 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `brigade` | Group fight on the Brigade ship: airlock code, the three coils low/middle/high, Majora, Saganbo |
 | `sealhall` | Konats: Hanaki's seal hall north of Konaria Prime and the sever drill |
 | `archway` | Otherworld: survey to Sacred Kai World, the archway east of it, the Kai archivist |
-| `seal` | At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, say seal |
+| `seal` | At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, back down, say seal to the archivist (`say`: only that) |
 | `detention` | Group: Seven-Three on the Detention Level (below Merus), then back to Merus |
 | `withered` | While the tracker settles: fly to the Withered Planet (landmark 13) and land |
 | `veins` | The three vein chambers (kill the husk, sever the vein), then the elder and Merus [2\|3] |
@@ -76,7 +76,8 @@ the planet's vortex and goes through, then on to the spaceport and `post bulleti
 The survey number is read from the `survey` list, not fixed. After each post it reads "Still to
 post:" and goes on with what's left, so it can be stopped and started again. A rival that flies
 out of nowhere gets `moro attack` (first word of their name); once they're dead the step is done
-again (the pursue, or the flight).
+again (the pursue, or the flight). A command they made you miss ("You're fighting for your life",
+e.g. `enter` at the shrine door) is sent again, unless it was a move.
 
 ## The recorded transmission
 
@@ -128,10 +129,12 @@ isn't part of it.
 Merus wants a vial from four worlds: Earth, Vegeta, Iceria and Konats. When he says which are
 left ("1 of 4 vials. Still to bottle: Vegeta, Iceria and Konats.") it goes to each one through
 the Zeno Button's vortex. On the surface map it keeps using `calibrate`. "Drain trace: 31 squares"
-is the distance to the grey patch counted along the grid, so it walks one way until the number
-stops dropping, then the other way. Once the needle shows ("The needle swings south east") it
+is the distance to the grey patch counted along the grid, so while the number drops one a square it
+walks several squares per reading (half the distance; when it overshoots, the reading says by how
+much, so it steps back and the rest is all along the other axis, walked in one go). A blocked
+square starts it over one step at a time. Once the needle shows ("The needle swings south east") it
 follows the needle. At zero the escapee rises: it kills it, then uses `calibrate` again to bottle
-the light. After the last vial ("All four vials are full") it goes up into space (`crecall`, `leave`), because `pursue` can't sense Merus from a planet, then pursues him to hand them in. When he says "Say 'ready'" it says ready.  In a city `calibrate`
+the light. After the last vial ("All four vials are full") it goes up into space (`crecall`, `leave`), because `pursue` can't sense Merus from a planet, then pursues him to hand them in. When he says "Say 'ready'" it says ready; if he says nothing after a handover it steps out and back into his office. His spectrometer line starts the vials on all four worlds.  In a city `calibrate`
 finds nothing, so start `moro stage hunt` out on the map. If you lose the spectrometer or the case,
 `say lost` to Merus.
 
@@ -148,7 +151,11 @@ goes north into the Macareni Galley, runs `interrogate` on each of the crew (Lin
 Fusill, Rigatto) in the order the room lists them. A Patrol notice on the wall gives the rule ("Seven-Three
 copies what he has just heard"), so it unmasks the one whose answer repeats the answer just
 before theirs. In the first run that was Penna, who repeated Orzo's "Three contracts and one
-mutiny". If the notice says something else, it shows the answers and leaves `unmask` to you. Run
+mutiny". The first one asked may instead repeat your question back ("Linguin repeats your question
+back to you"), and that one is the impostor. Answers are remembered between tries: asked again, the
+crew only say "has already answered you". `moro stage interrogate` gets you to the galley
+first, from the holds or from anywhere else (it flies back to the freighter). If the notice says
+something else, it shows the answers and leaves `unmask` to you. Run
 `moro stage anchorage` to start it by hand, or `moro stage waybill` if you're already on the Docking
 Collar.
 
@@ -200,16 +207,18 @@ to the Kai archivist. Then it reads the five alcove tablets with `look tablet`, 
 only describes the stone. The tablets are in the Sunken (west), Pillared (east), Upper (north
 twice), Quiet (west of Upper) and High (east of Upper) alcoves, each with one line like "The second
 mark is the eye.". It goes up to the Seal Floor (north of the Upper Alcove), runs `inscribe` on
-the five marks in order, a second apart, and says seal. Keep the sealstone loose in your
-inventory, not in a bag. A wrong mark costs sixty seconds; then run `moro stage seal`.
+the five marks in order, a second apart. Once "The five marks join around the empty center", it
+goes back down (s, s, s) to the archivist in the First Seal Antechamber and says seal to him. Keep
+the sealstone loose in your inventory, not in a bag. A wrong mark costs sixty seconds; then run
+`moro stage seal`. With the marks already in, `moro stage seal say` only goes down and says seal.
 
 ## Seven-Three and the tracker
 
 With the seal rubbing, Seven-Three (a group fight) waits on the Detention Level below Merus:
-`moro stage detention` pursues Merus, goes down to the Patrol Concourse, down to the Brig Corridor,
-then north, and attacks him. When "Seven-Three's fingers drift toward your neck" it answers `sever
-reach` (that command is a guess, so watch whether it stops him borrowing your strength). On "You receive
-Seven-Three's copy lattice" it pursues Merus to hand it in. Keep the dragon chip, star chart, seal
+`moro stage detention` goes out into space (pursue can't sense Merus from Otherworld), pursues Merus, goes down to the Patrol Concourse, down to the Brig Corridor,
+then north, and attacks him. When "Seven-Three's fingers drift toward your neck" it answers `sever`
+by itself ("Use 'sever' by itself against a warned attack"). On "You receive Seven-Three's copy
+lattice" it pursues Merus to hand it in, even if you fought him without the stage. Keep the dragon chip, star chart, seal
 rubbing and copy lattice loose for his tracker. When he says the tracker needs three minutes it
 says tracker and flies to the Withered Planet (landmark 13) and lands.
 
@@ -229,3 +238,8 @@ Planet and sends `signal`, and Moro, the Sealed Sorcerer rises. The fight is you
 When Moro is down, Merus asks for your final report. Loot up, then `moro stage final` pursues him
 and says `report` ("Moro's story is complete for this remort"). With `moro auto` on, walking into his
 office yourself also says report when he asks for it. The questline repeats each remort.
+
+## Gumshoe
+
+With Gumshoe's `gum repeat` on, a case that comes up while a stage is running waits until moro has
+finished it (and been idle a few seconds), so it doesn't pull you away mid-stage.
