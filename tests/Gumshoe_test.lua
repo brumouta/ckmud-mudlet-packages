@@ -830,6 +830,22 @@ wait(2)
 ok(sent[1] == "look" and G.running and G.autoChain, "auto: Jaco's briefing over, the run starts: " .. joined())
 G.stop(); respond = nil
 ok(not G.autoChain, "gum stop drops the auto accusation")
+-- hard refused for the rank: a normal case instead (auto and not)
+for _, auto in ipairs({ true, false }) do
+  G.auto = auto
+  G.newCase(); G.room = nil; sent = {}
+  respond = function(c)
+    if c == "look" then tempTimer(0.2, function() gum.line("Front Steps") end) end
+    if c == "say case hard" then tempTimer(0.2, function()
+      gum.line("Jaco the Galactic Patrolman tells you, 'Hard cases go to Inspectors, deputy: that rank takes 10 solves. You have 2, so 8 more. Say case or case easy until then.'")
+    end) end
+  end
+  G.toJaco()
+  wait(5)
+  ok(joined():find("say case hard | say case normal", 1, true), "hard refused for the rank (auto " .. tostring(auto) .. "): says case normal: " .. joined())
+  G.stop(); respond = nil
+end
+G.auto = false
 -- the run ends sure: accuse, and again when Jaco asks to confirm
 G.newCase(); G.room = nil
 for _, k in ipairs({ "intro", "guests", "chart", "remains", "logs", "partylog", "weapon", "evidence", "plate",

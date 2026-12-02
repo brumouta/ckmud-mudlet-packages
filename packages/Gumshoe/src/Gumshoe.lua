@@ -1730,13 +1730,28 @@ function G.toJaco(diff, arrived)
   end
   G.gen = G.gen + 1
   G.running = true
-  local function sayCase()
+  -- Jaco turns a rank too low for it down: "Hard cases go to Inspectors, deputy: that rank takes 10
+  -- solves. You have 2, so 8 more. Say case or case easy until then." Then a normal case instead.
+  local RANK = "^Jaco the Galactic Patrolman tells you, '%a+ cases go to "
+  local sayCase
+  local function tooLow()
+    info("yellow", "Jaco says your rank is too low for a " .. diff .. " case: a normal one instead")
+    diff = "normal"
+    sayCase()
+  end
+  sayCase = function()
     G.running = false
     if arrived then return arrived() end
     send("say case " .. diff, false)
-    if not G.auto then return end
+    local pats = { { "^Lost%? notebook brief", "go" } }
+    if diff ~= "normal" and diff ~= "easy" then pats[#pats + 1] = { RANK, "rank" } end
+    if not G.auto then
+      if #pats > 1 then expect({ pats[2] }, 5, function(k) if k == "rank" then tooLow() end end) end
+      return
+    end
     -- gum auto: once Jaco has read out the whole case, start on it
-    expect({ { "^Lost%? notebook brief", "go" } }, 20, function(k)
+    expect(pats, 20, function(k)
+      if k == "rank" then return tooLow() end
       if k ~= "go" and not G.case.title then return info("yellow", "No new case from Jaco - gum case again when he has one") end
       tempTimer(1, function() if not G.running then G.run() end end)
     end)
