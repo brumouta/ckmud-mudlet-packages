@@ -675,6 +675,20 @@ ok(ts == "seen", "Satan's confession is backed by the chart: " .. ts)
 r = G.solve()
 ok(r.line == "accuse piccolo with gauntlet at midnight" and r.sure, "Hard first-lie: " .. tostring(r.line) .. " sure=" .. tostring(r.sure))
 
+-- Hard theft: Tien first said the Family Lounge at ten, where the door log counts 3 and Roshi, Launch
+-- and Videl name each other; then "confessed" to the Kitchen, where Pilaf and Mai don't name him: lied twice.
+local T, tcur = {}, nil
+for l in io.lines("tests/fixtures/gumshoe-hard-theft-doorlog.log") do
+  local name = l:match("^## (.+)$")
+  if name then tcur = name; T[tcur] = {} elseif tcur then table.insert(T[tcur], l) end
+end
+G.newCase(); G.room = nil
+for _, k in ipairs({ "intro", "partylog", "logs", "tag", "evidence", "plate", "notebook-end" }) do feed(T[k]) end
+local _, tt, whyT = G.alibi("Tien", 10)
+ok(tt == "LIED" and whyT:find("door log"), "unbacked confession after a first story the door log rules out: " .. tostring(whyT))
+r = G.solve()
+ok(r.line == "accuse tien stash dining at ten" and r.sure, "Hard theft door-log lie: " .. tostring(r.line) .. " sure=" .. tostring(r.sure))
+
 -- gum case: to Jaco and open a case ----------------------------------------------------
 local function joined() return table.concat(sent, " | ") end
 -- outside the house, with the capsule

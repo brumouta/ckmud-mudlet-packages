@@ -1,0 +1,334 @@
+## intro
+Jaco the Galactic Patrolman tells you, 'By the authority of the Galactic Patrol, you are deputised.'
+Jaco the Galactic Patrolman tells you, 'A hard one, then, Great Detective.'
+Jaco the Galactic Patrolman tells you, 'Your case tablet is in your pack: type notebook on it any 
+time. Here is what we know.'
+Tonight is the Christmas party.
+Difficulty: Hard. One more guest lies, the lab analyzer is off, and Garter's door log has a second 
+broken sensor. Half again the pay, and a Good or Perfect solve earns a stronger boost.
+The case: the Dragon Radar is gone from Dr. Briefs' desk in the Study. Nobody was hurt, and the 
+thief is still at the party.
+Theft: later in the night the thief hid the radar in a Hoi Poi capsule, in a party room they went to
+after taking it. Three capsules that look exactly alike are hidden in the party rooms: the other two
+are decoys, in rooms the thief never went to after the theft, and only Jaco can open them. Jaco 
+wants who took it, the room it is stashed in, and when it was taken.
+You have one hour before the case closes itself. Leaving the house or quitting closes it too.
+Twelve people were at the party: Yamcha, Master Roshi, Launch, Emperor Pilaf, Mai, Mr. Satan, Tien, 
+Videl, Android 18, Puar, Dende and Mr. Popo.
+The house clock chimed four times that night, at nine, ten, eleven and midnight. Every story is told
+by those times.
+Six presents sit under the tree in the Grand Hall. One of them is not a present. Unwrap them one at 
+a time.
+Where to start:
+ 1. Read your tablet: notebook. It lists every lead and where to go next.
+ 2. inspect cradle in the Study for when the radar was taken.
+ 3. Walk the house: question <guest> wherever they stand, search every room. You see only the guests
+at your own party; what they tell you is about your case only.
+ 4. At four findings (your notebook counts them), name who took it, the room it is stashed in and 
+when it was taken: accuse <suspect> stash <room> at <time>, anywhere in the house, then accuse yes. 
+accuse alone shows the words.
+Lost? notebook brief shows this again and notebook commands lists every command. say abandon to Jaco
+drops the case: no reward, and a twenty minute wait.
+Front Steps
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+              o🏃 o o o          
+                  o              
+            .   o o o   o        
+            . . o o o #🏃        
+            .   o o o   o        
+                 🧍 # . . . . @ @
+                  o          ❗ @
+                              o o
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Entrance Hall
+East  -  Carriage Circle
+South -  The Phantom's Gallery
+A horned, muscular female Demon with red eyes, and a silver aura is standing here.
+...she is engulfed in a globe of energy.
+A muscular white male Android with brown eyes and a white mohawk is standing here.
+Jaco the Galactic Patrolman stands guard at the front doors, polishing his badge.
+========================================
+THE GUESTS, AS ANYONE CAN SEE THEM
+========================================
+  Guest          Ki      Tread Hair
+  Yamcha         flaring light dark
+  Master Roshi   flaring light not dark
+  Launch         quiet   heavy not dark
+  Emperor Pilaf  quiet   light not dark
+  Mai            quiet   light dark
+  Mr. Satan      quiet   heavy dark
+  Tien           flaring heavy not dark
+  Videl          flaring light dark
+Cake: only Mrs. Briefs' stand-in knows. plate <suspect> in the Kitchen, once per case.
+Witnesses: Android 18, Puar, Dende and Mr. Popo. Never the culprit, never liars.
+Match these against your evidence: notebook lists what you found.
+========================================
+========================================
+GALACTIC PATROL, PARTY INCIDENT REPORT
+Case: the Dragon Radar stolen, Study
+Status: OPEN, 60 minutes left
+Difficulty: Hard, one more liar, no lab analyzer, a second broken sensor
+Kind: Theft. Name who took the radar, the room it is stashed in, and when.
+Wrong accusations: 0 of 3. notebook commands lists every command.
+========================================
+Season: Christmas.
+## partylog
+The stand-ins' party log: by eleven, Dr. Briefs had found the cradle in the Study empty.
+## logs
+Garter's door log for nine, heads per room:
+  Grand Hall       3
+  Dining Room      sensor broken
+  Family Lounge    0
+  Kitchen          sensor broken
+  Study            sensor broken
+  Robot Workshop   0
+  Menagerie Yard   0
+  Conservatory     3
+Garter's door log for ten, heads per room:
+  Grand Hall       0
+  Dining Room      sensor broken
+  Family Lounge    3
+  Kitchen          sensor broken
+  Study            sensor broken
+  Robot Workshop   0
+  Menagerie Yard   2
+  Conservatory     3
+Garter's door log for eleven, heads per room:
+  Grand Hall       2
+  Dining Room      sensor broken
+  Family Lounge    2
+  Kitchen          sensor broken
+  Study            sensor broken
+  Robot Workshop   2
+  Menagerie Yard   0
+  Conservatory     2
+Garter's door log for midnight, heads per room:
+  Grand Hall       2
+  Dining Room      sensor broken
+  Family Lounge    0
+  Kitchen          sensor broken
+  Study            sensor broken
+  Robot Workshop   3
+  Menagerie Yard   2
+  Conservatory     3
+## tag
+Under the paper: the Dragon Radar's empty pouch! The gift tag reads: To Bulma, from someone with 
+hair that is not dark.
+## evidence
+You find a trail of light, quick footprints through spilled punch. (evidence #6)
+You find a fork with a smear of birthday frosting. (evidence #1)
+You find a tuft of something that is not dark hair. (evidence #3)
+You find deep footprints pressed into the carpet pile. (evidence #5)
+You find fresh scorch marks, the wallpaper still smoking. (evidence #4)
+You find an untouched slice of cake, the fork never lifted. (evidence #2)
+## plate
+Mrs. Briefs' stand-in checks her list: Tien ate a slice of cake.
+## notebook-end
+========================================
+THE GUESTS, AS ANYONE CAN SEE THEM
+========================================
+  Guest          Ki      Tread Hair
+  Yamcha         flaring light dark
+  Master Roshi   flaring light not dark
+  Launch         quiet   heavy not dark
+  Emperor Pilaf  quiet   light not dark
+  Mai            quiet   light dark
+  Mr. Satan      quiet   heavy dark
+  Tien           flaring heavy not dark
+  Videl          flaring light dark
+Cake: Tien ate cake. Nobody else's plate is known.
+Witnesses: Android 18, Puar, Dende and Mr. Popo. Never the culprit, never liars.
+Match these against your evidence: notebook lists what you found.
+========================================
+========================================
+GALACTIC PATROL, PARTY INCIDENT REPORT
+Case: the Dragon Radar stolen, Study
+Status: OPEN, 43 minutes left
+Difficulty: Hard, one more liar, no lab analyzer, a second broken sensor
+Kind: Theft. Name who took the radar, the room it is stashed in, and when.
+Wrong accusations: 0 of 3. notebook commands lists every command.
+========================================
+Season: Christmas.
+Leads:
+ [x] 1. When: taken between ten and eleven; the party log says the cradle was found empty by eleven.
+ [x] 2. Stash: all 3 of 3 capsules found, in the Dining Room, the Kitchen and the Robot Workshop. 
+The radar is in the one in a room the thief went to after the theft; notebook <time> shows where 
+everyone went.
+ [x] 3. Physical evidence: 6 of 6 found. search the rooms; the lab analyzer is off on a Hard case. 
+notebook guests shows who looks like what.
+      #1 [unverified] a fork with a smear of birthday frosting
+      #2 [unverified] an untouched slice of cake, the fork never lifted
+      #3 [unverified] a tuft of something that is not dark hair
+      #4 [unverified] fresh scorch marks, the wallpaper still smoking
+      #5 [unverified] deep footprints pressed into the carpet pile
+      #6 [unverified] a trail of light, quick footprints through spilled punch
+      Plate: Tien ate cake.
+      The gift tag: from someone with hair that is not dark.
+      Searched: every open room.
+ [x] 4. Statements: 12 of 12. question <guest> where they stand; notebook <time> compares them, and 
+read log <time> in the Inner Hall counts heads. Find the one nobody saw when it was taken, then 
+where they went after.
+ [x] 5. Secrets: Yamcha (confronted), a phrase on the back; Mr. Satan (confronted); Tien 
+(confronted); Videl (confronted)
+      Scribbled on the back: "chop chop".
+ [x] 6. Sealed rooms: the lab open; the Gravity Chamber open; Bulma's Suite open.
+ [ ] 7. Accuse: 15 of 4 findings. Anywhere in the house: accuse <suspect> stash <room> at <time>, 
+then accuse yes. accuse alone shows the words.
+Rooms: Grand Hall, Dining Room, Family Lounge, Kitchen, Robot Workshop, Menagerie Yard, 
+Conservatory.
+Times: nine, ten, eleven, midnight (or 9 to 12).
+========================================
+========================================
+GALACTIC PATROL, PARTY INCIDENT REPORT
+Case: the Dragon Radar stolen, Study
+Status: OPEN, 43 minutes left
+Difficulty: Hard, one more liar, no lab analyzer, a second broken sensor
+Kind: Theft. Name who took the radar, the room it is stashed in, and when.
+Wrong accusations: 0 of 3. notebook commands lists every command.
+========================================
+Season: Christmas.
+Leads:
+ [x] 1. When: taken between ten and eleven; the party log says the cradle was found empty by eleven.
+ [x] 2. Stash: all 3 of 3 capsules found, in the Dining Room, the Kitchen and the Robot Workshop. 
+The radar is in the one in a room the thief went to after the theft; notebook <time> shows where 
+everyone went.
+ [x] 3. Physical evidence: 6 of 6 found. search the rooms; the lab analyzer is off on a Hard case. 
+notebook guests shows who looks like what.
+      #1 [unverified] a fork with a smear of birthday frosting
+      #2 [unverified] an untouched slice of cake, the fork never lifted
+      #3 [unverified] a tuft of something that is not dark hair
+      #4 [unverified] fresh scorch marks, the wallpaper still smoking
+      #5 [unverified] deep footprints pressed into the carpet pile
+      #6 [unverified] a trail of light, quick footprints through spilled punch
+      Plate: Tien ate cake.
+      The gift tag: from someone with hair that is not dark.
+      Searched: every open room.
+ [x] 4. Statements: 12 of 12. question <guest> where they stand; notebook <time> compares them, and 
+read log <time> in the Inner Hall counts heads. Find the one nobody saw when it was taken, then 
+where they went after.
+ [x] 5. Secrets: Yamcha (confronted), a phrase on the back; Mr. Satan (confronted); Tien 
+(confronted); Videl (confronted)
+      Scribbled on the back: "chop chop".
+ [x] 6. Sealed rooms: the lab open; the Gravity Chamber open; Bulma's Suite open.
+ [ ] 7. Accuse: 15 of 4 findings. Anywhere in the house: accuse <suspect> stash <room> at <time>, 
+then accuse yes. accuse alone shows the words.
+Rooms: Grand Hall, Dining Room, Family Lounge, Kitchen, Robot Workshop, Menagerie Yard, 
+Conservatory.
+Times: nine, ten, eleven, midnight (or 9 to 12).
+========================================
+========================================
+STATEMENTS ABOUT NINE
+========================================
+Grand Hall, 3 say so:
+   Master Roshi, with Emperor Pilaf and Videl.
+   Emperor Pilaf, with Master Roshi and Videl.
+   Videl, with Master Roshi and Emperor Pilaf.
+Dining Room, 3 say so:
+   Tien, with Android 18 and Puar.
+   Android 18, with Tien and Puar.
+   Puar, with Tien and Android 18.
+Kitchen, 3 say so:
+   Launch, with Mai and Mr. Satan.
+   Mai, with Launch and Mr. Satan.
+   Mr. Satan, with Launch and Mai.
+Conservatory, 3 say so:
+   Yamcha, with Dende and Mr. Popo (first said the Kitchen).
+   Dende, with Yamcha and Mr. Popo.
+   Mr. Popo, with Yamcha and Dende.
+========================================
+========================================
+STATEMENTS ABOUT TEN (in the window)
+========================================
+Family Lounge, 3 say so:
+   Master Roshi, with Launch and Videl.
+   Launch, with Master Roshi and Videl.
+   Videl, with Master Roshi and Launch (first said the Menagerie Yard).
+Kitchen, 4 say so:
+   Emperor Pilaf, with Mai and Mr. Satan.
+   Mai, with Emperor Pilaf and Mr. Satan.
+   Mr. Satan, with Emperor Pilaf and Mai (first said the Menagerie Yard).
+   Tien, with Emperor Pilaf and Mai (first said the Family Lounge).
+Menagerie Yard, 2 say so:
+   Yamcha, with Mr. Popo.
+   Mr. Popo, with Yamcha.
+Conservatory, 3 say so:
+   Android 18, with Puar and Dende.
+   Puar, with Android 18 and Dende.
+   Dende, with Android 18 and Puar.
+========================================
+========================================
+STATEMENTS ABOUT ELEVEN (in the window)
+========================================
+Grand Hall, 2 say so:
+   Dende, with Mr. Popo.
+   Mr. Popo, with Dende.
+Dining Room, 2 say so:
+   Mai, with Puar.
+   Puar, with Mai.
+Family Lounge, 2 say so:
+   Launch, with Emperor Pilaf.
+   Emperor Pilaf, with Launch.
+Kitchen, 2 say so:
+   Master Roshi, with Videl.
+   Videl, with Master Roshi.
+Robot Workshop, 2 say so:
+   Mr. Satan, with Android 18.
+   Android 18, with Mr. Satan.
+Conservatory, 2 say so:
+   Yamcha, with Tien.
+   Tien, with Yamcha.
+========================================
+========================================
+STATEMENTS ABOUT MIDNIGHT
+========================================
+Grand Hall, 2 say so:
+   Mai, with Mr. Popo.
+   Mr. Popo, with Mai.
+Dining Room, 2 say so:
+   Yamcha, with Tien.
+   Tien, with Yamcha.
+Robot Workshop, 3 say so:
+   Launch, with Emperor Pilaf and Puar.
+   Emperor Pilaf, with Launch and Puar.
+   Puar, with Launch and Emperor Pilaf.
+Menagerie Yard, 2 say so:
+   Master Roshi, with Mr. Satan.
+   Mr. Satan, with Master Roshi.
+Conservatory, 3 say so:
+   Videl, with Android 18 and Dende.
+   Android 18, with Videl and Dende.
+   Dende, with Videl and Android 18.
+========================================
+========================================
+THE GUESTS, AS ANYONE CAN SEE THEM
+========================================
+  Guest          Ki      Tread Hair
+  Yamcha         flaring light dark
+  Master Roshi   flaring light not dark
+  Launch         quiet   heavy not dark
+  Emperor Pilaf  quiet   light not dark
+  Mai            quiet   light dark
+  Mr. Satan      quiet   heavy dark
+  Tien           flaring heavy not dark
+  Videl          flaring light dark
+Cake: Tien ate cake. Nobody else's plate is known.
+Witnesses: Android 18, Puar, Dende and Mr. Popo. Never the culprit, never liars.
+Match these against your evidence: notebook lists what you found.
+========================================
+Accuse in one line, anywhere in the house:
+  accuse <suspect> stash <room> at <time>
+The room is where the radar is stashed: a party room the thief went to after the theft.
+Suspects: yamcha roshi launch pilaf
+          mai satan tien videl
+Rooms:    grand dining family kitchen
+          workshop menagerie conservatory
+Times:    nine ten eleven midnight (or 9 to 12)
+Example:  accuse roshi stash kitchen at ten
+Short:    accuse roshi kitchen 10
+Then accuse yes makes the arrest.

@@ -399,7 +399,7 @@ local function parseLead(done, n, text)
     -- locked room: "Way in: the passage runs from the Grand Hall into the bolted Dining Room."
     local from = text:match("passage runs from the (.-) into")
     if from then G.passage = roomName(from); G.case.kind = "locked" end
-    local caps = text:match("capsules found, in (.-)%. ")
+    local caps = text:match("capsules found, in (.-)%.%s") or text:match("capsules found, in (.-)%.$")
     if caps then
       caps = caps:gsub("the ", ""):gsub("Pond and Aviary", "Pond&Aviary")
       for _, r2 in ipairs(split(caps)) do G.capsules[roomName((r2:gsub("&", " and ")))] = true end
@@ -967,6 +967,20 @@ function G.alibi(s, t)
         if not caught and w ~= s and ws and ws.room == F and not has(ws.with, s) then caught = w .. " was in the " .. F .. " and didn't see them" end
       end
       if not caught and chart and F == G.FEAST_ROOM and not chart[s] then caught = "the seating chart leaves them out of the " .. F end
+      -- the door log there is already full with the others who say so, and they don't name them
+      local fheads = G.log[t] and G.log[t][F]
+      if not caught and type(fheads) == "number" then
+        local n, named = 0, false
+        for g, x in pairs(at) do
+          if g ~= s and x.room == F then
+            n = n + 1
+            if has(x.with or {}, s) then named = true end
+          end
+        end
+        if n == fheads and not named then
+          caught = ("the door log counts %d in the %s, all of them others who don't name them"):format(fheads, F)
+        end
+      end
       if caught then return 3, "LIED", why .. "; first said the " .. F .. ", but " .. caught end
     end
     return 2.5, "unbacked", why
