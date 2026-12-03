@@ -1,8 +1,8 @@
 {
   "name": "Buffs",
-  "version": "26.12.3",
+  "version": "26.12.3.1",
   "title": "Buffs",
-  "description": "# Buffs\n\nBy **Penguin**. Keeps your buffs up: casts the ones you choose, recasts each one when it wears\noff, and shows how long each has left in a small window. Type `autobuff help`.\n\n| Command | What it does |\n|---|---|\n| `autobuff on\\|off` | Turn auto-buffing on or off |\n| `autobuff add <skill>` / `autobuff remove <skill>` | Choose which buffs to keep up |\n| `autobuff` (or `autobuff list`) / `autobuff buffs` | Show your list / every buff it knows |\n| `autobuff cast` | Cast everything on your list now |\n| `autobuff newbuff <skill> :: <expire message>` / `autobuff delbuff <skill>` | Add or remove a buff it doesn't know yet |\n| `autobuff setcast`, `setaffects`, `setcmd`, `setitem`, `settag`, `combat` | Fine-tune a buff (see `autobuff help`) |\n| `buffwnd [show\\|hide\\|float]` | The buff timer window |\n| `buffwnd font <size>` | The window's font size (6 to 30, default 9), kept across restarts |\n\nKnows Energy Shield, Zanzoken, Regenerate, Swiftness, Gigantification, Hasshuken, Herculean\nForce, Resonance, Hakai Barrier, Forcefield, Barrier, Infravision, Invigorate, Kino Tsurugi,\nWrathful Fury, Demonic Will, Celestial Shield, Divine Judgement, Celestial Drain, Tremor Pulse,\nKenjutsu and Protection Ballad. Recasts after a copyover too.\n",
+  "description": "# Buffs\n\nBy **Penguin**. Keeps your buffs up: casts the ones you choose, recasts each one when it wears\noff, and shows how long each has left in a small window. Type `autobuff help`.\n\n| Command | What it does |\n|---|---|\n| `autobuff on\\|off` | Turn auto-buffing on or off |\n| `autobuff add <skill>` / `autobuff remove <skill>` | Choose which buffs to keep up |\n| `autobuff` (or `autobuff list`) / `autobuff buffs` | Show your list / every buff it knows |\n| `autobuff cast` | Cast everything on your list now |\n| `autobuff focusall on\\|off` | Use `focus 'all'` (prestige Focus Sweep) instead of one focus per buff |\n| `autobuff gear <set>\\|best wis\\|off`, `autobuff gear back <set>` | Swap to wisdom gear to buff, then back |\n| `autobuff newbuff <skill> :: <expire message>` / `autobuff delbuff <skill>` | Add or remove a buff it doesn't know yet |\n| `autobuff setcast`, `setaffects`, `setcmd`, `setitem`, `settag`, `combat` | Fine-tune a buff (see `autobuff help`) |\n| `buffwnd [show\\|hide\\|float]` | The buff timer window |\n| `buffwnd font <size>` | The window's font size (6 to 30, default 9), kept across restarts |\n\nKnows Energy Shield, Zanzoken, Regenerate, Swiftness, Gigantification, Hasshuken, Herculean\nForce, Resonance, Hakai Barrier, Forcefield, Barrier, Infravision, Invigorate, Kino Tsurugi,\nWrathful Fury, Demonic Will, Celestial Shield, Divine Judgement, Celestial Drain, Tremor Pulse,\nKenjutsu, Iron Will and Protection Ballad. Recasts after a copyover too.\n",
   "author": "Penguin",
   "scripts": [
     {
@@ -79,6 +79,16 @@
       "name": "autobuff combat",
       "regex": "^autobuff combat (.+)$",
       "file": "src/aliases/autobuff_combat.lua"
+    },
+    {
+      "name": "autobuff focusall",
+      "regex": "^autobuff focusall(?:\\s+(on|off))?$",
+      "file": "src/aliases/autobuff_focusall.lua"
+    },
+    {
+      "name": "autobuff gear",
+      "regex": "^autobuff gear(?:\\s+(.+))?$",
+      "file": "src/aliases/autobuff_gear.lua"
     },
     {
       "name": "autobuff cast",
@@ -317,6 +327,16 @@
       "file": "src/triggers/Kenjutsu.lua"
     },
     {
+      "name": "Iron Will",
+      "patterns": [
+        {
+          "type": "exactMatch",
+          "pattern": "Your iron will fades, and your mind returns to its natural state."
+        }
+      ],
+      "file": "src/triggers/Iron_Will.lua"
+    },
+    {
       "name": "Protection Ballad",
       "patterns": [
         {
@@ -365,12 +385,22 @@
         }
       ],
       "file": "src/triggers/AutoBuff_HealTick.lua"
+    },
+    {
+      "name": "AutoBuff Gear Loaded",
+      "patterns": [
+        {
+          "type": "regex",
+          "pattern": "^Loaded (.+) Gear \\(\\d+ items\\)!$"
+        }
+      ],
+      "file": "src/triggers/Gear_Loaded.lua"
     }
   ],
   "plugin": {
     "id": "autobuff-keeper",
     "name": "AutoBuff buff keeper",
-    "description": "By Penguin. Keeps your buffs up: casts the ones you choose and recasts each one when it wears off. Type autobuff help. Knows Energy Shield, Zanzoken, Regenerate, Swiftness, Gigantification, Hasshuken, Herculean Force, Resonance, Hakai Barrier, Forcefield, Barrier, Infravision, Invigorate, Kino Tsurugi, Wrathful Fury, Demonic Will, Celestial Shield, Divine Judgement, Celestial Drain, Tremor Pulse, Kenjutsu and Protection Ballad. Recasts after a copyover too. (The timers window is Mudlet only.)",
+    "description": "By Penguin. Keeps your buffs up: casts the ones you choose and recasts each one when it wears off. Type autobuff help. Knows Energy Shield, Zanzoken, Regenerate, Swiftness, Gigantification, Hasshuken, Herculean Force, Resonance, Hakai Barrier, Forcefield, Barrier, Infravision, Invigorate, Kino Tsurugi, Wrathful Fury, Demonic Will, Celestial Shield, Divine Judgement, Celestial Drain, Tremor Pulse, Kenjutsu, Iron Will and Protection Ballad. Can use focus 'all' and swap to wisdom gear to buff. Recasts after a copyover too. (The timers window is Mudlet only.)",
     "help": "autobuff help",
     "control": [],
     "omit": {

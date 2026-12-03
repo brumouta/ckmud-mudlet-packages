@@ -7,6 +7,11 @@ function send(c) sent[#sent + 1] = c end
 function cecho(s) LOG = LOG .. s end
 function f(s) return s end                       -- Mudlet's f"" interpolation: the template is enough here
 function tempTrigger() id = id + 1; return id end
+local tt, EPOCH = {}, 1000
+function tempTimer(secs, fn) id = id + 1; tt[id] = fn; return id end
+function killTimer(i) tt[i] = nil end
+function getEpoch() return EPOCH end
+local function fireTimers() local t = tt; tt = {}; for _, fn in pairs(t) do fn() end end
 function killTrigger() end
 function registerNamedEventHandler(_, _, event, fn) handlers[event] = fn end
 function registerNamedTimer(_, name, _, fn) timers[name] = fn end
@@ -58,5 +63,80 @@ msdp = { OPPONENT_LEVEL = "0" }; A._worked = {}
 ok(A:_canCast("hakai barrier"), "without LEARNED_SKILLS every buff is cast as before")
 
 LOG = ""; A:showBuffs(); ok(LOG:find("hakai barrier"), "autobuff buffs still lists everything")
+
+-- focus 'all': one sweep for everything it covers; stances and ballad still by hand
+msdp = { LEARNED_SKILLS = "barrier,kino tsurugi,iron will,kenjutsu,zanzoken", OPPONENT_LEVEL = "0" }
+A.desired = { "barrier", "kino tsurugi", "iron will", "protection ballad" }
+A.status, A._worked, A.focusAll = {}, {}, false
+LOG = ""; A:setFocusAll("on"); ok(A.focusAll and LOG:find("hakai barrier", 1, true), "focusall on, and it warns the sweep casts every learned buff")
+sent = {}; EPOCH = 2000; A:castAll()
+ok(#sent == 3 and sent[1] == "focus 'all'" and sent[2] == "focus 'iron will'" and sent[3] == "play sheet ballad",
+  "cast all: one focus 'all', then iron will and the ballad by hand")
+ok(A.status.barrier == nil or A.status.barrier.active ~= false, "swept buffs are counted as sent")
+
+-- two expiries in the same second share one sweep; a later one gets its own
+A.status = { barrier = { active = true, castAt = 1 }, ["kino tsurugi"] = { active = true, castAt = 1 } }
+sent = {}; EPOCH = 3000; A:rebuff("barrier"); EPOCH = 3000.4; A:rebuff("kino tsurugi")
+ok(#sent == 1 and sent[1] == "focus 'all'", "two buffs ending together: one sweep")
+EPOCH = 3005; A.status["kino tsurugi"] = { active = true, castAt = 1 }; sent = {}; A:rebuff("kino tsurugi")
+ok(#sent == 1 and sent[1] == "focus 'all'", "a buff ending later: another sweep")
+
+-- in a fight a sweep saves nothing: buffs allowed in combat are focused one by one
+msdp.OPPONENT_LEVEL = "50"; A.allowInCombat = { barrier = true }
+A.status.barrier = { active = true, castAt = 1 }; sent = {}; A:rebuff("barrier")
+ok(#sent == 1 and sent[1] == "focus 'barrier'", "in combat: focus 'barrier', not a sweep")
+msdp.OPPONENT_LEVEL = "0"; A.allowInCombat = {}
+
+-- kenjutsu and iron will: never both
+A.status = { ["iron will"] = { active = true, castAt = 1 } }
+ok(not A:_ready("kenjutsu"), "kenjutsu isn't tried while iron will is up")
+LOG = ""; A:add("kenjutsu")
+ok(LOG:find("can't be held together", 1, true) and not table.concat(A.desired, ","):find("kenjutsu"), "adding kenjutsu next to iron will is refused")
+A.focusAll = false; A.status = {}; sent = {}
+A.desired = { "iron will", "kenjutsu" }; A:castAll()
+ok(#sent == 1 and sent[1] == "focus 'iron will'", "both on an old list: only the first stance is focused")
+ok(A.known["iron will"] and A.castMsgs["iron will"], "iron will is a built-in buff with its cast line")
+
+-- gear swap for buffing
+A.desired = { "barrier" }; A.status = {}; A.focusAll = false
+A.gearNow, A.gearBack = nil, nil
+LOG = ""; A:setGear("2"); ok(A.gearBuff == "2", "autobuff gear 2")
+sent = {}; LOG = ""; A:castAll()
+ok(#sent == 1 and sent[1] == "focus 'barrier'" and LOG:find("don't know which set to go back to", 1, true),
+  "no set seen yet: buffs without swapping, and says why")
+A:onGearLoaded("str(#1)"); ok(A.gearNow == 1, "Loaded str(#1) Gear: you wear set 1")
+A.status = {}; sent = {}; A:castAll()
+ok(sent[1] == "gear 2" and sent[2] == "focus 'barrier'" and #sent == 2, "swaps to gear 2, then buffs")
+A:onGearLoaded("wis(#2)"); ok(A.gearNow == 1, "our own swap doesn't change the set to go back to")
+A:onActivate("barrier"); ok(#sent == 2, "a buff landing keeps the gear on a little longer")
+fireTimers(); ok(sent[3] == "gear 1" and A._gearWrapped == nil, "quiet for a while: back to gear 1")
+msdp.OPPONENT_LEVEL = "50"; A.allowInCombat = { barrier = true }; A.status = {}; sent = {}; A:castAll()
+ok(#sent == 1 and sent[1] == "focus 'barrier'", "never swaps gear in a fight")
+msdp.OPPONENT_LEVEL = "0"; A.allowInCombat = {}
+A:onGearLoaded("Set 3"); A:setGear("best wis"); A.status = {}; sent = {}; A:castAll(); fireTimers()
+ok(sent[1] == "wear best wis" and sent[3] == "gear 3", "best wis: wear best wis, back to the set you had (3)")
+A:setGear("back 1"); A.status = {}; sent = {}; A:castAll(); fireTimers()
+ok(sent[#sent] == "gear 1", "autobuff gear back 1 overrides the last loaded set")
+A:setGear("off"); A.status = {}; sent = {}; A:castAll(); ok(#sent == 1, "gear off: no swap")
+
+-- long buffs (Lasting Focus: +160 minutes): durations relearned when MSDP sees the expiry first
+A.desired = { "barrier" }; A.durations = { barrier = 1800 }
+A.status = { barrier = { active = true, castAt = os.time() - 11400, msdpActive = true } }
+msdp.AFFECTS = ""; sent = {}; handlers["msdp.AFFECTS"]()
+ok(A.durations.barrier >= 11400, "190-minute barrier: duration learned from the MSDP expiry")
+
+-- ...and the cast time survives a Mudlet restart
+A:onActivate("barrier"); local at = A.since.barrier
+ok(at and saved["/profile/AutoBuff_data.lua"].since.barrier == at, "cast time saved")
+AutoBuff = nil; dofile("packages/Buffs/src/scripts/Buffs.lua"); A = AutoBuff
+ok(A.status.barrier and A.status.barrier.castAt == at and A.status.barrier.restored, "after a restart the countdown resumes")
+A.enabled = true; msdp.AFFECTS = "barrier"; sent = {}; handlers["msdp.AFFECTS"]()
+ok(A.status.barrier.msdpActive and #sent == 0, "MSDP confirms it: nothing cast")
+AutoBuff = nil; dofile("packages/Buffs/src/scripts/Buffs.lua"); A = AutoBuff; A.enabled = true
+msdp.AFFECTS = "zanzoken"; sent = {}; handlers["msdp.AFFECTS"]()
+ok(sent[1] == "focus 'barrier'" and A.durations.barrier >= 11400, "ran out while Mudlet was closed: recast, and the duration isn't spoiled")
+saved["/profile/AutoBuff_data.lua"].since = { barrier = os.time() - 99999 }
+AutoBuff = nil; dofile("packages/Buffs/src/scripts/Buffs.lua")
+ok(AutoBuff.status.barrier == nil, "a cast time older than the buff lasts is dropped")
 
 print("\nBuffs: ALL PASSED")

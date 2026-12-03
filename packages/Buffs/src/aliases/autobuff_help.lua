@@ -1,6 +1,9 @@
 local cmds = {
   {"autobuff on / off",                  "enable or disable auto-rebuffing"},
   {"autobuff cast",                       "manually cast all desired buffs now"},
+  {"autobuff focusall on / off",          "use focus 'all' (prestige Focus Sweep) for the buffs it covers"},
+  {"autobuff gear <set> / best wis / off","swap to this gear to buff, then back (never in a fight)"},
+  {"autobuff gear back <set> / auto",     "the set to go back to (auto: the last one you loaded)"},
   {"autobuff",                           "show desired buff list and current state"},
   {"autobuff buffs",                     "browse all known buffs grouped by race"},
   {"autobuff add <skill>",               "add a buff to your desired list"},

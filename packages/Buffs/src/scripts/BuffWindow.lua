@@ -36,6 +36,9 @@ local function fmt(secs)
     if secs < 60 then
         return string.format("%ds", secs)
     end
+    if secs >= 3600 then  -- Lasting Focus can add 160 minutes
+        return string.format("%dh %02dm", math.floor(secs / 3600), math.floor(secs % 3600 / 60))
+    end
     return string.format("%dm %ds", math.floor(secs / 60), secs % 60)
 end
 

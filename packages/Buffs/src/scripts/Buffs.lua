@@ -21,6 +21,17 @@ AutoBuff.allowInCombat = AutoBuff.allowInCombat or {}  -- skill -> true: allow r
 AutoBuff.healTickAt    = AutoBuff.healTickAt    or nil -- epoch of last heal tick (for BuffWindow display)
 AutoBuff._ids         = AutoBuff._ids         or {}
 AutoBuff._castIds     = AutoBuff._castIds     or {}
+AutoBuff.focusAll     = AutoBuff.focusAll     or false -- use the prestige Focus Sweep (focus 'all')
+AutoBuff.gearBuff     = AutoBuff.gearBuff     or nil   -- gear to buff in: a set ("2", "wis") or "best wis"
+AutoBuff.gearBack     = AutoBuff.gearBack     or nil   -- set to go back to; nil = the last set you loaded
+AutoBuff.gearNow      = AutoBuff.gearNow      or nil   -- the last set loaded ("Loaded wis(#2) Gear"), as a number
+AutoBuff.since        = AutoBuff.since        or {}    -- skill -> castAt, kept across Mudlet restarts
+
+-- focus 'all' never casts these (opposing stances, you hold one), so they are always focused by hand
+AutoBuff.SWEEP_SKIPS = { ["kenjutsu"] = true, ["iron will"] = true }
+AutoBuff.STANCES     = { ["kenjutsu"] = "iron will", ["iron will"] = "kenjutsu" }
+AutoBuff.GEAR_QUIET  = 8    -- seconds with nothing landing before the buff gear comes off
+AutoBuff.GEAR_MAX    = 180  -- never stay in the buff gear longer than this
 
 -- All built-in buffs: skill name -> expire message from MUD
 AutoBuff.known = {
@@ -36,6 +47,7 @@ AutoBuff.known = {
     ["hasshuken"]        = "Your arm movements return to normal.",
     ["herculean force"]  = "Your muscles return to their normal size.",
     ["infravision"]      = "Your night vision seems to fade.",
+    ["iron will"]        = "Your iron will fades, and your mind returns to its natural state.",
     ["invigorate"]       = "You suddenly feel exceptionally tired...",
     ["kenjutsu"]         = "Your focus wanes, the clarity of your technique fading as your stance relaxes.",
     ["kino tsurugi"]     = "Your ki blades fade into nothing.",
@@ -57,6 +69,7 @@ AutoBuff._defaultCastMsgs = {
     ["hasshuken"]        = "You move your arms at such speed they look like 8 arms.",
     ["herculean force"]  = "Your muscles almost instantly double in size.",
     ["invigorate"]       = "You feel refreshed and full of vigor.",
+    ["iron will"]        = "Your mind sharpens as an unyielding resolve takes hold",
     ["kenjutsu"]         = "Your stance shifts as you focus, an aura of precision and discipline sharpening your every move.",
     ["protection ballad"] = "You feel an aura of protection wash over you.",
     ["kino tsurugi"]     = "Your hands begin to glow yellow as ki blades form around them.",
@@ -98,6 +111,11 @@ function AutoBuff:save()
         castCmds       = self.castCmds,
         itemCmds       = self.itemCmds,
         allowInCombat  = self.allowInCombat,
+        focusAll       = self.focusAll,
+        gearBuff       = self.gearBuff,
+        gearBack       = self.gearBack,
+        gearNow        = self.gearNow,
+        since          = self.since,
     })
 end
 
@@ -119,6 +137,11 @@ function AutoBuff:load()
         self.affectsKeys    = data.affectsKeys    or {}
         self.itemCmds       = data.itemCmds       or {}
         self.allowInCombat  = data.allowInCombat  or {}
+        self.focusAll       = data.focusAll       or false
+        self.gearBuff       = data.gearBuff
+        self.gearBack       = data.gearBack
+        self.gearNow        = data.gearNow
+        self.since          = data.since          or {}
         -- Merge user corrections over defaults
         if data.tags then
             for skill, tag in pairs(data.tags) do self.tags[skill] = tag end
@@ -146,6 +169,24 @@ function AutoBuff:load()
         _mvkey(self.castCmds,      old, new)
         _mvkey(self.allowInCombat, old, new)
         _mvkey(self.durations,     old, new)
+    end
+
+    -- A buff added by hand before it was built in (iron will): the built-in one takes over
+    for skill in pairs(self.custom) do
+        if self.known[skill] then self.custom[skill] = nil end
+    end
+
+    -- Buffs still running from before Mudlet restarted: keep their cast time, so a long buff
+    -- (Lasting Focus adds up to 160 minutes) keeps its countdown. MSDP AFFECTS confirms it or
+    -- recasts it as soon as it arrives.
+    local now = os.time()
+    for skill, at in pairs(self.since) do
+        local dur = self.durations[skill]
+        if type(at) ~= "number" or (dur and now - at > dur) then
+            self.since[skill] = nil
+        elseif not (self.status[skill] and self.status[skill].active) then
+            self.status[skill] = { active = true, castAt = at, restored = true }
+        end
     end
 end
 
@@ -185,7 +226,24 @@ function AutoBuff:onActivate(skill)
     -- countdown starts from now rather than staying in "any moment" state.
     self.status[skill] = { active = true, castAt = os.time() }
     self:_markWorked(skill)
+    self:_remember(skill, os.time())
+    self:_gearTouch()
     if BuffWindow and BuffWindow.visible then BuffWindow:refresh() end
+end
+
+-- Keep (or forget, at=nil) a buff's cast time in the save file, for after a Mudlet restart
+function AutoBuff:_remember(skill, at)
+    if self.since[skill] == at then return end
+    self.since[skill] = at
+    self:save()
+end
+
+-- Learn how long a buff lasts from its cast time to now (Lasting Focus changes it, so always relearn)
+function AutoBuff:_learn(skill, st, now)
+    if st and st.active and st.castAt and not st.restored then
+        local observed = now - st.castAt
+        if observed >= 5 then self.durations[skill] = observed end
+    end
 end
 
 -- Called by expire triggers. Learns duration, marks expired, re-casts if enabled.
@@ -195,13 +253,9 @@ function AutoBuff:rebuff(skill)
     local st  = self.status[skill]
 
     -- Learn duration using real castAt (set by onActivate) for maximum accuracy
-    if st and st.active and st.castAt then
-        local observed = now - st.castAt
-        if observed >= 5 then
-            self.durations[skill] = observed
-            self:save()
-        end
-    end
+    self:_learn(skill, st, now)
+    self.since[skill] = nil
+    self:save()
 
     if not (st and st.active) then
         -- MSDP already marked this expired and handled the re-cast
@@ -229,20 +283,9 @@ function AutoBuff:_getAffectsKey(skill)
     return (self.affectsKeys[skill] or skill):lower()
 end
 
--- Send the cast sequence for a skill.
--- castCmds overrides the default 'focus <skill>' for skills like protection ballad
--- that use a different command (e.g. 'play sheet ballad').
--- itemCmds wraps that command with hold/remove/rewear for when the instrument
--- isn't already equipped.
-function AutoBuff:_cast(skill)
-    if not self:_canCast(skill) then
-        self._skipped = self._skipped or {}
-        if not self._skipped[skill] then
-            self._skipped[skill] = true
-            cecho(f"\n<yellow>Auto buff: skipping '<sky_blue>{skill}<reset><yellow>': it isn't in your learned skills (MSDP).<reset>\n")
-        end
-        return false
-    end
+-- The command for one buff: castCmds overrides the default 'focus <skill>' (protection ballad:
+-- 'play sheet ballad'); itemCmds wraps it with hold/remove/rewear for an instrument not worn.
+function AutoBuff:_sendOne(skill)
     local cmd = self.castCmds[skill] or string.format("focus '%s'", skill)
     local ic  = self.itemCmds[skill]
     if ic then
@@ -253,7 +296,176 @@ function AutoBuff:_cast(skill)
     else
         send(cmd)
     end
+end
+
+-- Whether a buff may be cast now. Says once when it's skipped for not being learned.
+function AutoBuff:_ready(skill)
+    if not self:_canCast(skill) then
+        self._skipped = self._skipped or {}
+        if not self._skipped[skill] then
+            self._skipped[skill] = true
+            cecho(f"\n<yellow>Auto buff: skipping '<sky_blue>{skill}<reset><yellow>': it isn't in your learned skills (MSDP).<reset>\n")
+        end
+        return false
+    end
+    -- Kenjutsu and Iron Will can't be held together: don't try one while the other is up
+    local other = self.STANCES[skill]
+    if other and self.status[other] and self.status[other].active then return false end
     return true
+end
+
+-- focus 'all' covers this buff (it never casts the stances, or anything cast another way)
+function AutoBuff:_sweepable(skill)
+    return self.focusAll and not self.SWEEP_SKIPS[skill] and not self.castCmds[skill] and not self.itemCmds[skill]
+end
+
+local function clock() return (getEpoch and getEpoch()) or os.time() end
+
+-- Cast a list of buffs. With focusAll, one focus 'all' replaces every buff it covers (it tops up
+-- all your learned self buffs that are under half their time), and the stances are focused by hand.
+-- With gearBuff, the buff gear goes on first and comes off once the buffs have landed.
+-- Returns { skill = true } for each buff sent.
+function AutoBuff:_castMany(skills)
+    local sent, ready, stance = {}, {}, nil
+    for _, skill in ipairs(skills) do
+        if self:_ready(skill) then
+            local other = self.STANCES[skill]
+            if other and stance == other then
+                -- both stances asked for at once: only the first one, the other would be refused
+            else
+                if other then stance = skill end
+                ready[#ready + 1] = skill
+            end
+        end
+    end
+    if #ready == 0 then return sent end
+
+    local inCombat = self:_inCombat()
+    if not inCombat then self:_gearIn() end
+    local swept = false
+    for _, skill in ipairs(ready) do
+        if not inCombat and self:_sweepable(skill) then
+            -- one sweep a second at most: expiries seen together share it
+            if not swept and not (self._sweepAt and clock() - self._sweepAt < 1) then
+                send("focus 'all'")
+                self._sweepAt = clock()
+            end
+            swept = true
+        else
+            self:_sendOne(skill)
+        end
+        sent[skill] = true
+    end
+    self:_gearTouch()
+    return sent
+end
+
+-- One buff (kept for callers and other packages)
+function AutoBuff:_cast(skill)
+    return self:_castMany({ skill })[skill] == true
+end
+
+-- Gear for buffing -------------------------------------------------------------------------
+
+function AutoBuff:_gearCmd()
+    local g = self.gearBuff
+    if not g then return nil end
+    if g:match("^best ") then return "wear " .. g end
+    return "gear " .. g
+end
+
+-- Put the buff gear on (out of combat), remembering the set to go back to
+function AutoBuff:_gearIn()
+    if not self.gearBuff or self._gearWrapped then return end
+    local back = self.gearBack or self.gearNow
+    if not back then
+        if not self._gearWarned then
+            self._gearWarned = true
+            cecho("\n<yellow>Auto buff: not swapping gear to buff, as I don't know which set to go back to. " ..
+                "Load your usual set once (<white>gear 1<yellow>) or set it: <white>autobuff gear back 1<reset>\n")
+        end
+        return
+    end
+    if tostring(back) == tostring(self.gearBuff) then return end  -- already wearing it
+    self._gearWrapped = tostring(back)
+    self._gearSince = os.time()
+    send(self:_gearCmd())
+    cecho(f"\n<slate_grey>  Auto buff: <white>{self:_gearCmd()}<slate_grey> to buff, back to <white>gear {back}<slate_grey> once the buffs have landed.<reset>\n")
+end
+
+-- Something landed (or was sent): wait GEAR_QUIET more seconds before taking the buff gear off
+function AutoBuff:_gearTouch()
+    if not self._gearWrapped then return end
+    if self._gearTimer then killTimer(self._gearTimer) end
+    if os.time() - (self._gearSince or 0) >= self.GEAR_MAX then
+        self._gearTimer = nil
+        return self:_gearOut()
+    end
+    self._gearTimer = tempTimer(self.GEAR_QUIET, function()
+        AutoBuff._gearTimer = nil
+        AutoBuff:_gearOut()
+    end)
+end
+
+function AutoBuff:_gearOut()
+    local back = self._gearWrapped
+    if not back then return end
+    self._gearWrapped = nil
+    if self._gearTimer then killTimer(self._gearTimer); self._gearTimer = nil end
+    send("gear " .. back)
+end
+
+-- "Loaded wis(#2) Gear (28 items)!" / "Loaded Set 1 Gear (20 items)!": the set you wear now.
+-- Our own swap to the buff gear doesn't count, so we always go back to your set.
+function AutoBuff:onGearLoaded(name)
+    if self._gearWrapped then return end
+    local n = name:match("%(#(%d+)%)$") or name:match("^Set (%d+)$")
+    local now = n and tonumber(n) or name
+    if self.gearNow ~= now then
+        self.gearNow = now
+        self:save()
+    end
+end
+
+-- autobuff focusall [on|off]
+function AutoBuff:setFocusAll(v)
+    if v == "on" then self.focusAll = true elseif v == "off" then self.focusAll = false end
+    if v then self:save() end
+    if self.focusAll then
+        cecho("\n<green>Auto buff uses <white>focus 'all'<green> (the prestige Focus Sweep) for every buff it covers.<reset>\n" ..
+            "<white>  It tops up ALL your learned self buffs under half their time, not just your list, so god ki\n" ..
+            "  buffs (hakai barrier) and drains (tremor pulse) come too. Kenjutsu and Iron Will are still\n" ..
+            "  focused one by one. In a fight buffs are focused one by one, as a sweep saves no time there.\n" ..
+            "  If the game says you haven't bought it: <sky_blue>autobuff focusall off<reset>\n")
+    else
+        cecho("\n<white>Auto buff focuses each buff on its own. <sky_blue>autobuff focusall on<white> to use the Focus Sweep.<reset>\n")
+    end
+end
+
+-- autobuff gear [<set>|best <stat>|off|back <set>|back auto]
+function AutoBuff:setGear(arg)
+    arg = arg and arg:match("^%s*(.-)%s*$") or ""
+    local back = arg:match("^back%s+(.+)$")
+    if back then
+        self.gearBack = (back ~= "auto") and back or nil
+    elseif arg == "off" then
+        self.gearBuff = nil
+    elseif arg ~= "" then
+        self.gearBuff = arg:gsub("^wear%s+", ""):gsub("^gear%s+", "")
+    end
+    if arg ~= "" then self:save() end
+    self._gearWarned = nil
+    if not self.gearBuff then
+        cecho("\n<white>Auto buff buffs in whatever you wear. <sky_blue>autobuff gear <set><white> or " ..
+            "<sky_blue>autobuff gear best wis<white> to swap gear for buffing.<reset>\n")
+        return
+    end
+    local to = self.gearBack and ("gear " .. self.gearBack)
+        or (self.gearNow and ("gear " .. self.gearNow .. " (the last set you loaded)"))
+        or "the last set you load; none seen yet, so load one or use autobuff gear back <set>"
+    cecho(f"\n<green>Auto buff swaps to <white>{self:_gearCmd()}<green> before buffing and back to <white>{to}<green> after.<reset>\n" ..
+        "<white>  Never in a fight.\n" ..
+        "  Swapping sets keeps your health and ki only up to the new set's maximum.<reset>\n")
 end
 
 -- Your learned skills from MSDP LEARNED_SKILLS (lowercase); nil until the server sends them
@@ -296,9 +508,11 @@ function AutoBuff:_onAffects()
     for item in raw:gmatch("[^,]+") do
         active[item:match("^%s*(.-)%s*$"):lower()] = true
     end
+    self:_gearTouch()
 
     local now     = os.time()
     local changed = false
+    local recast  = {}
     for _, skill in ipairs(self.desired) do
         local key = self:_getAffectsKey(skill)
         local st  = self.status[skill]
@@ -311,26 +525,34 @@ function AutoBuff:_onAffects()
                 self.status[skill] = { active = true, castAt = st and st.castAt, msdpActive = true }
                 changed = true
             elseif not st.msdpActive then
-                -- Already marked active (e.g. via onActivate); MSDP now confirms it
+                -- Already marked active (e.g. via onActivate, or kept from before a restart);
+                -- MSDP now confirms it
                 st.msdpActive = true
+                st.restored = nil
                 changed = true
             end
         else
             -- Only re-cast if MSDP previously confirmed this buff was active.
             -- If msdpActive is nil the cast is still in flight (onActivate fired but
             -- MSDP hasn't seen it yet) — wait for MSDP confirmation before re-casting.
-            if st and st.active and st.msdpActive then
+            -- A buff kept from before a restart that MSDP doesn't list has run out meanwhile.
+            if st and st.active and (st.msdpActive or st.restored) then
+                self:_learn(skill, st, now)
+                self.since[skill] = nil
                 self.status[skill] = { active = false, expiredAt = now }
                 changed = true
                 if self.enabled and (self.allowInCombat[skill] or not self:_inCombat()) then
-                    -- For no-cast-message skills, stamp castAt now so the countdown
-                    -- is correct when MSDP confirms the buff is active again.
-                    if self:_cast(skill) and not self.castMsgs[skill] then
-                        self.status[skill].castAt = now
-                    end
+                    recast[#recast + 1] = skill
                 end
             end
         end
+    end
+    if changed then self:save() end
+    local sent = self:_castMany(recast)
+    for skill in pairs(sent) do
+        -- For no-cast-message skills, stamp castAt now so the countdown
+        -- is correct when MSDP confirms the buff is active again.
+        if not self.castMsgs[skill] then self.status[skill].castAt = now end
     end
     if changed and BuffWindow and BuffWindow.visible then BuffWindow:refresh() end
 end
@@ -416,26 +638,23 @@ function AutoBuff:setcombat(skill)
 end
 
 function AutoBuff:castAll()
-    local now      = os.time()
+    local now, list = os.time(), {}
     local inCombat = self:_inCombat()
     for _, skill in ipairs(self.desired) do
-        if not self.allowInCombat[skill] and inCombat then
-            -- skip — will recast when combat ends
+        if self.allowInCombat[skill] or not inCombat then list[#list + 1] = skill end
+    end
+    for skill in pairs(self:_castMany(list)) do
+        if not self.castMsgs[skill] then
+            self.status[skill] = { active = true, castAt = now }
         else
-            local sent = self:_cast(skill)
-            if sent and not self.castMsgs[skill] then
-                self.status[skill] = { active = true, castAt = now }
-            elseif sent then
-                self.status[skill] = nil
-            end
+            self.status[skill] = nil
         end
     end
     if BuffWindow and BuffWindow.visible then BuffWindow:refresh() end
 end
 
 function AutoBuff:_retryExpired()
-    local retrying = {}
-    local now = os.time()
+    local list, now = {}, os.time()
     for _, skill in ipairs(self.desired) do
         local st  = self.status[skill]
         local dur = self.durations[skill]
@@ -450,17 +669,18 @@ function AutoBuff:_retryExpired()
             elseif not self.allowInCombat[skill] and self:_inCombat() then
                 -- paused during combat
             else
-                if pastDue then
-                    -- Clear the stale "any moment" entry so status is clean after recast
-                    self.status[skill] = nil
-                    st = nil
-                end
-                local sent = self:_cast(skill)
-                if sent then table.insert(retrying, skill) end
-                if sent and not self.castMsgs[skill] then
-                    self.status[skill] = { active = true, castAt = now }
-                end
+                -- Clear the stale "any moment" entry so status is clean after recast
+                if pastDue then self.status[skill] = nil end
+                list[#list + 1] = skill
             end
+        end
+    end
+    local retrying = {}
+    local sent = self:_castMany(list)
+    for _, skill in ipairs(list) do
+        if sent[skill] then
+            retrying[#retrying + 1] = skill
+            if not self.castMsgs[skill] then self.status[skill] = { active = true, castAt = now } end
         end
     end
     if #retrying > 0 then
@@ -510,6 +730,16 @@ function AutoBuff:add(skill)
         cecho("<white>  Use 'autobuff buffs' to see available buffs.\n")
         cecho("<white>  Use 'autobuff newbuff <skill> :: <expire message>' to add a new one.\n")
         return
+    end
+    local other = self.STANCES[skill]
+    if other then
+        for _, s in ipairs(self.desired) do
+            if s == other then
+                cecho(f"\n<yellow>Kenjutsu and Iron Will can't be held together. Remove '{other}' first: " ..
+                    f"<white>autobuff remove {other}<reset>\n")
+                return
+            end
+        end
     end
     table.insert(self.desired, skill)
     self:save()
@@ -602,6 +832,11 @@ function AutoBuff:showList()
         end
     end
     cecho(sep)
+    local sweep = self.focusAll and "<green>focus 'all'<reset>" or "<white>one by one<reset>"
+    local gear = self.gearBuff and string.format("<white>%s<reset>, back to <white>gear %s<reset>", self:_gearCmd(),
+        tostring(self.gearBack or self.gearNow or "?")) or "<white>no swap<reset>"
+    cecho(f"<slate_grey>  Casting:<reset> {sweep}   <slate_grey>Gear:<reset> {gear}\n")
+    cecho(sep)
 end
 
 function AutoBuff:showBuffs()
@@ -672,22 +907,16 @@ end)
 -- When combat ends (OPPONENT_LEVEL drops to 0), immediately recast any paused expired buffs.
 registerNamedEventHandler("Buffs", "AutoBuff.combatEnd", "msdp.OPPONENT_LEVEL", function()
     if AutoBuff:_inCombat() or not AutoBuff.enabled then return end
-    local now      = os.time()
-    local recast   = false
+    local now, list = os.time(), {}
     for _, skill in ipairs(AutoBuff.desired) do
-        if not AutoBuff.allowInCombat[skill] then
-            local st = AutoBuff.status[skill]
-            if not st or not st.active then
-                if AutoBuff:_cast(skill) then
-                    if not AutoBuff.castMsgs[skill] then
-                        AutoBuff.status[skill] = { active = true, castAt = now }
-                    end
-                    recast = true
-                end
-            end
-        end
+        local st = AutoBuff.status[skill]
+        if not AutoBuff.allowInCombat[skill] and not (st and st.active) then list[#list + 1] = skill end
     end
-    if recast and BuffWindow and BuffWindow.visible then BuffWindow:refresh() end
+    local sent = AutoBuff:_castMany(list)
+    for skill in pairs(sent) do
+        if not AutoBuff.castMsgs[skill] then AutoBuff.status[skill] = { active = true, castAt = now } end
+    end
+    if next(sent) and BuffWindow and BuffWindow.visible then BuffWindow:refresh() end
 end)
 
 AutoBuff:load()
