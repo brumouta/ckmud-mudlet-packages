@@ -23,7 +23,7 @@ Getting to the bosses:
 
 **Super Saiyan 3 Goku.** When he's around, `pursue goku` finds him instead of SSJ4 Goku. He dies in one hit, then it pursues Goku again.
 
-**Ultra Instinct.** While the loop runs, it keeps Ultra Instinct up: when the prompt loses `[UI]` (*Lacking God Ki, you lose your heightened ultra state*), it casts `focus 'ultra instinct'` again as soon as god ki is back to 5% (`lua gog.uiMinGk = 10` to change). `gog ui tui` keeps True Ultra Instinct up instead (`focus 'ultra instinct'` then `focus 'true ultra instinct'`), `gog ui off` leaves it to you.
+**Ultra Instinct.** While the loop runs, it keeps Ultra Instinct up: when the prompt loses `[UI]` (*Lacking God Ki, you lose your heightened ultra state*), it casts `focus 'ultra instinct'` again as soon as god ki is back to 5% (god ki from the prompt, or MSDP) (`lua gog.uiMinGk = 10` to change). `gog ui tui` keeps True Ultra Instinct up instead (`focus 'ultra instinct'` then `focus 'true ultra instinct'`), `gog ui off` leaves it to you.
 
 **Emergency heal.** `lua gog.panicCmd = "sz"` runs that command (through your aliases) when your powerlevel drops to 35% during the loop, at most every 30 seconds. Off by default.
 
@@ -31,7 +31,7 @@ Getting to the bosses:
 
 - it attacks the rival again every 15 seconds, because strong ones (a nemesis) take a while;
 - if the attack finds nobody (*Death Beam who?*), the rival moved, so it senses it;
-- once every rival is dead, it waits until your powerlevel is back to 80% (at most 2 minutes, read from the prompt), then picks up where the round was: back to Kami, back to Goku and Vegeta, or after Gogeta;
+- once every rival is dead, it waits until your powerlevel is back to 80% (at most 2 minutes, read from the prompt, or from MSDP when the MSDP package is installed), then picks up where the round was: back to Kami, back to Goku and Vegeta, or after Gogeta;
 - if no rival dies within 10 minutes (it fled), it forgets them and carries on. `gog resume` does that by hand.
 
 If you die (*You are dead!*), it stops.

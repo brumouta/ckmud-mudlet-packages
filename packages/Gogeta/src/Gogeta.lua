@@ -34,8 +34,8 @@ G.rounds  = G.rounds or 0
 G.limit   = G.limit or nil
 G.rivals  = G.rivals or {}   -- rivals fighting me: first word (lowercase) -> name
 G.mats    = G.mats or {}     -- { essence = n, diamond = n } from the last count
-G.pl      = G.pl or nil      -- powerlevel %, from the prompt
-G.gk      = G.gk or nil      -- god ki %, from the prompt
+G.pl      = G.pl or nil      -- powerlevel %, from the prompt or MSDP
+G.gk      = G.gk or nil      -- god ki %, from the prompt or MSDP
 G.form    = G.form or nil    -- "UI", "TUI" or nil, from the prompt
 local timer, tries
 
@@ -281,8 +281,33 @@ local lastUi, lastPanic = -100, -100
 function G.prompt(pct, line)
   G.pl = tonumber(pct)
   if not line then return end
-  G.gk = tonumber(line:match("GK: (%d+)%%"))
+  G.gk = tonumber(line:match("GK: (%d+)%%")) or G.gk
   G.form = line:find("[TUI]", 1, true) and "TUI" or line:find("[UI]", 1, true) and "UI" or nil
+  G.checkHealth()
+end
+
+-- With the MSDP package, powerlevel and god ki also come from the server as they change (so a
+-- prompt without them still works); the form ([UI]/[TUI]) still comes from the prompt.
+local function msdpPct(cur, max)
+  local m = rawget(_G, "msdp")
+  if type(m) ~= "table" then return nil end
+  local c, x = tonumber(m[cur]), tonumber(m[max])
+  if c and x and x > 0 then return math.floor(c / x * 100) end
+end
+function G.onMSDP()
+  local pl, gk = msdpPct("POWERLEVEL", "POWERLEVEL_MAX"), msdpPct("GODKI", "GODKI_MAX")
+  if pl then G.pl = pl end
+  if gk then G.gk = gk end
+  if pl or gk then G.checkHealth() end
+end
+if type(registerNamedEventHandler) == "function" then
+  for _, v in ipairs({ "POWERLEVEL", "POWERLEVEL_MAX", "GODKI", "GODKI_MAX" }) do
+    registerNamedEventHandler("Gogeta", "msdp " .. v, "msdp." .. v, function() G.onMSDP() end)
+  end
+end
+
+-- The panic command at low powerlevel, and Ultra Instinct back on
+function G.checkHealth()
   if not G.active then return end
   local now = os.time()
   if G.panicCmd and G.pl and G.pl <= G.panicPl and now - lastPanic >= 30 then

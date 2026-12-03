@@ -226,6 +226,14 @@ gog.command("ui", "ui")
 gog.panicCmd = "sz"
 feed("[Pl: 1 30% | Ki: 100% | GK: 50% | Fatigue: 0%] [UI] "); expect("sz")
 feed("[Pl: 1 20% | Ki: 100% | GK: 50% | Fatigue: 0%] [UI] "); expect("")   -- once per 30s
+-- MSDP: powerlevel and god ki from the server, same checks (a prompt without them still works)
+wait(31)
+msdp = { POWERLEVEL = "250", POWERLEVEL_MAX = "1000", GODKI = "0", GODKI_MAX = "0" }; gog.onMSDP()
+ok(gog.pl == 25, "MSDP powerlevel 250 of 1000 is 25%"); expect("sz")
+ok(gog.gk == 50, "god ki max 0 (none): the last known god ki stays")
+msdp = { POWERLEVEL = "1000", POWERLEVEL_MAX = "1000", GODKI = "40", GODKI_MAX = "100" }; gog.onMSDP()
+ok(gog.pl == 100 and gog.gk == 40, "MSDP god ki 40 of 100 is 40%"); expect("")
+msdp = nil
 gog.panicCmd = nil
 gog.command("stop"); sent = {}
 -- Zenni buffs: both needed to start; the farm stops between rounds once one runs out
