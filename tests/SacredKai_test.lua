@@ -60,7 +60,7 @@ local function world(cr)
       end
       assert((skai.EXITS[here] or ""):find(c), "no exit " .. c .. " from " .. here)
       local x, y = here:match("^(-?%d+),(-?%d+)$")
-      here = (x + STEP[c][1]) .. "," .. (y + STEP[c][2])
+      here = (tonumber(x) + STEP[c][1]) .. "," .. (tonumber(y) + STEP[c][2])
       say("Trial of Resonance"); say("Status:  Normal"); say("Obvious exits:")
       say("North -  Trial of Resonance")
       if HINTS[here] then
@@ -162,7 +162,7 @@ local function conviction(at, goes)
     elseif STEP[c] then
       assert((skai.CONVICTION[here] or ""):find(c), "no exit " .. c .. " from " .. here)
       local x, y = here:match("^(-?%d+),(-?%d+)$")
-      here = (x + STEP[c][1]) .. "," .. (y + STEP[c][2])
+      here = (tonumber(x) + STEP[c][1]) .. "," .. (tonumber(y) + STEP[c][2])
       say("Trial of Conviction"); say("Obvious exits:"); say("West  -  Trial of Conviction")
       if PED[here] then say("A stone pedestal stands here, waiting for an offering.") end
       if floor[here] then say("The " .. floor[here] .. " " .. RELICS[floor[here]][1]) end
