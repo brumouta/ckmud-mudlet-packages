@@ -376,7 +376,8 @@ function M.command(cmd, arg)
     local server = { server_id = M.server_id, world_time = M.world_time, update_time = M.update_time,
                      server_time = M.server_time, cmd_stack = M.cmd_stack }
     if M.boss_respawn_at then
-      local left = M.boss_respawn_at - (M.server_time or os.time())
+      local now = (M.server_time or 0) > 0 and M.server_time or os.time()
+      local left = M.boss_respawn_at - now
       server.boss_respawn_at = M.boss_respawn_at .. (left >= 0
         and string.format(" (in %dm%02ds)", math.floor(left / 60), math.floor(left % 60)) or " (passed)")
     end

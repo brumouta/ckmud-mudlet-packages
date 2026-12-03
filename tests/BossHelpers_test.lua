@@ -256,4 +256,20 @@ say(DONE); ok(sent[#sent] == "look", "dash over: look")
 show("south"); ok(sent[#sent] == "s", "and walk to it")
 show("on"); ok(BossHelpers.hunt == nil, "there")
 
+-- MSDP: the server reports the next respawn (epoch); no uptime is sent
+local before = #sent
+msdp = { BOSS_RESPAWN_AT = tostring(now + 700) }
+handlers["msdp.BOSS_RESPAWN_AT"]()
+ok(math.abs(BossHelpers.remaining() - 700) < 0.01 and not BossHelpers.estimated, "MSDP BOSS_RESPAWN_AT starts the exact countdown")
+LOG = ""; BossHelpers.command(nil); ok(LOG:find("(from MSDP)", 1, true), "status says it came from MSDP")
+BossHelpers.check(true); ok(#sent == before, "an automatic check reads MSDP instead of sending uptime")
+wait(700); ok(LOG:find("Bosses have respawned!") and BossHelpers.estimated, "respawned, next one estimated")
+msdp.BOSS_RESPAWN_AT = tostring(now + 1190); handlers["msdp.BOSS_RESPAWN_AT"]()
+ok(math.abs(BossHelpers.remaining() - 1190) < 0.01 and not BossHelpers.estimated, "the server's next respawn replaces the estimate")
+wait(70); ok(#sent == before, "no uptime after the respawn either")
+BossHelpers.check(false); ok(sent[#sent] == "uptime", "boss check you type still sends uptime")
+msdp = { BOSS_RESPAWN_AT = tostring(now - 5) }; ok(not BossHelpers.onMSDP(), "a respawn time already past is ignored")
+msdp = nil; MSDP = { boss_respawn_at = now + 300 }; ok(BossHelpers.onMSDP() and math.abs(BossHelpers.remaining() - 300) < 0.01, "the MSDP package's copy works too")
+MSDP = nil
+
 print("\nBossHelpers: ALL PASSED")

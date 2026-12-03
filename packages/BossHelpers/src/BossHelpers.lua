@@ -1,8 +1,10 @@
 -- BossHelpers: counts down to CKMud's boss respawn. Type `boss help` for commands.
 --
--- `uptime` prints "Boss Respawn: 16 min 35 sec remaining". This package turns that
--- into a countdown, warns before the respawn, and re-checks `uptime` by itself after
--- each respawn (and after you log in) so the next countdown starts on its own.
+-- With the MSDP package installed, the server reports the next respawn itself
+-- (BOSS_RESPAWN_AT), so the countdown is exact and nothing is sent. Without it, `uptime`
+-- prints "Boss Respawn: 16 min 35 sec remaining": the package asks it quietly after each
+-- respawn (and after you log in) and turns that into the countdown. Either way it warns
+-- before the respawn.
 BossHelpers = BossHelpers or BossTimer or {}
 BossTimer = BossHelpers                    -- the package used to be called BossTimer: old scripts keep working
 local BT = BossHelpers
@@ -75,7 +77,7 @@ end
 function BT.onRespawnLine(text)
   local secs = BT.parse(text)
   if not secs then return end
-  BT.checkingAt = nil
+  BT.checkingAt, BT.viaMSDP = nil, false
   BT.startCountdown(secs, false)
 end
 
@@ -86,9 +88,35 @@ function BT.respawned()
   at(BT.recheck, function() BT.check(true) end)  -- ...uptime will say exactly
 end
 
+-- ---------------------------------------------------------------- MSDP
+-- The next respawn (epoch seconds) as the server reports it, when it's still ahead: Mudlet's
+-- own msdp table (filled once the MSDP package subscribes), else the MSDP package's copy
+function BT.msdpRespawn()
+  local raw = type(rawget(_G, "msdp")) == "table" and rawget(_G, "msdp").BOSS_RESPAWN_AT
+  local P = rawget(_G, "MSDP")
+  local v = tonumber(raw) or (type(P) == "table" and tonumber(P.boss_respawn_at)) or nil
+  if v and v > getEpoch() then return v end
+end
+
+-- Count down to what MSDP says; true if it said anything
+function BT.onMSDP()
+  local v = BT.msdpRespawn()
+  if not v then return false end
+  BT.viaMSDP = true
+  if not (BT.respawnAt and not BT.estimated and math.abs(BT.respawnAt - v) < 2) then
+    BT.checkingAt = nil
+    BT.startCountdown(v - getEpoch(), false)
+  end
+  return true
+end
+
+registerNamedEventHandler("BossHelpers", "msdp", "msdp.BOSS_RESPAWN_AT", function() BT.onMSDP() end)
+
 -- ---------------------------------------------------------------- asking `uptime`
--- quiet = hide the uptime block on screen (automatic checks)
+-- quiet = hide the uptime block on screen (automatic checks). Automatic checks use MSDP
+-- instead when it knows the respawn.
 function BT.check(quiet)
+  if quiet and BT.onMSDP() then return end
   BT.quiet = quiet or false
   BT.checkingAt = getEpoch()
   send("uptime", false)
@@ -430,7 +458,8 @@ function BT.command(cmd, arg)
   if cmd == nil then
     local left = BT.remaining()
     if left then
-      info("white", "Bosses respawn in " .. (BT.estimated and ("~" .. BT.fmt(left) .. " (estimated, uptime not checked yet)") or BT.fmt(left)))
+      info("white", "Bosses respawn in " .. (BT.estimated and ("~" .. BT.fmt(left) .. " (estimated, uptime not checked yet)")
+        or (BT.fmt(left) .. (BT.viaMSDP and " (from MSDP)" or ""))))
     else
       info("white", "Respawn time unknown - type uptime (or boss check)")
     end
