@@ -169,6 +169,13 @@ function AutoBuff:_registerCastTriggers()
     end
 end
 
+-- A buff seen working (cast message, or in AFFECTS) is never skipped, whatever LEARNED_SKILLS says
+function AutoBuff:_markWorked(skill)
+    self._worked = self._worked or {}
+    self._worked[skill] = true
+    if self._skipped then self._skipped[skill] = nil end
+end
+
 -- Called when the MUD confirms a buff has activated.
 -- Sets the precise castAt timestamp, overriding the optimistic one set in rebuff/castAll.
 -- Also fires for manual casts (user types 'focus energy' directly).
@@ -177,6 +184,7 @@ function AutoBuff:onActivate(skill)
     -- treating a missing-from-AFFECTS as an expiry. Also resets castAt so the
     -- countdown starts from now rather than staying in "any moment" state.
     self.status[skill] = { active = true, castAt = os.time() }
+    self:_markWorked(skill)
     if BuffWindow and BuffWindow.visible then BuffWindow:refresh() end
 end
 
@@ -207,8 +215,7 @@ function AutoBuff:rebuff(skill)
         if not self.allowInCombat[skill] and self:_inCombat() then
             -- paused during combat; retry timer will recast after the fight ends
         else
-            self:_cast(skill)
-            if not self.castMsgs[skill] then
+            if self:_cast(skill) and not self.castMsgs[skill] then
                 self.status[skill] = { active = true, castAt = now }
                 if BuffWindow and BuffWindow.visible then BuffWindow:refresh() end
             end
@@ -228,6 +235,14 @@ end
 -- itemCmds wraps that command with hold/remove/rewear for when the instrument
 -- isn't already equipped.
 function AutoBuff:_cast(skill)
+    if not self:_canCast(skill) then
+        self._skipped = self._skipped or {}
+        if not self._skipped[skill] then
+            self._skipped[skill] = true
+            cecho(f"\n<yellow>Auto buff: skipping '<sky_blue>{skill}<reset><yellow>': it isn't in your learned skills (MSDP).<reset>\n")
+        end
+        return false
+    end
     local cmd = self.castCmds[skill] or string.format("focus '%s'", skill)
     local ic  = self.itemCmds[skill]
     if ic then
@@ -238,6 +253,29 @@ function AutoBuff:_cast(skill)
     else
         send(cmd)
     end
+    return true
+end
+
+-- Your learned skills from MSDP LEARNED_SKILLS (lowercase); nil until the server sends them
+function AutoBuff:_learned()
+    local raw = (msdp or {}).LEARNED_SKILLS
+    if type(raw) ~= "string" or raw == "" then return nil end
+    local list = {}
+    for item in raw:gmatch("[^,]+") do list[#list + 1] = item:match("^%s*(.-)%s*$"):lower() end
+    return list
+end
+
+-- False only when MSDP lists your skills and this one isn't there. focus takes the start of a
+-- name ('demonic' for demonic will), so a learned skill starting with it counts. Buffs cast
+-- another way (setcmd: protection ballad) are always allowed.
+function AutoBuff:_canCast(skill)
+    if self.castCmds[skill] or (self._worked or {})[skill] then return true end
+    local learned = self:_learned()
+    if not learned then return true end
+    for _, s in ipairs(learned) do
+        if s:sub(1, #skill) == skill then return true end
+    end
+    return false
 end
 
 function AutoBuff:_inCombat()
@@ -265,6 +303,7 @@ function AutoBuff:_onAffects()
         local key = self:_getAffectsKey(skill)
         local st  = self.status[skill]
         if active[key] then
+            self:_markWorked(skill)
             if not (st and st.active) then
                 -- MSDP says it's up but we didn't know; confirm status.
                 -- Preserve castAt if we have it (same session); otherwise nil —
@@ -284,10 +323,9 @@ function AutoBuff:_onAffects()
                 self.status[skill] = { active = false, expiredAt = now }
                 changed = true
                 if self.enabled and (self.allowInCombat[skill] or not self:_inCombat()) then
-                    self:_cast(skill)
                     -- For no-cast-message skills, stamp castAt now so the countdown
                     -- is correct when MSDP confirms the buff is active again.
-                    if not self.castMsgs[skill] then
+                    if self:_cast(skill) and not self.castMsgs[skill] then
                         self.status[skill].castAt = now
                     end
                 end
@@ -309,6 +347,7 @@ end
 function AutoBuff:_onCopyover()
     pcall(sendMSDP, "REPORT", "AFFECTS")
     pcall(sendMSDP, "REPORT", "OPPONENT_LEVEL")
+    pcall(sendMSDP, "REPORT", "LEARNED_SKILLS")
 end
 
 -- Override the cast command for a skill that doesn't use the standard 'focus <skill>'.
@@ -383,10 +422,10 @@ function AutoBuff:castAll()
         if not self.allowInCombat[skill] and inCombat then
             -- skip — will recast when combat ends
         else
-            self:_cast(skill)
-            if not self.castMsgs[skill] then
+            local sent = self:_cast(skill)
+            if sent and not self.castMsgs[skill] then
                 self.status[skill] = { active = true, castAt = now }
-            else
+            elseif sent then
                 self.status[skill] = nil
             end
         end
@@ -416,9 +455,9 @@ function AutoBuff:_retryExpired()
                     self.status[skill] = nil
                     st = nil
                 end
-                table.insert(retrying, skill)
-                self:_cast(skill)
-                if not self.castMsgs[skill] then
+                local sent = self:_cast(skill)
+                if sent then table.insert(retrying, skill) end
+                if sent and not self.castMsgs[skill] then
                     self.status[skill] = { active = true, castAt = now }
                 end
             end
@@ -475,6 +514,9 @@ function AutoBuff:add(skill)
     table.insert(self.desired, skill)
     self:save()
     cecho(f"\n<green>Added '{skill}' to desired list.\n")
+    if not self:_canCast(skill) then
+        cecho(f"<yellow>  '{skill}' isn't in your learned skills (MSDP), so it won't be cast until you learn it.<reset>\n")
+    end
     if BuffWindow and BuffWindow.visible then BuffWindow:refresh() end
 end
 
@@ -602,8 +644,9 @@ function AutoBuff:showBuffs()
             for _, skill in ipairs(skills) do
                 local desired = inDesired[skill] and "<green>[+]<reset>" or "   "
                 local cast    = self.castMsgs[skill] and "<cyan>[C]<reset>" or "   "
-                cecho(string.format("%s%s <sky_blue>%-20s<reset> <white>%s<reset>\n",
-                    desired, cast, skill, self.known[skill] or self.custom[skill] or ""))
+                local note = self:_canCast(skill) and "" or "<ansiLightBlack>(not learned) <reset>"
+                cecho(string.format("%s%s <sky_blue>%-20s<reset> %s<white>%s<reset>\n",
+                    desired, cast, skill, note, self.known[skill] or self.custom[skill] or ""))
             end
             cecho(sep)
         end
@@ -619,6 +662,7 @@ registerNamedEventHandler("Buffs", "AutoBuff.connect", "sysConnectionEvent", fun
     if AutoBuff.enabled then AutoBuff:_startRetryTimer() end
     pcall(sendMSDP, "REPORT", "AFFECTS")
     pcall(sendMSDP, "REPORT", "OPPONENT_LEVEL")
+    pcall(sendMSDP, "REPORT", "LEARNED_SKILLS")
 end)
 
 registerNamedEventHandler("Buffs", "AutoBuff.affects", "msdp.AFFECTS", function()
@@ -634,11 +678,12 @@ registerNamedEventHandler("Buffs", "AutoBuff.combatEnd", "msdp.OPPONENT_LEVEL", 
         if not AutoBuff.allowInCombat[skill] then
             local st = AutoBuff.status[skill]
             if not st or not st.active then
-                AutoBuff:_cast(skill)
-                if not AutoBuff.castMsgs[skill] then
-                    AutoBuff.status[skill] = { active = true, castAt = now }
+                if AutoBuff:_cast(skill) then
+                    if not AutoBuff.castMsgs[skill] then
+                        AutoBuff.status[skill] = { active = true, castAt = now }
+                    end
+                    recast = true
                 end
-                recast = true
             end
         end
     end
@@ -653,3 +698,4 @@ AutoBuff:_stopRetryTimer()
 if AutoBuff.enabled then AutoBuff:_startRetryTimer() end
 pcall(sendMSDP, "REPORT", "AFFECTS")
 pcall(sendMSDP, "REPORT", "OPPONENT_LEVEL")
+pcall(sendMSDP, "REPORT", "LEARNED_SKILLS")

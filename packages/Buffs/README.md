@@ -18,3 +18,9 @@ Knows Energy Shield, Zanzoken, Regenerate, Swiftness, Gigantification, Hasshuken
 Force, Resonance, Hakai Barrier, Forcefield, Barrier, Infravision, Invigorate, Kino Tsurugi,
 Wrathful Fury, Demonic Will, Celestial Shield, Divine Judgement, Celestial Drain, Tremor Pulse,
 Kenjutsu and Protection Ballad. Recasts after a copyover too.
+
+It reads your active buffs from MSDP (`AFFECTS`) and recasts the moment one drops off; the
+expire messages are a backup. When MSDP sends your learned skills (`LEARNED_SKILLS`), a buff you
+haven't learned is skipped instead of being retried every 3 minutes (said once), `autobuff add`
+warns about it, and `autobuff buffs` marks it "(not learned)". A buff seen working is never
+skipped.

@@ -46,7 +46,7 @@ I.session = false               -- a training session is running
 I.readyAt = nil                 -- epoch the cooldown ends (nil: none known)
 I.at = nil                      -- "gravity" | "chamber" | nil (unknown, e.g. after a Gumshoe case)
 I.sleeping = false
-I.fatigue = nil                 -- % from the prompt (Fatigue: 12%)
+I.fatigue = nil                 -- % tired, as the prompt shows it (Fatigue: 12%), or from MSDP
 I.lastSenzu = I.lastSenzu or nil
 
 local function info(color, msg) cecho("\n<" .. color .. ">[ift] <white>" .. msg .. "\n") end
@@ -127,6 +127,7 @@ end
 function I.start()
   if I.on then return info("white", "Already training. ift stop to stop.") end
   I.on, I.at, I.starting, I.gumPaused = true, nil, nil, nil
+  I.onMSDP()                                  -- fatigue right away when MSDP knows it
   local g = gum()
   if g and g.running then
     I.gumPaused = true
@@ -209,16 +210,36 @@ local function sessionOver(cooldown)
   I.release()
 end
 
+-- A new fatigue % (0 = rested): mid-session, a senzu once it's high
+local function setFatigue(pct)
+  I.fatigue = pct
+  if I.on and I.session and I.senzuAt and I.fatigue >= I.senzuAt and senzuReady() then I.senzu() end
+end
+
+-- MSDP sends what's left (FATIGUE of FATIGUE_MAX, 767/767 when rested); the prompt shows how
+-- tired you are. Mudlet's own msdp table first (fresh in the msdp.FATIGUE event), else the
+-- MSDP package's copy. nil without MSDP: then the prompt is the only source.
+function I.msdpFatigue()
+  local m, P = rawget(_G, "msdp"), rawget(_G, "MSDP")
+  local left, max
+  if type(m) == "table" then left, max = tonumber(m.FATIGUE), tonumber(m.FATIGUE_MAX) end
+  if not (left and max) and type(P) == "table" and type(P.Player) == "table" then
+    left, max = tonumber(P.Player.Fatigue), tonumber(P.Player.MaxFatigue)
+  end
+  if left and max and max > 0 then return math.floor(100 - left / max * 100 + 0.5) end
+end
+
+function I.onMSDP()
+  local pct = I.msdpFatigue()
+  if pct then setFatigue(pct) end
+end
+
 local reading = nil   -- what a `trans` block said, applied at its end
 function I.line(l)
   if type(l) ~= "string" then return end
 
   local fat = l:match("^%[Pl: [^|]*|[^|]*| Fatigue: (%d+)%%")
-  if fat then
-    I.fatigue = tonumber(fat)
-    if I.on and I.session and I.senzuAt and I.fatigue >= I.senzuAt and senzuReady() then I.senzu() end
-    return
-  end
+  if fat then return setFatigue(tonumber(fat)) end
 
   local form = l:match("^You sit down and begin focused training on your (%a+) Form%.")
   if form then
@@ -358,6 +379,8 @@ end
 -- ---------------------------------------------------------------- events
 if type(registerNamedEventHandler) == "function" then
   registerNamedEventHandler("IcerTrain", "ift gumshoe starting", "gumshoe.repeat.starting", I.gumshoeStarting)
+  registerNamedEventHandler("IcerTrain", "ift fatigue", "msdp.FATIGUE", function() I.onMSDP() end)
+  registerNamedEventHandler("IcerTrain", "ift fatigue max", "msdp.FATIGUE_MAX", function() I.onMSDP() end)
   registerNamedEventHandler("IcerTrain", "ift gumshoe done", "gumshoe.repeat.done", I.gumshoeDone)
   registerNamedEventHandler("IcerTrain", "ift uninstall", "sysUninstallPackage", function(_, name)
     if name == "IcerTrain" then I.stop(true) end

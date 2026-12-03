@@ -173,4 +173,17 @@ feed("You have already mastered your True Form at 100%.")
 expect("transform golden | transform train", "\"already mastered\": on to the next form")
 
 ift.command("status"); ift.command("help"); ift.command("stop")
+-- MSDP: fatigue left of max -> % tired, like the prompt
+local function ok(c, what) assert(c, what); print("OK  " .. what) end
+ift.fatigue = nil
+msdp = { FATIGUE = "767", FATIGUE_MAX = "767" }; handlers["msdp.FATIGUE"]()
+ok(ift.fatigue == 0, "MSDP 767 of 767 left is 0% tired")
+msdp.FATIGUE = "761"; handlers["msdp.FATIGUE"]()
+ok(ift.fatigue == 1, "761 of 767 rounds to 1%")
+msdp.FATIGUE = "100"; handlers["msdp.FATIGUE"]()
+ok(ift.fatigue == 87, "100 of 767 left is 87% tired")
+msdp = nil; MSDP = { Player = { Fatigue = 383, MaxFatigue = 767 } }; ift.onMSDP()
+ok(ift.fatigue == 50, "the MSDP package's copy works too")
+MSDP = nil; ift.fatigue = 7; ift.onMSDP(); ok(ift.fatigue == 7, "no MSDP: fatigue stays as the prompt said")
+
 print("\nIcerTrain: ALL PASSED")

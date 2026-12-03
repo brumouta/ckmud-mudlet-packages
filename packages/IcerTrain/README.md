@@ -9,7 +9,7 @@ stops once Black Form is mastered (nothing left to train until your next remort 
 
 `lua installPackage("https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/IcerTrain.mpackage")`
 
-It doesn't need the MSDP package: fatigue comes from your prompt. `ift update` updates IcerTrain.
+It doesn't need the MSDP package: fatigue comes from your prompt (`Fatigue: 12%`). With MSDP installed it reads fatigue from the server instead, so it keeps working with a prompt that doesn't show fatigue. `ift update` updates IcerTrain.
 
 ## Usage
 
