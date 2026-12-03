@@ -139,4 +139,21 @@ saved["/profile/AutoBuff_data.lua"].since = { barrier = os.time() - 99999 }
 AutoBuff = nil; dofile("packages/Buffs/src/scripts/Buffs.lua")
 ok(AutoBuff.status.barrier == nil, "a cast time older than the buff lasts is dropped")
 
+-- heal tick from the prompt's game hour
+local realTime, T = os.time, 10000
+os.time = function() return T end
+A = AutoBuff; A.healTickAt = nil; A._gameHour = nil
+A:_onGameHour(17); ok(A.healTickAt == nil, "the first hour seen is only a reference")
+T = 10003; A:_onGameHour(17); T = 10005; A:_onGameHour(18)
+ok(A.healTickAt == 10005, "the hour changes 2 s after the last prompt: that's the tick")
+T = 10040; A:_onGameHour(18); T = 10085; A:_onGameHour(19)
+ok(A.healTickAt == 10005, "a new hour after a 45 s gap the countdown already covers: kept")
+T = 10164; A:_onGameHour(19); T = 10167; A:_onGameHour(20)
+ok(A.healTickAt == 10167, "a fresh hour change re-anchors the countdown (drift fixed)")
+T = 10180; A:_onGameHour(20); T = 10250; A:_onGameHour(21)
+ok(A.healTickAt == 10167, "after a quiet spell, a tick the countdown already expects there is kept")
+A.healTickAt = 9000; T = 10360; A:_onGameHour(21); T = 10400; A:_onGameHour(22)
+ok(A.healTickAt == 10400, "a 40 s quiet spell the countdown has no tick in: the new hour is used")
+os.time = realTime
+
 print("\nBuffs: ALL PASSED")

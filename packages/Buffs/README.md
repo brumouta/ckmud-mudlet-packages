@@ -47,3 +47,8 @@ is tried while the other is up.
 **Long buffs** (Lasting Focus adds up to 160 minutes): durations are relearned at every expiry,
 the window shows hours ("2h 41m"), and cast times are saved, so a restart of Mudlet keeps the
 countdown. MSDP confirms the buff or recasts it as soon as it reconnects.
+
+**Heal tick** (in the window): the game hour in your prompt (`[Time: 18:00]`) changes on every
+heal tick, so each new hour resets the countdown, along with the dawn, dusk and isolation chamber
+lines. After a quiet spell with no prompt, the new hour is only used if the countdown doesn't
+already put a tick in that spell.

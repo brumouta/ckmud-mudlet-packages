@@ -559,9 +559,29 @@ end
 
 -- Called by the heal-tick triggers (same patterns as the healTick package).
 -- Records the timestamp so BuffWindow can display a live countdown to the next tick.
-function AutoBuff:_onHealTick()
-    self.healTickAt = os.time()
+function AutoBuff:_onHealTick(at)
+    self.healTickAt = at or os.time()
     if BuffWindow and BuffWindow.visible then BuffWindow:refresh() end
+end
+
+AutoBuff.TICK = 75  -- seconds per game hour: the heal tick
+
+-- The prompt's "[Time: 18:00]": the game hour changes on every heal tick, so this catches the
+-- ticks the message triggers (dawn, dusk, isolation chamber) never see. A prompt only comes
+-- with output, so a new hour after a quiet spell means the tick was somewhere in that spell:
+-- trusted when the last prompt was a few seconds ago, otherwise only used when the countdown
+-- doesn't already put a tick in that spell.
+function AutoBuff:_onGameHour(hour)
+    local now = os.time()
+    local lastHour, lastAt = self._gameHour, self._gameHourAt
+    self._gameHour, self._gameHourAt = hour, now
+    if lastHour == nil or hour == lastHour then return end
+    if now - lastAt <= 5 or not self.healTickAt then
+        return self:_onHealTick(now)
+    end
+    local since = now - self.healTickAt
+    local predicted = self.healTickAt + since - since % self.TICK   -- last tick by the countdown
+    if predicted < lastAt then self:_onHealTick(now) end
 end
 
 -- Called on hotboot/copyover recovery. Re-subscribes to MSDP variables that

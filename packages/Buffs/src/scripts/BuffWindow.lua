@@ -152,8 +152,8 @@ function BuffWindow:refresh()
 
     local tickStr
     if AutoBuff.healTickAt then
-        local elapsed   = (os.time() - AutoBuff.healTickAt) % 75
-        local remaining = 75 - elapsed
+        local elapsed   = (os.time() - AutoBuff.healTickAt) % AutoBuff.TICK
+        local remaining = AutoBuff.TICK - elapsed
         local tickColor = remaining <= 10 and "red" or (remaining <= 25 and "yellow" or "green")
         tickStr = string.format("<slate_grey>  heal tick<reset>: <%s>%ds<reset>", tickColor, remaining)
     else
