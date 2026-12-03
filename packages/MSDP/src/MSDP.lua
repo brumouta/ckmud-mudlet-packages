@@ -291,6 +291,14 @@ for name in pairs(GMCP_HANDLERS) do
 end
 
 -- ---------------------------------------------------------------- start up
+-- The old CK Score package forced GMCP off on every connect ("Reconnecting to fix Mudlet Protocol
+-- Settings": GMCP, MSP and MSSP off, MNES on, then a reconnect). Its handlers can outlive an
+-- upgrade in Mudlet's memory, so drop them by name (nothing happens if they aren't there).
+if type(deleteNamedEventHandler) == "function" then
+  pcall(deleteNamedEventHandler, "Score", "Enforce Protocols")
+  pcall(deleteNamedEventHandler, "Score", "Enforce Protocols on Install")
+end
+
 registerNamedEventHandler("MSDP", "connect", "sysConnectionEvent", function()
   M.Inventory, M.gmcpSeen = nil, {}
   M:report()

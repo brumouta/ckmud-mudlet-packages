@@ -2,6 +2,14 @@
 -- numbers, appends damage at every boost level, item tier, heal, training hints and gauntlet
 -- runs, and adds the room's gravity against your max to the prompt.
 -- Every number comes from the MSDP package (base PL too: it reads it from `score`).
+
+-- The old CK Score package forced GMCP off on every connect ("Reconnecting to fix Mudlet Protocol
+-- Settings": GMCP, MSP and MSSP off, MNES on, then a reconnect). Its handlers can outlive an
+-- upgrade in Mudlet's memory, so drop them by name (nothing happens if they aren't there).
+if type(deleteNamedEventHandler) == "function" then
+  pcall(deleteNamedEventHandler, "Score", "Enforce Protocols")
+  pcall(deleteNamedEventHandler, "Score", "Enforce Protocols on Install")
+end
 sc = sc or {}
 local S = sc
 

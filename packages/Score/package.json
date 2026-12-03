@@ -1,6 +1,6 @@
 {
   "name": "Score",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "title": "A richer score sheet for CKMud",
   "description": "Rewrites the Ki/GodKi/BioMass/Heat percentages on `score` into real numbers and adds damage at every boost level, item tier, heal, training hints and gauntlet runs, plus gravity on the prompt. Needs the MSDP package. Type `sc help`.",
   "author": "fried",

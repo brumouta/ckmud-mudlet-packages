@@ -15,6 +15,8 @@ local function gmcpIn(path, value)             -- the server sends one GMCP mess
   t[parts[#parts]] = value
   raiseEvent("gmcp." .. path)
 end
+DELETED = {}
+function deleteNamedEventHandler(user, name) DELETED[#DELETED + 1] = user .. "/" .. name end
 function registerNamedEventHandler(_, name, event, fn)
   handlers[event] = handlers[event] or {}
   handlers[event][name] = fn
@@ -160,4 +162,5 @@ MSDP.command("help"); MSDP.command("status"); MSDP.command("show"); MSDP.command
 ok(LOG:find("Room.Info") and LOG:find("Inventory") and LOG:find("area=West City", 1, true), "msdp show and msdp gmcp")
 ok(LOG:find("boss_respawn_at=1796261080", 1, true), "msdp show lists the server fields (boss respawn)")
 ok(LOG:find("Last update: 2s ago") and LOG:find("Name: Vorrac"), "msdp status")
+ok(DELETED[1] == "Score/Enforce Protocols" and DELETED[2] == "Score/Enforce Protocols on Install", "drops the old Score's GMCP-off handlers")
 print("\nMSDP: ALL PASSED")
