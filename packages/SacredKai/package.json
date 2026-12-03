@@ -1,0 +1,47 @@
+{
+  "name": "SacredKai",
+  "version": "1.0.0",
+  "title": "Sacred Kai trials (Resonance, Conviction)",
+  "description": "Does the trials in the Sacred World of the Kais: Resonance (the seven spirits' hints, then the seven crystals in order) and Conviction (the four relics onto their pedestals). Type `skai help`.",
+  "author": "Vorrac",
+  "scripts": [
+    {
+      "name": "SacredKai",
+      "file": "src/SacredKai.lua"
+    }
+  ],
+  "aliases": [
+    {
+      "name": "skai",
+      "regex": "^skai(?:\\s+(\\w+)(?:\\s+(.+))?)?$",
+      "script": "if matches[2] == \"update\" then return CKMudUpdate(\"SacredKai\") end\nlocal function arg(s) if s and s ~= \"\" then return s end end\nskai.command(arg(matches[2]), arg(matches[3]))"
+    }
+  ],
+  "triggers": [
+    {
+      "name": "SacredKai",
+      "folder": true,
+      "children": [
+        {
+          "name": "skai Every line",
+          "patterns": [
+            {
+              "type": "regex",
+              "pattern": "^.*$"
+            }
+          ],
+          "script": "skai.line(type(matches) == \"table\" and matches[1] or line)"
+        }
+      ]
+    }
+  ],
+  "plugin": {
+    "id": "sacred-kai",
+    "name": "Sacred Kai trials",
+    "help": "skai help",
+    "stop": "skai stop",
+    "control": [
+      "movement"
+    ]
+  }
+}

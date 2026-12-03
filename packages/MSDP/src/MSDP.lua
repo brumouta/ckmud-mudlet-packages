@@ -3,18 +3,26 @@
 -- Other packages read the values from these tables (numbers already converted):
 --   MSDP.Player   Pl MaxPl BasePl Ki MaxKi GK MaxGK Fatigue MaxFatigue Level Zenni Tokens
 --                 EPoints Hitroll Damroll Armor MaxGravity UBS LBS DarkEnergy MaxDarkEnergy
---                 Hunger Thirst Rage ComboHistory Affects name race
+--                 Hunger Thirst Rage ComboHistory Affects name race Tails BuffMastery
+--                 HasAllDragonballs (true/false) LearnedSkills
 --                 Stats.{STR,INT,WIS,SPD,CON}  BaseStats.{STR,INT,WIS,SPD,CON}
---   MSDP.Room     Gravity vnum
+--   MSDP.Room     Gravity vnum name area, and from GMCP Room.Info every field it sends,
+--                 Room.chars (Room.Chars) and Room.items (Room.Items)
 --   MSDP.Target   name level Health MaxHealth
---   MSDP.cmd_stack, MSDP.raw[<VARIABLE>] (anything not listed above, as the server sent it)
+--   MSDP.Inventory  GMCP Char.Inv: { [key] = { key, name, count, ... } }  (nil until the first list)
+--   MSDP.Equip      GMCP Char.Equip: the worn items
+--   MSDP.cmd_stack, MSDP.server_id, MSDP.update_time, MSDP.world_time
+--   MSDP.raw[<VARIABLE>] (anything not listed above, as the server sent it)
 -- and these events:
---   MSDP.changed (kind, field, value)   kind = Player | Stats | BaseStats | Room | Target | MSDP | raw
+--   MSDP.changed (kind, field, value)   kind = Player | Stats | BaseStats | Room | Target | MSDP |
+--                                       Inventory | Equip | raw
 --   MSDP.tick                           the server's update tick (UPDATE_EPOCH)
 --   MSDP.loaded                         this package (re)loaded; copy everything again
 -- and these functions:
 --   MSDP:report()        (re)subscribe to every variable
 --   MSDP:last_update()   seconds since the last server tick
+--   MSDP.carrying(text)  how many items whose name contains `text` you carry (GMCP), or nil
+--   MSDP.mastered(buff)  whether BUFF_MASTERY lists that buff
 --
 -- The MUD no longer sends CHARACTER_NAME, RACE or BASE_PL, so those come from your
 -- `score` sheet instead; if the server ever sends them again, its values win.
@@ -31,7 +39,7 @@ M.raw       = M.raw or {}
 M.debug     = M.debug or false
 
 -- The variables we know how to convert: VARIABLE = { table, field, kind of value }
-local NUM, STR = "number", "string"
+local NUM, STR, BOOL = "number", "string", "boolean"
 M.MAP = {
   POWERLEVEL = { "Player", "Pl", NUM },           POWERLEVEL_MAX = { "Player", "MaxPl", NUM },
   BASE_PL = { "Player", "BasePl", NUM },          LEVEL = { "Player", "Level", NUM },
@@ -53,6 +61,12 @@ M.MAP = {
   OPPONENT_NAME = { "Target", "name", STR },      OPPONENT_LEVEL = { "Target", "level", NUM },
   OPPONENT_HEALTH = { "Target", "Health", NUM },  OPPONENT_HEALTH_MAX = { "Target", "MaxHealth", NUM },
   CMD_STACK = { "MSDP", "cmd_stack", NUM },
+  AREA_NAME = { "Room", "area", STR },            ROOM_NAME = { "Room", "name", STR },
+  LUCKY_TAILS = { "Player", "Tails", NUM },       BUFF_MASTERY = { "Player", "BuffMastery", STR },
+  HAS_ALL_DRAGONBALLS = { "Player", "HasAllDragonballs", BOOL },
+  LEARNED_SKILLS = { "Player", "LearnedSkills", STR },
+  SERVER_ID = { "MSDP", "server_id", STR },       UPDATE_TIME = { "MSDP", "update_time", STR },
+  WORLD_TIME = { "MSDP", "world_time", STR },
 }
 for _, stat in ipairs({ "STR", "INT", "WIS", "SPD", "CON" }) do
   M.MAP[stat] = { "Stats", stat, NUM }
@@ -66,6 +80,7 @@ table.sort(M.KNOWN)
 
 local function tableFor(kind)
   if kind == "Player" or kind == "Room" or kind == "Target" then return M[kind] end
+  if kind == "Inventory" or kind == "Equip" then return {} end   -- set by the GMCP handlers
   if kind == "Stats" or kind == "BaseStats" then return M.Player[kind] end
   if kind == "MSDP" then return M end
   return M.raw
@@ -92,6 +107,10 @@ local function convert(name)
   end
   if map[3] == NUM then
     value = tonumber((tostring(value or ""):gsub(",", "")))
+  elseif map[3] == BOOL then
+    local v = tostring(value or ""):lower()
+    if v == "" then return end
+    value = v == "1" or v == "true" or v == "yes"
   elseif value == "" and map[1] == "Player" and (map[2] == "name" or map[2] == "race") then
     return                                    -- an empty character name/race isn't information
                                               -- (an empty OPPONENT_NAME is: it means no target)
@@ -164,12 +183,114 @@ function M.fromScore(field, text)
   end
 end
 
+-- ---------------------------------------------------------------- GMCP
+-- CKMud also sends GMCP, the packages the CKMud client asks for. Mudlet keeps it in its `gmcp`
+-- table; this copies the useful parts next to the MSDP values.
+M.GMCP = { "Room 1", "Room.Casino 1", "Room.Chars 1", "Room.Combat 1", "Room.Items 1",
+           "Char.Equip 1", "Char.Inv 1", "Trade 1", "Help 1" }
+M.gmcpSeen = M.gmcpSeen or {}                 -- module -> { count, at }
+
+function M.gmcpSupports()
+  if type(sendGMCP) ~= "function" then return end
+  local q = {}
+  for i, v in ipairs(M.GMCP) do q[i] = '"' .. v .. '"' end
+  sendGMCP("Core.Supports.Add [" .. table.concat(q, ", ") .. "]")
+end
+
+local function gmcpValue(path)
+  local t = gmcp
+  for part in path:gmatch("[^%.]+") do
+    if type(t) ~= "table" then return nil end
+    t = t[part]
+  end
+  return t
+end
+
+function M.onRoomInfo(data)
+  if type(data) ~= "table" then return end
+  M.Room.info = data
+  for k, v in pairs(data) do
+    if type(k) == "string" and type(v) ~= "table" then
+      if k == "vnum" then v = tonumber(v) or v end
+      if M.Room[k] ~= v then M.set("Room", k, v) end
+    end
+  end
+end
+
+-- Char.Inv.List is the whole inventory; Char.Inv.Delta adds, updates and removes stacks by key.
+-- A delta that doesn't fit what we have means we missed something: drop it until the next list.
+function M.onInventory(kind, data)
+  if type(data) ~= "table" then return end
+  if kind == "List" then
+    local inv = {}
+    for _, s in ipairs(data.stacks or {}) do
+      if type(s) == "table" and s.key ~= nil then inv[s.key] = s end
+    end
+    M.Inventory = inv
+  elseif M.Inventory then
+    local inv = M.Inventory
+    for _, list in ipairs({ data.add or {}, data.update or {} }) do
+      for _, s in ipairs(list) do if type(s) == "table" and s.key ~= nil then inv[s.key] = s end end
+    end
+    for _, key in ipairs(data.remove or {}) do inv[key] = nil end
+  else
+    return
+  end
+  M.set("Inventory", "stacks", M.Inventory)
+end
+
+function M.carrying(text)
+  if not M.Inventory then return nil end
+  text = tostring(text):lower()
+  local n = 0
+  for _, s in pairs(M.Inventory) do
+    if tostring(s.name or ""):lower():find(text, 1, true) then n = n + (tonumber(s.count) or 1) end
+  end
+  return n
+end
+
+function M.mastered(buff)
+  buff = tostring(buff):lower()
+  for name in tostring(M.Player.BuffMastery or ""):lower():gmatch("[^,]+") do
+    if name:match("^%s*(.-)%s*$") == buff then return true end
+  end
+  return false
+end
+
+local GMCP_HANDLERS = {
+  ["Room.Info"] = M.onRoomInfo,
+  ["Room.Chars"] = function(d) if type(d) == "table" then M.set("Room", "chars", d.chars or d) end end,
+  ["Room.Items"] = function(d) if type(d) == "table" then M.set("Room", "items", d.items or d) end end,
+  ["Char.Inv.List"] = function(d) M.onInventory("List", d) end,
+  ["Char.Inv.Delta"] = function(d) M.onInventory("Delta", d) end,
+  ["Char.Equip"] = function(d) if type(d) == "table" then M.Equip = d.items or d; M.set("Equip", "items", M.Equip) end end,
+}
+-- The rest is only counted (msdp gmcp); read it from Mudlet's gmcp table
+for _, name in ipairs({ "Room.Map", "Room.Combat", "Room.Casino", "Trade", "Help" }) do GMCP_HANDLERS[name] = GMCP_HANDLERS[name] or false end
+
+function M.onGMCP(event)
+  local name = event:sub(6)                   -- "gmcp.Room.Info" -> "Room.Info"
+  local seen = M.gmcpSeen[name] or { count = 0 }
+  seen.count, seen.at = seen.count + 1, getEpoch()
+  M.gmcpSeen[name] = seen
+  local fn = GMCP_HANDLERS[name]
+  if fn then fn(gmcpValue(name)) end
+end
+for name in pairs(GMCP_HANDLERS) do
+  registerNamedEventHandler("MSDP", "gmcp." .. name, "gmcp." .. name, M.onGMCP)
+end
+
 -- ---------------------------------------------------------------- start up
-registerNamedEventHandler("MSDP", "connect", "sysConnectionEvent", function() M:report() end)
+registerNamedEventHandler("MSDP", "connect", "sysConnectionEvent", function()
+  M.Inventory, M.gmcpSeen = nil, {}
+  M:report()
+  M.gmcpSupports()
+end)
 
 -- "Copyover recovery complete.": the server restarted and forgot our subscriptions
 function M.onCopyover()
   M:report()
+  M.gmcpSupports()
 end
 
 -- MSDP only reports a variable when it changes, so after a reload replay what is
@@ -179,6 +300,14 @@ function M.seed()
     for name in pairs(msdp) do
       if name == "UPDATE_EPOCH" then M.ticked = true
       elseif name ~= "REPORTABLE_VARIABLES" and type(msdp[name]) ~= "table" then convert(name) end
+    end
+  end
+  -- GMCP snapshots too (the inventory isn't one: its deltas pile up, and MSDP.Inventory
+  -- survives a reload anyway)
+  if type(gmcp) == "table" then
+    for _, name in ipairs({ "Room.Info", "Room.Chars", "Room.Items", "Char.Equip" }) do
+      local v = gmcpValue(name)
+      if v ~= nil then GMCP_HANDLERS[name](v) end
     end
   end
   raiseEvent("MSDP.loaded")
@@ -202,7 +331,8 @@ function M.command(cmd, arg)
     cecho("\n<cyan>MSDP commands:\n")
     cecho("  <yellow>msdp status   <white>What the server is sending, and when it last did\n")
     cecho("  <yellow>msdp show     <white>All current values\n")
-    cecho("  <yellow>msdp report   <white>Subscribe to every variable again\n")
+    cecho("  <yellow>msdp report   <white>Subscribe to every variable again (and GMCP)\n")
+    cecho("  <yellow>msdp gmcp     <white>Which GMCP messages the server has sent\n")
     cecho("  <yellow>msdp debug on|off  <white>Say when updates start arriving\n")
     cecho("  <yellow>msdp update   <white>Update MSDP to the latest release\n")
   elseif cmd == "status" then
@@ -222,14 +352,34 @@ function M.command(cmd, arg)
     show("Player", M.Player, p)
     show("Stats", M.Player.Stats, { "STR", "INT", "WIS", "SPD", "CON" })
     show("BaseStats", M.Player.BaseStats, { "STR", "INT", "WIS", "SPD", "CON" })
-    show("Room", M.Room, { "Gravity", "vnum" })
+    local room = {}
+    for k, v in pairs(M.Room) do if type(v) ~= "table" then room[#room + 1] = k end end
+    table.sort(room)
+    show("Room", M.Room, room)
+    if M.Room.chars then cecho("  <yellow>Here<white> " .. #M.Room.chars .. " characters, " .. #(M.Room.items or {}) .. " items\n") end
+    if M.Inventory then
+      local n = 0
+      for _ in pairs(M.Inventory) do n = n + 1 end
+      cecho("  <yellow>Inventory<white> " .. n .. " stacks   <yellow>Equipped<white> " .. #(M.Equip or {}) .. " items\n")
+    end
     show("Target", M.Target, { "name", "level", "Health", "MaxHealth" })
     local r = {}
     for k in pairs(M.raw) do r[#r + 1] = k end
     table.sort(r)
     show("Other", M.raw, r)
+  elseif cmd == "gmcp" then
+    cecho("\n<cyan>GMCP from the server:\n")
+    local names = {}
+    for name in pairs(M.gmcpSeen) do names[#names + 1] = name end
+    table.sort(names)
+    if #names == 0 then cecho("  <white>Nothing yet. Type msdp report, then move a room.\n") end
+    for _, name in ipairs(names) do
+      local s = M.gmcpSeen[name]
+      cecho(string.format("  <yellow>%-14s<white> %d times, last %ds ago\n", name, s.count, getEpoch() - s.at))
+    end
   elseif cmd == "report" then
     M:report()
+    M.gmcpSupports()
     cecho("\n<white>[MSDP] Subscribed again\n")
   elseif cmd == "debug" and (arg == "on" or arg == "off") then
     M.debug = arg == "on"

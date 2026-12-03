@@ -21,13 +21,14 @@ Self-contained [Mudlet](https://www.mudlet.org/) packages for CKMud: bots, event
 | [Health](packages/Health) | none | *By Penguin.* Your current and max powerlevel from MSDP, for other scripts (`HP`). |
 | [Majerska](packages/Majerska) | `maj help` | Travels to **Majerska's Cursed Canopy** on Earth and kills every boss there, weakest first. |
 | [Cumber](packages/Cumber) | `cumber help` | Does **Chief Rusk's containment assignment** on the Prison Planet: the records, both plates, the vent and the three load cards at the rig. |
+| [SacredKai](packages/SacredKai) | `skai help` | Does the **Sacred Kai trials**: Resonance (seven crystals in the hinted order) and Conviction (four relics onto their pedestals). |
 | [FusionQuest](packages/FusionQuest) | `fus help` | Runs the **West Capital fusion questline**: Doberman's capsules, the Red Ribbon factory, Bulma's jobs, Tongari Tower and Hatchiyack, then King Kai and the dance drills. |
 | [Gumshoe](packages/Gumshoe) | `gum help` | Solves Jaco's **Briefs mansion** party cases: walks the house, searches, questions, opens the sealed rooms and names who did it. Ships as `gumshoe.xml`, one file for Mudlet and the CKMud client. |
 | [CryonFarm](packages/CryonFarm) | `cryon help` | Farms the **Confession of Cryon Frigidus** in Iceria's hidden lab: the four DNA samples, the fields and the smack. |
 | [Gogeta](packages/Gogeta) | `gog help` | Loops **Kami's timeline portal**: counts your Essences and Diamonds, hands them to Kami, kills SSJ4 Goku, SSJ4 Vegeta and Gogeta, fights off rivals, repeats. Also buys Essences from the event shop. |
 | [ZenoButton](packages/ZenoButton) | `zb help`, `pb` | The **Zeno Button** shortcuts: `pbe`, `pbv`, `pbn`, `pbk` and `pbi` take you to the Earth, Vegeta, Namek, Konats or Iceria vortex from anywhere. Replaces the old Zeno Button module. |
 
-Install only the ones you want, plus **MSDP**: Autolearn, Chores, KaiokenTrain, Score and DataLords2 need it, and Casino uses it when it's there. FriezaQuest, YamoshiSpawn, BossHelpers, Gumshoe, CryonFarm, Gogeta, MoroQuest, Majerska, Cumber, FusionQuest, ZenoButton and IcerTrain work without it.
+Install only the ones you want, plus **MSDP**: Autolearn, Chores, KaiokenTrain, Score and DataLords2 need it, and Casino uses it when it's there. FriezaQuest, YamoshiSpawn, BossHelpers, Gumshoe, CryonFarm, Gogeta, MoroQuest, Majerska, Cumber, FusionQuest, ZenoButton, IcerTrain and SacredKai work without it.
 
 ## Installing
 
@@ -62,7 +63,7 @@ it, they stop and say so.
 
 In the catalog: AutoBuff (the timers window is Mudlet only), BossHelpers (its window too), Casino,
 Chores, CryonFarm, Cumber, FriezaQuest, FusionQuest, Gogeta, Gumshoe, IcerTrain, KaiokenTrain,
-Majerska, MoroQuest, YamoshiSpawn and ZenoButton. Not in it: Autolearn and DataLords2 (the client
+Majerska, MoroQuest, SacredKai, YamoshiSpawn and ZenoButton. Not in it: Autolearn and DataLords2 (the client
 has official plugins of those names), Chat and Health (Mudlet windows and multi-line triggers),
 MSDP (built into the client) and Score (it hides and rewrites the score sheet, which the client
 can't do).

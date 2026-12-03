@@ -1,8 +1,8 @@
 {
   "name": "MSDP",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "title": "MSDP data for CKMud packages",
-  "description": "Subscribes to every MSDP variable CKMud offers and shares the values with the other packages, plus name, race and base PL from your score sheet. Type `msdp` for commands.",
+  "description": "Subscribes to every MSDP variable CKMud offers (the same 55 the CKMud client asks for, plus anything new) and the client's GMCP (room, who and what is here, inventory, equipment), and shares the values with the other packages, plus name, race and base PL from your score sheet. Type `msdp` for commands.",
   "author": "Vorrac",
   "scripts": [
     {

@@ -5,6 +5,16 @@ msdp = { KI = "800", UPDATE_EPOCH = "4990" }        -- values already there befo
 function getEpoch() return now end
 function cecho(s) LOG = (LOG or "") .. s end
 function sendMSDP(...) sent[#sent + 1] = table.concat({ ... }, " ") end
+local gmcpSent = {}
+function sendGMCP(s) gmcpSent[#gmcpSent + 1] = s end
+gmcp = {}
+local function gmcpIn(path, value)             -- the server sends one GMCP message
+  local t, parts = gmcp, {}
+  for part in path:gmatch("[^%.]+") do parts[#parts + 1] = part end
+  for i = 1, #parts - 1 do t[parts[i]] = t[parts[i]] or {}; t = t[parts[i]] end
+  t[parts[#parts]] = value
+  raiseEvent("gmcp." .. path)
+end
 function registerNamedEventHandler(_, name, event, fn)
   handlers[event] = handlers[event] or {}
   handlers[event][name] = fn
@@ -76,10 +86,56 @@ ok(MSDP.Player.name == "Vorrac", "if the server sends CHARACTER_NAME again, it w
 MSDP.fromScore("name", "Someoneelse")
 ok(MSDP.Player.name == "Vorrac", "and score no longer overrides it")
 
+-- The rest of the 55 variables the CKMud client asks for
+server("ROOM_NAME", "Kame House"); server("AREA_NAME", "Kame Island")
+ok(MSDP.Room.name == "Kame House" and MSDP.Room.area == "Kame Island", "room and area names")
+server("LUCKY_TAILS", "1,204")
+ok(MSDP.Player.Tails == 1204, "lucky tails")
+server("HAS_ALL_DRAGONBALLS", "1")
+ok(MSDP.Player.HasAllDragonballs == true, "all dragon balls: 1 is true")
+server("HAS_ALL_DRAGONBALLS", "0")
+ok(MSDP.Player.HasAllDragonballs == false, "and 0 is false")
+server("BUFF_MASTERY", "Zanzoken, Energy Shield")
+ok(MSDP.mastered("energy shield") and MSDP.mastered("Zanzoken") and not MSDP.mastered("barrier"), "buff mastery list")
+server("LEARNED_SKILLS", "kamehameha,zanzoken")
+ok(MSDP.Player.LearnedSkills == "kamehameha,zanzoken", "learned skills")
+server("SERVER_ID", "ck-1"); server("WORLD_TIME", "Day 3, 14:00"); server("UPDATE_TIME", "12:00:01")
+ok(MSDP.server_id == "ck-1" and MSDP.world_time == "Day 3, 14:00" and MSDP.update_time == "12:00:01", "server id and times")
+
+-- GMCP: asked for on connect, copied next to the MSDP values
+gmcpSent = {}
+raiseEvent("sysConnectionEvent")
+ok(gmcpSent[1] and gmcpSent[1]:find('^Core%.Supports%.Add %[') and gmcpSent[1]:find('"Char.Inv 1"') and gmcpSent[1]:find('"Room.Chars 1"'),
+   "asks the server for the GMCP the client uses")
+gmcpIn("Room.Info", { vnum = "3001", name = "Capsule Corp", area = "West City", exits = { n = 3002 } })
+ok(MSDP.Room.vnum == 3001 and MSDP.Room.name == "Capsule Corp" and MSDP.Room.info.exits.n == 3002, "Room.Info fills MSDP.Room")
+local ev = lastEvent("MSDP.changed")
+ok(ev[2] == "Room", "and raises MSDP.changed")
+gmcpIn("Room.Chars", { chars = { { name = "Bulma" }, { name = "a guard" } } })
+gmcpIn("Room.Items", { items = { { name = "a capsule" } } })
+ok(#MSDP.Room.chars == 2 and MSDP.Room.items[1].name == "a capsule", "who and what is in the room")
+ok(MSDP.carrying("bean") == nil, "no inventory before the first list")
+gmcpIn("Char.Inv.Delta", { add = { { key = 9, name = "x", count = 1 } }, update = {}, remove = {} })
+ok(MSDP.Inventory == nil, "a delta before the list is ignored")
+gmcpIn("Char.Inv.List", { reset = true, stacks = { { key = 1, name = "a senzu bean", count = 3 }, { key = 2, name = "a wooden shield", count = 1 } } })
+ok(MSDP.carrying("senzu") == 3 and MSDP.carrying("SHIELD") == 1 and MSDP.carrying("orb") == 0, "inventory from Char.Inv.List")
+gmcpIn("Char.Inv.Delta", { add = { { key = 3, name = "a glowing orb", count = 1 } }, update = { { key = 1, name = "a senzu bean", count = 2 } }, remove = { 2 } })
+ok(MSDP.carrying("senzu") == 2 and MSDP.carrying("orb") == 1 and MSDP.carrying("shield") == 0, "Char.Inv.Delta adds, updates and removes")
+ev = lastEvent("MSDP.changed")
+ok(ev[2] == "Inventory", "inventory changes raise MSDP.changed Inventory")
+gmcpIn("Char.Equip", { items = { { name = "a scouter" } } })
+ok(MSDP.Equip[1].name == "a scouter", "equipment")
+gmcpIn("Room.Combat", { round = 1 })
+ok(MSDP.gmcpSeen["Room.Combat"].count == 1, "other GMCP is counted")
+
 -- Reload: the new copy of the package replays what's there
 events = {}
 dofile("packages/MSDP/src/MSDP.lua")
 ok(MSDP.Player.MaxPl == 1234567 and lastEvent("MSDP.loaded"), "reload keeps values and tells the packages")
+MSDP.Room.vnum, MSDP.Equip = nil, nil
+dofile("packages/MSDP/src/MSDP.lua")
+ok(MSDP.Room.vnum == 3001 and MSDP.Equip[1].name == "a scouter", "reload replays the GMCP room and equipment")
+ok(MSDP.carrying("senzu") == 2, "and keeps the inventory as it was")
 
 -- A copyover drops the server's subscriptions: subscribe to everything again
 sent = {}
@@ -89,6 +145,12 @@ ok(sent[1] == "LIST REPORTABLE_VARIABLES" and sent[2]:find("^REPORT ") and sent[
 ok(not MSDP.ticked, "and waits for the server's next update")
 server("UPDATE_EPOCH", "4998")                     -- the restarted server ticks again
 
-MSDP.command("help"); MSDP.command("status"); MSDP.command("show"); MSDP.command("bogus")
+gmcpSent = {}
+MSDP.onCopyover()
+ok(gmcpSent[1] and gmcpSent[1]:find("Core.Supports.Add", 1, true), "and asks for GMCP again")
+gmcpIn("Room.Info", { vnum = 3002 })
+server("UPDATE_EPOCH", "4998")
+MSDP.command("help"); MSDP.command("status"); MSDP.command("show"); MSDP.command("gmcp"); MSDP.command("bogus")
+ok(LOG:find("Room.Info") and LOG:find("Inventory") and LOG:find("area=West City", 1, true), "msdp show and msdp gmcp")
 ok(LOG:find("Last update: 2s ago") and LOG:find("Name: Vorrac"), "msdp status")
 print("\nMSDP: ALL PASSED")
