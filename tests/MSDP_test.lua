@@ -163,4 +163,32 @@ ok(LOG:find("Room.Info") and LOG:find("Inventory") and LOG:find("area=West City"
 ok(LOG:find("boss_respawn_at=1796261080", 1, true), "msdp show lists the server fields (boss respawn)")
 ok(LOG:find("Last update: 2s ago") and LOG:find("Name: Vorrac"), "msdp status")
 ok(DELETED[1] == "Score/Enforce Protocols" and DELETED[2] == "Score/Enforce Protocols on Install", "drops the old Score's GMCP-off handlers")
+-- Mudlet's protocol settings: turned on when off, said explicitly, one reconnect a minute at most
+local config, reconnects, oldScore = { enableMSDP = true, enableGMCP = false, enableMNES = true }, 0, true
+function getConfig(k) return config[k] end
+function setConfig(k, v) config[k] = v end
+function reconnect() reconnects = reconnects + 1 end
+function getConnectionInfo() return "ckmud.com", 4000, true end
+function getNamedEventHandlers(user) return (user == "Score" and oldScore) and { "Enforce Protocols" } or {} end
+LOG = ""
+raiseEvent("sysConnectionEvent")
+ok(config.enableGMCP == true and config.enableMSDP == true and config.enableMNES == true, "GMCP turned on; nothing else touched")
+ok(LOG:find('setConfig("enableGMCP", true)', 1, true) and LOG:find("GMCP was off", 1, true), "says what it changed and how")
+ok(LOG:find("old CK Score", 1, true) and LOG:find("uninstall", 1, true), "says the old Score's check was found and removed")
+ok(reconnects == 1 and LOG:find("reconnecting once now", 1, true), "reconnects once, and says why")
+oldScore = false
+LOG = ""; raiseEvent("sysConnectionEvent")
+ok(reconnects == 1 and not LOG:find("[MSDP]", 1, true), "all on: nothing said, no reconnect")
+config.enableGMCP = false; now = now + 10
+LOG = ""; raiseEvent("sysConnectionEvent")
+ok(reconnects == 1 and LOG:find("once a minute", 1, true), "turned off again within a minute: on again, but no second reconnect")
+config.enableGMCP = false; now = now + 61
+raiseEvent("sysConnectionEvent"); ok(reconnects == 2, "a minute later it may reconnect again")
+MSDP.command("protocols", "off"); config.enableGMCP = false; now = now + 100
+raiseEvent("sysConnectionEvent"); ok(config.enableGMCP == false and reconnects == 2, "msdp protocols off: settings left alone")
+LOG = ""; MSDP.command("protocols")
+ok(LOG:find("GMCP") and LOG:find("<red>off", 1, true) and LOG:find("<red>no", 1, true), "msdp protocols shows the state")
+MSDP.command("protocols", "on"); ok(config.enableGMCP == true and reconnects == 3, "msdp protocols on: turns it on now")
+getConfig, setConfig, reconnect, getConnectionInfo, getNamedEventHandlers = nil, nil, nil, nil, nil
+
 print("\nMSDP: ALL PASSED")

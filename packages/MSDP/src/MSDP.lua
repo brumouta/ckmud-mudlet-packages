@@ -290,16 +290,101 @@ for name in pairs(GMCP_HANDLERS) do
   registerNamedEventHandler("MSDP", "gmcp." .. name, "gmcp." .. name, M.onGMCP)
 end
 
--- ---------------------------------------------------------------- start up
+-- ---------------------------------------------------------------- Mudlet's protocol settings
+-- MSDP and GMCP have to be ticked in Mudlet's settings (per profile) or the server never sends
+-- them. This turns them on when they're off, says so, and reconnects once (a protocol is only
+-- agreed when the connection starts). It never turns anything off. `msdp protocols off` stops it.
+M.PROTOCOLS = { { "enableMSDP", "MSDP", "your stats" }, { "enableGMCP", "GMCP", "room, inventory and equipment" } }
+M.RECONNECT_GAP = 60                 -- at most one automatic reconnect a minute
+local SETTINGS = (type(getMudletHomeDir) == "function" and getMudletHomeDir() or ".") .. "/msdp_settings.lua"
+if M.autoProtocols == nil then
+  M.autoProtocols = true
+  local t = {}
+  if type(table.load) == "function" and pcall(table.load, SETTINGS, t) and t.autoProtocols == false then
+    M.autoProtocols = false
+  end
+end
+local function saveSettings()
+  if type(table.save) == "function" then pcall(table.save, SETTINGS, { autoProtocols = M.autoProtocols }) end
+end
+local function say(color, text) cecho("\n<" .. color .. ">[MSDP] <white>" .. text .. "\n") end
+
 -- The old CK Score package forced GMCP off on every connect ("Reconnecting to fix Mudlet Protocol
 -- Settings": GMCP, MSP and MSSP off, MNES on, then a reconnect). Its handlers can outlive an
--- upgrade in Mudlet's memory, so drop them by name (nothing happens if they aren't there).
-if type(deleteNamedEventHandler) == "function" then
-  pcall(deleteNamedEventHandler, "Score", "Enforce Protocols")
-  pcall(deleteNamedEventHandler, "Score", "Enforce Protocols on Install")
+-- upgrade in Mudlet's memory, and it would undo our change, so drop them by name. True if found.
+function M.dropOldScore()
+  local found = false
+  if type(getNamedEventHandlers) == "function" then
+    local ok, names = pcall(getNamedEventHandlers, "Score")
+    for _, n in ipairs(ok and type(names) == "table" and names or {}) do
+      if n == "Enforce Protocols" or n == "Enforce Protocols on Install" then found = true end
+    end
+  end
+  if type(deleteNamedEventHandler) == "function" then
+    pcall(deleteNamedEventHandler, "Score", "Enforce Protocols")
+    pcall(deleteNamedEventHandler, "Score", "Enforce Protocols on Install")
+  end
+  return found
+end
+M.dropOldScore()
+
+-- Each protocol's setting: true/false, or nil when this Mudlet can't tell
+function M.protocolState()
+  local out = {}
+  for _, p in ipairs(M.PROTOCOLS) do
+    local ok, v = false, nil
+    if type(getConfig) == "function" then ok, v = pcall(getConfig, p[1]) end
+    if ok and type(v) == "boolean" then out[p[1]] = v end
+  end
+  return out
+end
+
+-- Turn on what's off and say what was done. why: "connect" | "load" | "command"
+function M.checkProtocols(why)
+  if why ~= "command" and not M.autoProtocols then return false end
+  if M.dropOldScore() then
+    say("yellow", "Found the old CK Score package's check that turns GMCP off on every connect " ..
+      "(\"Reconnecting to fix Mudlet Protocol Settings\"). Removed it from this session; uninstall the old Score " ..
+      "package (Package Manager) so it doesn't come back next time Mudlet starts.")
+  end
+  if type(getConfig) ~= "function" or type(setConfig) ~= "function" then return false end
+  local state, changed = M.protocolState(), {}
+  for _, p in ipairs(M.PROTOCOLS) do
+    if state[p[1]] == false then
+      local ok = pcall(setConfig, p[1], true)
+      local now = select(2, pcall(getConfig, p[1]))
+      if ok and now == true then
+        changed[#changed + 1] = p[2]
+        say("yellow", p[2] .. " was off in Mudlet's settings for this profile, so the server wasn't sending " .. p[3] ..
+          ". Turned it on: setConfig(\"" .. p[1] .. "\", true) (Settings, Special options).")
+      else
+        say("red", p[2] .. " is off in Mudlet's settings and couldn't be turned on. Tick it in Settings, Special options.")
+      end
+    end
+  end
+  if #changed == 0 then return false end
+  local connected = true
+  if type(getConnectionInfo) == "function" then
+    local ok, _, _, isConnected = pcall(getConnectionInfo)
+    if ok and isConnected ~= nil then connected = isConnected end
+  end
+  local now = type(getEpoch) == "function" and getEpoch() or os.time()
+  if not connected then
+    say("white", "It applies from your next connection.")
+  elseif M.lastAutoReconnect and now - M.lastAutoReconnect < M.RECONNECT_GAP then
+    say("white", "Not reconnecting again so soon (once a minute at most): reconnect yourself for " ..
+      table.concat(changed, " and ") .. " to start.")
+  elseif type(reconnect) == "function" then
+    M.lastAutoReconnect = now
+    say("yellow", "A protocol is only agreed when the connection starts, so reconnecting once now for " ..
+      table.concat(changed, " and ") .. ". (msdp protocols off stops MSDP changing these settings.)")
+    reconnect()
+  end
+  return true
 end
 
 registerNamedEventHandler("MSDP", "connect", "sysConnectionEvent", function()
+  if M.checkProtocols("connect") then return end   -- reconnecting: subscribe on the new connection
   M.Inventory, M.gmcpSeen = nil, {}
   M:report()
   M.gmcpSupports()
@@ -351,6 +436,8 @@ function M.command(cmd, arg)
     cecho("  <yellow>msdp show     <white>All current values\n")
     cecho("  <yellow>msdp report   <white>Subscribe to every variable again (and GMCP)\n")
     cecho("  <yellow>msdp gmcp     <white>Which GMCP messages the server has sent\n")
+    cecho("  <yellow>msdp protocols     <white>Whether MSDP and GMCP are on in Mudlet's settings\n")
+    cecho("  <yellow>msdp protocols on|off  <white>Turn them on by itself (and reconnect once) when they're off; default on\n")
     cecho("  <yellow>msdp debug on|off  <white>Say when updates start arriving\n")
     cecho("  <yellow>msdp update   <white>Update MSDP to the latest release\n")
   elseif cmd == "status" then
@@ -408,6 +495,20 @@ function M.command(cmd, arg)
     M:report()
     M.gmcpSupports()
     cecho("\n<white>[MSDP] Subscribed again\n")
+  elseif cmd == "protocols" and (arg == "on" or arg == "off") then
+    M.autoProtocols = arg == "on"
+    saveSettings()
+    say("white", arg == "on" and "MSDP and GMCP are turned on by themselves when they're off (and the game reconnected once)."
+      or "Leaving Mudlet's MSDP and GMCP settings alone.")
+    if arg == "on" then M.checkProtocols("command") end
+  elseif cmd == "protocols" then
+    local state = M.protocolState()
+    cecho("\n<cyan>Mudlet protocol settings for this profile:\n")
+    for _, p in ipairs(M.PROTOCOLS) do
+      local v = state[p[1]]
+      cecho(string.format("  <yellow>%-5s<white> %s\n", p[2], v == true and "<green>on" or v == false and "<red>off" or "<grey>unknown"))
+    end
+    cecho("  <white>Turned on by MSDP when off: " .. (M.autoProtocols and "<green>yes" or "<red>no") .. "<white>  (msdp protocols on|off)\n")
   elseif cmd == "debug" and (arg == "on" or arg == "off") then
     M.debug = arg == "on"
     cecho("\n<white>[MSDP] Debug " .. arg .. "\n")
@@ -415,3 +516,6 @@ function M.command(cmd, arg)
     cecho("\n<yellow>[MSDP] Unknown command. Type msdp\n")
   end
 end
+
+-- just installed or reloaded: check the settings now (connected: reconnect once if one was off)
+if type(tempTimer) == "function" then tempTimer(1, function() M.checkProtocols("load") end) end
