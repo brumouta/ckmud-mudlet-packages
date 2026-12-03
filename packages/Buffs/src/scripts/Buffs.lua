@@ -171,6 +171,11 @@ function AutoBuff:load()
         _mvkey(self.durations,     old, new)
     end
 
+    -- Durations under MIN_DURATION were learned from a death (26.12.3.1 to 26.12.3.3): forget them
+    for skill, d in pairs(self.durations) do
+        if type(d) ~= "number" or d < self.MIN_DURATION then self.durations[skill] = nil end
+    end
+
     -- A buff added by hand before it was built in (iron will): the built-in one takes over
     for skill in pairs(self.custom) do
         if self.known[skill] then self.custom[skill] = nil end
@@ -238,11 +243,17 @@ function AutoBuff:_remember(skill, at)
     self:save()
 end
 
--- Learn how long a buff lasts from its cast time to now (Lasting Focus changes it, so always relearn)
-function AutoBuff:_learn(skill, st, now)
+-- Learn how long a buff lasts from its cast time to now (Lasting Focus changes it, so always relearn).
+-- No buff lasts under MIN_DURATION: a shorter time is a death or a wipe, not the buff running out.
+-- fromMSDP (the buff left AFFECTS, no fade line): only ever lengthens what we know, since dying
+-- also empties AFFECTS; the fade line is the exact measure.
+AutoBuff.MIN_DURATION = 120
+function AutoBuff:_learn(skill, st, now, fromMSDP)
     if st and st.active and st.castAt and not st.restored then
         local observed = now - st.castAt
-        if observed >= 5 then self.durations[skill] = observed end
+        if observed < self.MIN_DURATION then return end
+        if fromMSDP and self.durations[skill] and observed < self.durations[skill] then return end
+        self.durations[skill] = observed
     end
 end
 
@@ -515,6 +526,7 @@ function AutoBuff:_onAffects()
     local now     = os.time()
     local changed = false
     local recast  = {}
+    local dropped = {}
     for _, skill in ipairs(self.desired) do
         local key = self:_getAffectsKey(skill)
         local st  = self.status[skill]
@@ -539,7 +551,7 @@ function AutoBuff:_onAffects()
             -- MSDP hasn't seen it yet) — wait for MSDP confirmation before re-casting.
             -- A buff kept from before a restart that MSDP doesn't list has run out meanwhile.
             if st and st.active and (st.msdpActive or st.restored) then
-                self:_learn(skill, st, now)
+                dropped[#dropped + 1] = { skill, st }
                 self.since[skill] = nil
                 self.status[skill] = { active = false, expiredAt = now }
                 changed = true
@@ -548,6 +560,10 @@ function AutoBuff:_onAffects()
                 end
             end
         end
+    end
+    -- three or more gone in one update is a death or a wipe: learn nothing from it
+    if #dropped < 3 then
+        for _, d in ipairs(dropped) do self:_learn(d[1], d[2], now, true) end
     end
     if changed then self:save() end
     local sent = self:_castMany(recast)

@@ -117,7 +117,7 @@ function BuffWindow:refresh()
                             -- Past our estimate but MSDP still confirms it's active —
                             -- duration is just longer than we thought; show elapsed.
                             cecho(CONSOLE, string.format(
-                                "<green>  %-18s <white>~%s<reset>\n", skill, fmt(elapsedSecs)))
+                                "<green>  %-18s <white>up %s<reset>\n", skill, fmt(elapsedSecs)))
                         else
                             -- Past predicted expiry and MSDP hasn't confirmed it —
                             -- probably expiring right now.
@@ -127,7 +127,7 @@ function BuffWindow:refresh()
                     else
                         -- Unknown duration: count up with ~ to signal it's elapsed time
                         cecho(CONSOLE, string.format(
-                            "<green>  %-18s <white>~%s<reset>\n", skill, fmt(elapsedSecs)))
+                            "<green>  %-18s <white>up %s<reset>\n", skill, fmt(elapsedSecs)))
                     end
                 end
 

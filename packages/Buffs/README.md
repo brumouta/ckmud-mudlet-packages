@@ -44,8 +44,9 @@ Swapping sets keeps your health and ki only up to the new set's maximum.
 **Kenjutsu and Iron Will** can't be held together: `autobuff add` refuses the second, and neither
 is tried while the other is up.
 
-**Long buffs** (Lasting Focus adds up to 160 minutes): durations are relearned at every expiry,
-the window shows hours ("2h 41m"), and cast times are saved, so a restart of Mudlet keeps the
+**Long buffs** (Lasting Focus adds up to 160 minutes): durations are relearned at every expiry
+(never from a death, which clears every buff at once, and never under 2 minutes),
+the window shows hours ("2h 41m", or "up 26m" for a buff running past what it expected), and cast times are saved, so a restart of Mudlet keeps the
 countdown. MSDP confirms the buff or recasts it as soon as it reconnects.
 
 **Heal tick** (in the window): the game hour in your prompt (`[Time: 18:00]`) changes on every

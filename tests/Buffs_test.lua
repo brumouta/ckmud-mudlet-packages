@@ -149,6 +149,26 @@ saved["/profile/AutoBuff_data.lua"].since = { barrier = os.time() - 99999 }
 AutoBuff = nil; dofile("packages/Buffs/src/scripts/Buffs.lua")
 ok(AutoBuff.status.barrier == nil, "a cast time older than the buff lasts is dropped")
 
+-- dying wipes every buff at once: that's not how long they last
+AutoBuff = nil; saved["/profile/AutoBuff_data.lua"].durations = { barrier = 69, zanzoken = 1800, ["iron will"] = 68 }
+dofile("packages/Buffs/src/scripts/Buffs.lua"); A = AutoBuff; A.enabled = true
+ok(A.durations.barrier == nil and A.durations["iron will"] == nil and A.durations.zanzoken == 1800,
+  "durations under 2 minutes saved by 26.12.3.1-3 are dropped on load")
+A.desired = { "barrier", "zanzoken", "iron will" }
+local t0 = os.time() - 69
+A.status = { barrier = { active = true, castAt = t0, msdpActive = true }, zanzoken = { active = true, castAt = t0, msdpActive = true },
+             ["iron will"] = { active = true, castAt = t0, msdpActive = true } }
+msdp.AFFECTS = ""; sent = {}; handlers["msdp.AFFECTS"]()
+ok(A.durations.barrier == nil and A.durations.zanzoken == 1800, "all buffs gone at once (death): nothing learned")
+ok(#sent >= 1, "but they are still recast")
+A.status = { zanzoken = { active = true, castAt = os.time() - 900, msdpActive = true } }
+msdp.AFFECTS = "barrier"; handlers["msdp.AFFECTS"]()
+ok(A.durations.zanzoken == 1800, "one buff gone early by MSDP doesn't shorten what we know")
+A.status = { zanzoken = { active = true, castAt = os.time() - 900 } }; A:rebuff("zanzoken")
+ok(A.durations.zanzoken == 900, "its fade line does (exact)")
+A.status = { zanzoken = { active = true, castAt = os.time() - 60 } }; A:rebuff("zanzoken")
+ok(A.durations.zanzoken == 900, "a fade line after 60 s isn't a duration either")
+
 -- heal tick from the prompt's game hour
 local realTime, T = os.time, 10000
 os.time = function() return T end
