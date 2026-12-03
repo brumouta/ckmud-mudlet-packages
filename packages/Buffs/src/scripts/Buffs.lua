@@ -415,11 +415,13 @@ function AutoBuff:_gearOut()
     send("gear " .. back)
 end
 
--- "Loaded wis(#2) Gear (28 items)!" / "Loaded Set 1 Gear (20 items)!": the set you wear now.
+-- The set you wear now, from "Loaded piccolo (#2): 29 of 29 pieces.", "You are already wearing
+-- piccolo (#2), ..." (the trigger passes the 2) or the older "Loaded wis(#2) Gear (28 items)!".
 -- Our own swap to the buff gear doesn't count, so we always go back to your set.
 function AutoBuff:onGearLoaded(name)
     if self._gearWrapped then return end
-    local n = name:match("%(#(%d+)%)$") or name:match("^Set (%d+)$")
+    name = tostring(name)
+    local n = name:match("^(%d+)$") or name:match("%(#(%d+)%)$") or name:match("^Set (%d+)$")
     local now = n and tonumber(n) or name
     if self.gearNow ~= now then
         self.gearNow = now

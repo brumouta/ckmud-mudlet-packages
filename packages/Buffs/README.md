@@ -38,7 +38,7 @@ no time there. Buffs ending in the same second share one sweep.
 **Buffing gear** (`autobuff gear 2`, or `autobuff gear best wis`): before casting, out of a fight,
 it loads that set (or runs `wear best wis`), then goes back once nothing has landed for 8 seconds
 (3 minutes at most). It goes back to `autobuff gear back <set>`, or else the last set you loaded
-(it reads "Loaded wis(#2) Gear"); until it has seen one it buffs without swapping and says why.
+(it reads "Loaded piccolo (#2): 29 of 29 pieces."); until it has seen one it buffs without swapping and says why.
 Swapping sets keeps your health and ki only up to the new set's maximum.
 
 **Kenjutsu and Iron Will** can't be held together: `autobuff add` refuses the second, and neither

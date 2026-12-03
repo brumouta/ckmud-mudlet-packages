@@ -104,7 +104,17 @@ LOG = ""; A:setGear("2"); ok(A.gearBuff == "2", "autobuff gear 2")
 sent = {}; LOG = ""; A:castAll()
 ok(#sent == 1 and sent[1] == "focus 'barrier'" and LOG:find("don't know which set to go back to", 1, true),
   "no set seen yet: buffs without swapping, and says why")
-A:onGearLoaded("str(#1)"); ok(A.gearNow == 1, "Loaded str(#1) Gear: you wear set 1")
+A:onGearLoaded("str(#1)"); ok(A.gearNow == 1, "old line Loaded str(#1) Gear: you wear set 1")
+-- the trigger, on today's lines
+local function gearLine(line)
+  for _, pat in ipairs({ "^Loaded (.+) %(#(%d+)%): %d+ of %d+ pieces%.", "^You are already wearing (.+) %(#(%d+)%), %d+ of %d+ pieces%.",
+                          "^Loaded (.+) Gear %(%d+ items%)!$" }) do
+    local a, b = line:match(pat)
+    if a then matches = { line, a, b }; dofile("packages/Buffs/src/triggers/Gear_Loaded.lua"); return true end
+  end
+end
+gearLine("Loaded piccolo (#2): 29 of 29 pieces."); ok(A.gearNow == 2, "Loaded piccolo (#2): 29 of 29 pieces. -> set 2")
+gearLine("You are already wearing Set 1 (#1), 29 of 29 pieces."); ok(A.gearNow == 1, "already wearing Set 1 (#1) -> set 1")
 A.status = {}; sent = {}; A:castAll()
 ok(sent[1] == "gear 2" and sent[2] == "focus 'barrier'" and #sent == 2, "swaps to gear 2, then buffs")
 A:onGearLoaded("wis(#2)"); ok(A.gearNow == 1, "our own swap doesn't change the set to go back to")
