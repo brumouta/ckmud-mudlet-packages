@@ -11,7 +11,9 @@
 --   MSDP.Target   name level Health MaxHealth
 --   MSDP.Inventory  GMCP Char.Inv: { [key] = { key, name, count, ... } }  (nil until the first list)
 --   MSDP.Equip      GMCP Char.Equip: the worn items
---   MSDP.cmd_stack, MSDP.server_id, MSDP.update_time, MSDP.world_time
+--                 npcs pcs total (how many are in the room)
+--   MSDP.cmd_stack, MSDP.server_id, MSDP.update_time, MSDP.world_time, MSDP.server_time,
+--   MSDP.boss_respawn_at (epoch seconds), Player.HighTension, Player.Sparking (true/false)
 --   MSDP.raw[<VARIABLE>] (anything not listed above, as the server sent it)
 -- and these events:
 --   MSDP.changed (kind, field, value)   kind = Player | Stats | BaseStats | Room | Target | MSDP |
@@ -67,11 +69,19 @@ M.MAP = {
   LEARNED_SKILLS = { "Player", "LearnedSkills", STR },
   SERVER_ID = { "MSDP", "server_id", STR },       UPDATE_TIME = { "MSDP", "update_time", STR },
   WORLD_TIME = { "MSDP", "world_time", STR },
+  -- not in the client's list, but the server reports them
+  NPC_IN_ROOM = { "Room", "npcs", NUM },          PC_IN_ROOM = { "Room", "pcs", NUM },
+  TOTAL_IN_ROOM = { "Room", "total", NUM },       BOSS_RESPAWN_AT = { "MSDP", "boss_respawn_at", NUM },
+  HIGH_TENSION = { "Player", "HighTension", BOOL }, SPARKING = { "Player", "Sparking", BOOL },
+  SERVER_TIME = { "MSDP", "server_time", NUM },
 }
 for _, stat in ipairs({ "STR", "INT", "WIS", "SPD", "CON" }) do
   M.MAP[stat] = { "Stats", stat, NUM }
   M.MAP[stat .. "_BASE"] = { "BaseStats", stat, NUM }
 end
+
+-- An older copy kept these in MSDP.raw before it knew them: don't show them twice
+for name in pairs(M.MAP) do M.raw[name] = nil end
 
 -- Asked for on every connect, in case the server can't list its variables
 M.KNOWN = { "UPDATE_EPOCH" }

@@ -102,6 +102,10 @@ ok(MSDP.Player.LearnedSkills == "kamehameha,zanzoken", "learned skills")
 server("SERVER_ID", "ck-1"); server("WORLD_TIME", "Day 3, 14:00"); server("UPDATE_TIME", "12:00:01")
 ok(MSDP.server_id == "ck-1" and MSDP.world_time == "Day 3, 14:00" and MSDP.update_time == "12:00:01", "server id and times")
 
+server("BOSS_RESPAWN_AT", "1796261080"); server("NPC_IN_ROOM", "2"); server("SPARKING", "1")
+ok(MSDP.boss_respawn_at == 1796261080 and MSDP.Room.npcs == 2 and MSDP.Player.Sparking == true,
+   "the extra variables the server reports (boss respawn, room counts, sparking)")
+
 -- GMCP: asked for on connect, copied next to the MSDP values
 gmcpSent = {}
 raiseEvent("sysConnectionEvent")
@@ -130,7 +134,9 @@ ok(MSDP.gmcpSeen["Room.Combat"].count == 1, "other GMCP is counted")
 
 -- Reload: the new copy of the package replays what's there
 events = {}
+MSDP.raw.ROOM_NAME = "stale copy"                -- what an older version left in raw
 dofile("packages/MSDP/src/MSDP.lua")
+ok(MSDP.raw.ROOM_NAME == nil, "after an upgrade, known variables are no longer shown twice")
 ok(MSDP.Player.MaxPl == 1234567 and lastEvent("MSDP.loaded"), "reload keeps values and tells the packages")
 MSDP.Room.vnum, MSDP.Equip = nil, nil
 dofile("packages/MSDP/src/MSDP.lua")
