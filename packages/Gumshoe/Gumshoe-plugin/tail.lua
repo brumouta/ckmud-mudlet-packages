@@ -268,9 +268,21 @@ local function park(delay)
   end)
 end
 
+-- A case that stops on a problem (a walk that lost its way): try again in a minute instead of
+-- waiting out the 30-minute watchdog. At most 3 times a case, then the watchdog takes over.
+G.onHalt = function()
+  -- (a next case already planned, e.g. waiting out Jaco's 20 minutes: leave that be)
+  if not rep.on or rep.timer then return end
+  rep.halts = (rep.halts or 0) + 1
+  if rep.halts > 3 then return end
+  cancel('watchdog')
+  G.info('yellow', 'Repeat: the case stopped, trying again in a minute')
+  schedule(60)
+end
 local caseOver = G.caseOver
 G.caseOver = function(...)
   local r = caseOver(...)
+  rep.halts = 0
   if rep.on then cancel('watchdog'); schedule(untilJaco(5)); park(60) end
   return r
 end
@@ -283,7 +295,7 @@ G.stop = function(...)
 end
 
 -- The version, also written out in mud.plugin.register below (test.lua checks they match)
-G.VERSION = '1.15.6'
+G.VERSION = '1.17.0'
 
 if not CLIENT then
   -- Mudlet: show it in Package Manager. An .xml package has no config.lua, so its name, version,
@@ -333,7 +345,7 @@ for _, h in ipairs(G.HELP) do help[#help + 1] = { command = h[1], description = 
 P = mud.plugin.register{
   -- Written out (not variables) so the catalog tools can read them. Raise the version on every
   -- change, so the client offers the update (1.15.5: a normal case when hard is above your rank).
-  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.15.6',
+  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.17.0',
   description = "Jaco's party mysteries at the Briefs house (help mansion): walks the house, searches every room, questions every guest, opens the sealed rooms, confronts the secrets and works out who did it.",
   settings = {
     { key = 'auto', label = 'After Open case: run it and accuse when sure', type = 'boolean', default = true },

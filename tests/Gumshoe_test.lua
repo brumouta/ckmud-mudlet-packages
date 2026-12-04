@@ -11,12 +11,13 @@ local function wait(secs)
   local target = now + secs
   while true do
     local best, id
-    for i, t in pairs(timers) do if t.at <= target and (not best or t.at < best.at) then best, id = t, i end end
+    for i, t in pairs(timers) do if t.at <= target and (not best or t.at < best.at or (t.at == best.at and i < id)) then best, id = t, i end end
     if not best then break end
     timers[id] = nil; now = best.at; best.f()
   end
   now = target
 end
+local function joined() return table.concat(sent, " | ") end
 local function feed(lines) for _, l in ipairs(lines) do gum.line(l) end end
 
 -- The real lines, by section
@@ -295,12 +296,28 @@ respond = function(c)
 end
 
 feed(S.intro)
+local realNow = G.now
+G.now = function() return now end   -- the timing line on the test's clock
 G.run()
 local spent = 0
 while G.running and spent < 3600 do wait(5); spent = spent + 5 end
 ok(not G.running and spent < 3600, ("the run finished (%d virtual seconds, %d commands)"):format(spent, #sent))
 ok(H.blocked == 0, "never walked into a wall or a sealed door")
 ok(H.darkSearches == 0, "never searched in the dark: the flashlight came first")
+LOG = ""
+G.timingReport()
+ok(LOG:find("%[gum%] Took %d+:%d%d: walking %d+:%d%d %(%d+%), searching %d+:%d%d %(%d+%)") ~= nil and G.timing == nil,
+  "where the time went: " .. LOG:gsub("\n", ""))
+-- stopped half an hour (gum stop, or stopped on a problem and run again): not counted as searching
+G.timing = { start = now, secs = {}, count = {} }
+G.tally("search", 1); wait(10)
+G.stop(); wait(1800)
+G.tally("other"); wait(5)
+LOG = ""
+G.timingReport()
+G.now = realNow
+ok(LOG:find("Took 0:15: searching 0:10 %(1%), other 0:05, stopped 30:00 %(not counted%)") ~= nil,
+  "time stopped isn't counted: " .. LOG:gsub("\n", ""))
 local all = true
 for r2 in pairs(H.searchable) do if not H.searched[r2] then all = false; print("   not searched: " .. r2) end end
 ok(all and H.searched["Underground Lab"] and H.searched["Gravity Chamber"] and H.searched["Bulma's Suite"],
@@ -323,6 +340,60 @@ ok(has.analyze and has.plate, "analyzed #3 and plated Yamcha before naming him")
 ok(G.result and G.result.line == "accuse yamcha with dream at midnight" and G.result.sure, "and names him: " .. tostring(G.result and G.result.line))
 local busy = 0 for _, c in ipairs(sent) do if c == "search" then busy = busy + 1 end end
 ok(busy > 30, "searched again after every find and every 'still turning this room over'")
+
+-- gum pause: solved, but no accusation by itself; gum accuse then sends it and confirms
+respond = nil
+G.pauseOnce, G.autoChain, sent, LOG = true, true, {}, ""
+G.done(G.solve())
+ok(#sent == 0 and LOG:find("Paused before accusing") and G.paused ~= nil and not G.pauseOnce, "gum pause: solved, waits: " .. LOG:gsub("\n", " "))
+respond = function(c) if c:find("^accuse ") then tempTimer(0.2, function() gum.line("Jaco squints. Certain? Type accuse yes") end) end end
+G.command("accuse"); wait(2)
+ok(joined() == "accuse yamcha with dream at midnight | accuse yamcha with dream at midnight" and G.paused == nil,
+  "then gum accuse sends it and confirms: " .. joined())
+respond = nil
+
+-- gum shop: the daily Prestige Points, once a server day per shop
+do
+  G.shop, G.shopDone = true, {}
+  local t = G.todo()
+  local function has(room, kind) for _, x in ipairs(t[room] or {}) do if x.kind == kind then return true end end end
+  ok(has("Sun Porch", "shop") and has("Kitchen", "shop"), "gum shop on: the stall and the cabinet are on the list")
+  local bought = 0
+  local function shopHouse(item, left, purse)
+    respond = function(c)
+      if c == "list" then tempTimer(0.2, function()
+        gum.line(" The Christmas Stall   Christmas Favours 270")
+        gum.line(" 1[weapon      ][20] a Candy Cane Staff")
+        gum.line(" " .. item .. "[prestige    ][ 5] a Prestige Point (prestiged players only)")
+        gum.line("You may buy " .. left .. " of 5 Prestige Points here today. Each shop has its own limit; both reset at server ")
+        gum.line("midnight.") end)
+      elseif c == "buy " .. item then tempTimer(0.2, function()
+        if left == 0 then return gum.line("You have bought your 5 Prestige Points from this shop today. Its limit resets at server midnight. ") end
+        if purse == 0 then return gum.line("A stand-in of Trunks tells you, 'Not enough Festive Favours. Solve more cases.'") end
+        left, purse, bought = left - 1, purse - 1, bought + 1
+        gum.line("You trade 5 Festive Favours for a Prestige Point (prestiged players only). Your Christmas pot holds 265.") end)
+      end
+    end
+  end
+  sent, LOG = {}, ""; shopHouse("9", 5, 99)
+  local done; G.DO.shop("stall", function() done = true end); wait(10)
+  ok(done and bought == 5 and joined() == "list | buy 9 | buy 9 | buy 9 | buy 9 | buy 9" and LOG:find("Bought 5 Prestige Points at the Sun Porch stall"),
+    "the stall: its list, then the 5 left today: " .. joined())
+  t = G.todo()
+  ok(not has("Sun Porch", "shop") and has("Kitchen", "shop"), "the stall is done for today, the cabinet isn't")
+  sent, LOG, bought = {}, "", 0; shopHouse("18", 3, 2)
+  done = nil; G.DO.shop("cabinet", function() done = true end); wait(10)
+  ok(done and bought == 2 and joined() == "list | buy 18 | buy 18 | buy 18" and LOG:find("Bought 2"), "the cabinet: its own number, stops when the money runs out: " .. joined())
+  G.shopDone = {}; sent, bought = {}, 0; shopHouse("9", 0, 99)
+  done = nil; G.DO.shop("stall", function() done = true end); wait(10)
+  ok(done and joined() == "list" and G.shopDone.stall == G.shopDay(), "none left today: only the list: " .. joined())
+  local realClock = G.clock
+  G.clock = function() return realClock() + 86400 end
+  t = G.todo()
+  ok(has("Sun Porch", "shop"), "the next server day: the stall again")
+  G.clock = realClock
+  G.shop, G.shopDone, respond = nil, {}, nil
+end
 
 
 -- A theft case: the real lines from one --------------------------------------------------------
@@ -690,7 +761,6 @@ r = G.solve()
 ok(r.line == "accuse tien stash dining at ten" and r.sure, "Hard theft door-log lie: " .. tostring(r.line) .. " sure=" .. tostring(r.sure))
 
 -- gum case: to Jaco and open a case ----------------------------------------------------
-local function joined() return table.concat(sent, " | ") end
 -- outside the house, with the capsule
 G.newCase(); G.room = nil; sent = {}
 respond = function(c)
@@ -771,9 +841,71 @@ respond = function(c)
 end
 gum.command("case")
 wait(10)
-ok(joined() == "look | s | say case hard", "robots walk you out: say case anyway: " .. joined())
+-- the whole way goes out at once; the moves after the robots' walk just meet a wall
+ok(joined() == "look | s | s | e | s | say case hard", "robots walk you out: say case anyway: " .. joined())
 respond = nil
 
+-- a whole way sent at once: a house that keeps its own place and answers each move in order
+do
+  local function house(at, extra)
+    local pos = at
+    respond = function(c)
+      if extra and extra(c) then return end
+      for _, e in ipairs(G.EXITS[pos] or {}) do
+        if e.dir == c then pos = e.to; local r = pos; tempTimer(0.2, function() gum.line(r) end); return end
+      end
+      tempTimer(0.2, function() gum.line("Alas, you cannot go that way...") end)
+    end
+  end
+  sent = {}; G.running = true; G.room = "Inner Hall"; house("Inner Hall")
+  local got
+  G.walk("West Corridor", function(r) got = r end)
+  wait(10)
+  ok(got == true and G.room == "West Corridor" and joined() == "n | n | w", "the whole way at once: " .. joined())
+  -- a repaint of the room we're leaving before the moves land: still arrives
+  sent = {}; G.room = "Inner Hall"; house("Inner Hall")
+  local inner = respond
+  respond = function(c) if #sent == 1 then tempTimer(0.1, function() gum.line("Inner Hall") end) end; inner(c) end
+  got = nil
+  G.walk("West Corridor", function(r) got = r end)
+  wait(10)
+  ok(got == true and G.room == "West Corridor" and joined() == "n | n | w", "batch: a repaint of the old room: still arrives: " .. joined())
+  -- a door that won't open halfway: the rest of the moves meet walls, then it finds the way from there
+  sent = {}; G.room = "Kitchen"; local shut = true
+  house("Kitchen", function(c)
+    if shut and c == "e" then shut = false; tempTimer(0.2, function() gum.line("Alas, you cannot go that way...") end); return true end
+  end)
+  got = nil
+  G.walk("Portrait Gallery", function(r) got = r end)
+  wait(15)
+  ok(got == true and G.room == "Portrait Gallery" and joined() == "e | n | e | n", "batch: blocked halfway, walks on from where it is: " .. joined())
+  -- the game answers a move 0.16 s after it's sent and queued moves 0.1 s apart, then a quick step (the keypad) and one move on: the
+  -- rooms passed on the way must not count as arriving after the next move (seen 1.16.0: `d` sent
+  -- twice into the Underground Lab, the second met a wall and the case stopped)
+  sent = {}; G.room = "Kitchen"; G.open.lab = true
+  local pos, free = "Kitchen", 0
+  respond = function(c)
+    for _, e in ipairs(G.EXITS[pos] or {}) do
+      if e.dir == c then
+        pos = e.to; local r = pos
+        free = math.max(free + 0.1, now + 0.16)
+        tempTimer(free - now, function() gum.line(r) end); return
+      end
+    end
+    tempTimer(0.2, function() gum.line("Alas, you cannot go that way...") end)
+  end
+  got = nil
+  G.walk("Lab Vestibule", function()
+    tempTimer(0.16, function() G.walk("Underground Lab", function(r) got = r end) end)
+  end)
+  wait(15)
+  ok(got == true and G.room == "Underground Lab" and joined() == "e | n | n | n | d",
+    "batch, then one step into the lab: the step goes once: " .. joined())
+  respond = nil; G.open.lab = nil
+end
+
+-- step by step (gum.batchWalk = false), and single steps
+G.batchWalk = false
 -- the room we're leaving is shown again before the move (a look, a repaint): keep waiting
 do
   sent = {}; G.running = true; G.room = "Inner Hall"
@@ -801,6 +933,7 @@ do
   ok(got == true and G.room == "West Corridor" and joined() == "n | e | n | n | w", "landed somewhere else: walks on from there: " .. joined())
   respond = nil; G.echoDone = nil; G.pushed = nil
 end
+G.batchWalk = nil
 
 -- back to Jaco after a case: one step through any exit (no known way from here), the robots walk you out
 sent = {}; G.room = "East Corridor"; local savedPath = G.path

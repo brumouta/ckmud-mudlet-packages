@@ -117,7 +117,7 @@ check('loads without os/require/io.open', ok, err)
 if not ok then realExit(1) end
 local reg = effects[1]
 check('registers gumshoe', reg and reg[1] == 'register' and reg[2].id == 'gumshoe')
-check('help lists the 13 gum commands, gum repeat included', reg and #reg[2].help.commands == 13 and reg[2].help.commands[12].command:find('repeat') ~= nil)
+check('help lists the 15 gum commands, gum repeat included', reg and #reg[2].help.commands == 15 and reg[2].help.commands[14].command:find('repeat') ~= nil)
 check('repeat setting on the dashboard, off by default', reg and reg[2].settings[3].key == 'repeat' and reg[2].settings[3].default == false)
 check('trigger and alias recreated', next(triggers) ~= nil and next(aliases) ~= nil)
 
@@ -208,6 +208,13 @@ check('after a case: the next one 20 min + 5 s later, not before', early2 == 0 a
 advance(30); E.gum.running = false; output()
 advance(30 * 60); local again = output()
 check('no case finished in 30 min: tries again', jacoTrips(again) == 1 and again:find('trying again') ~= nil, again)
+advance(30); E.gum.running = false; output()
+for i = 1, 4 do E.gum.onHalt('lost the way'); advance(59); local soon = jacoTrips(output()); advance(1)
+  local tried = output()
+  if i <= 3 then check('stopped on a problem (' .. i .. '): tries again a minute later', soon == 0 and jacoTrips(tried) == 1, tried)
+  else check('4th stop in one case: leaves it to the 30-minute watchdog', jacoTrips(tried) == 0, tried) end
+  advance(30); E.gum.running = false; output()
+end
 advance(30); E.gum.running = false
 local n0 = count('configure', 'repeat')
 input('gum stop'); local stopped = output()

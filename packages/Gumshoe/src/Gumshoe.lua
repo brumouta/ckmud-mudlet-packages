@@ -80,6 +80,7 @@ G.roomName = roomName
 
 -- ---------------------------------------------------------------- state
 function G.newCase()
+  G.timing, G.paused = nil, nil
   G.case = { title = nil, scene = nil, difficulty = nil, minutes = nil, wrong = 0, kind = "murder" }
   G.inspectCmd, G.inspectRoom = nil, nil   -- "inspect remains" at the scene, "inspect cradle" in the Study...
   G.capsules = {}          -- theft: rooms with a Hoi Poi capsule (one holds the loot)
@@ -141,6 +142,57 @@ G.gen = G.gen or 0
 if G.auto == nil then G.auto = true end
 
 local function info(color, msg) cecho("\n<" .. color .. ">[gum] " .. msg .. "\n") end
+
+-- ---------------------------------------------------------------- where the time goes
+-- Each stretch of time counts for what was last sent (walking, searching...), and at the end of the
+-- case one line says how long each took.
+G.now = G.now or function() return (getEpoch and getEpoch()) or os.time() end
+local TALLY_NAMES = { walk = "walking", search = "searching", question = "questioning", notebook = "notebook",
+                      unwrap = "presents", wait = "waiting", other = "other" }
+local TALLY_ORDER = { "walk", "search", "question", "notebook", "unwrap", "wait", "other" }
+local DIRS = { n = true, s = true, e = true, w = true, u = true, d = true }
+function G.tallyKind(c)
+  local w = (c or ""):match("^(%S+)") or ""
+  if DIRS[w] or w == "look" then return "walk" end
+  if w == "search" then return "search" end
+  if w == "question" or w == "confront" then return "question" end
+  if w == "notebook" or w == "read" or w == "accuse" then return "notebook" end
+  if w == "unwrap" then return "unwrap" end
+  return "other"
+end
+-- the time since the last mark goes to what was being done; then start counting `kind` (n more of it)
+function G.tally(kind, n)
+  local T = G.timing
+  if not T then return end
+  local t = G.now()
+  if T.kind then T.secs[T.kind] = (T.secs[T.kind] or 0) + (t - T.mark) end
+  T.kind, T.mark = kind, t
+  if n then T.count[kind] = (T.count[kind] or 0) + n end
+end
+local function clockText(secs)
+  secs = math.floor(secs + 0.5)
+  return ("%d:%02d"):format(math.floor(secs / 60), secs % 60)
+end
+function G.timingReport()
+  local T = G.timing
+  if not (T and T.start) then return end
+  G.tally(nil)
+  local parts = {}
+  for _, k in ipairs(TALLY_ORDER) do
+    local secs = T.secs[k] or 0
+    if secs >= 1 then
+      local n = T.count[k]
+      parts[#parts + 1] = TALLY_NAMES[k] .. " " .. clockText(secs) .. (n and k ~= "wait" and (" (" .. n .. ")") or "")
+    end
+  end
+  -- the time spent working, not the time it sat stopped (gum stop, or stopped on a problem)
+  local busy = 0
+  for _, secs in pairs(T.secs) do busy = busy + secs end
+  local idle = G.now() - T.start - busy
+  if idle >= 1 then parts[#parts + 1] = "stopped " .. clockText(idle) .. " (not counted)" end
+  info("cyan", "Took " .. clockText(busy) .. ": " .. table.concat(parts, ", "))
+  G.timing, G.paused = nil, nil
+end
 G.info = info
 local function mmss(secs) return ("%d:%02d"):format(math.floor(secs / 60), secs % 60) end
 
@@ -198,10 +250,12 @@ function G.emit(name) check(name, true) end
 -- Run fn after a delay, unless the run was stopped meanwhile
 local function later(delay, fn)
   local gen = G.gen
+  if delay >= 2 then G.tally("wait") end
   tempTimer(delay, function() if G.running and G.gen == gen then fn() end end)
 end
 
 local function cmd(c, pats, timeout, cb)
+  G.tally(G.tallyKind(c), 1)
   send(c, false)
   expect(pats, timeout or G.stepTimeout, cb)
 end
@@ -256,6 +310,43 @@ end
 local BLOCKED = { { "^Alas, you cannot go that way", "blocked" }, { "^Three hundred G pin you", "blocked" },
                   { "^The voice lock blinks red", "blocked" } }
 
+-- Send the whole way at once and follow the room names as they come in, instead of waiting a round
+-- trip (and the room listing) per step. Off the way (a door that won't open, a push, lag): wait for
+-- the moves still on their way, then find the way from wherever that left us.
+local function walkBatch(p, to, cb, retried)
+  local i = 0
+  local function recover(k)
+    G.tally("walk")
+    tempTimer(1 + 0.3 * (#p - i), function()
+      if not retried then
+        if G.EXITS[G.room] then return G.walk(to, cb, true) end
+        return cmd("look", { { "@arrived", "ok" } }, G.stepTimeout, function() G.walk(to, cb, true) end)
+      end
+      info("red", "Lost the way to " .. to .. " (" .. (k == "ok" and ("ended up in " .. tostring(G.room)) or k) .. ")")
+      cb(false)
+    end)
+  end
+  local function waitNext()
+    local pats
+    local function exact(room) return "^" .. room:gsub("%p", "%%%0") .. "$" end
+    if i < #p then pats = { { exact(p[i + 1].room), "room" } }
+    else pats = { { "@arrived", "ok" } } end
+    -- the house can move you on its own (the robots walk you out once a case is over): landing
+    -- where you were going is still a success
+    if i + 1 < #p then pats[#pats + 1] = { exact(to), "there" } end
+    for _, b in ipairs(BLOCKED) do pats[#pats + 1] = b end
+    expect(pats, G.stepTimeout, function(k)
+      if k == "room" then i = i + 1; return waitNext() end
+      if k == "there" then i = #p; return waitNext() end
+      if k == "ok" and G.room == to then return cb(true) end
+      recover(k)
+    end)
+  end
+  waitNext()
+  G.tally("walk", #p)
+  for _, s in ipairs(p) do send(s.dir, false) end
+end
+
 function G.walk(to, cb, retried)
   if G.room == to then return cb(true) end
   local p = G.path(G.room, to)
@@ -263,6 +354,7 @@ function G.walk(to, cb, retried)
     info("red", "No open way from " .. tostring(G.room) .. " to " .. to)
     return cb(false)
   end
+  if #p > 1 and G.batchWalk ~= false then return walkBatch(p, to, cb, retried) end
   local i = 0
   local function step()
     i = i + 1
@@ -560,7 +652,10 @@ function G.line(l)
     G.visited[l] = true
     B.listing = { room = l }
     for g, r in pairs(G.where) do if r == l then G.where[g] = nil end end
-    tempTimer(0.4, arrived)
+    -- only the last room shown counts as arriving: with a whole way sent at once, the rooms
+    -- passed on the way must not "arrive" late, after the next move has gone out
+    if G.arriveTimer then killTimer(G.arriveTimer) end
+    G.arriveTimer = tempTimer(0.4, function() G.arriveTimer = nil; arrived() end)
     check(l)
     return
   end
@@ -740,6 +835,12 @@ function G.line(l)
   if l:find("^The keypad chimes") then G.open.lab = true; G.unsearched["Underground Lab"] = true end
   if l:find("^The keypad buzzes") then info("red", "Wrong lab code " .. tostring(G.code) .. " - check the plaque"); G.code = nil; G.labWrong = true end
 
+  -- a shop's list: which number the Prestige Point is, and how many are left today
+  local pn = l:match("^%s*(%d+)%[prestige")
+  if pn then G.shopItem = pn end
+  local left = l:match("^You may buy (%d+) of %d+ Prestige Points? here today")
+  if left then G.shopLeft = tonumber(left); G.emit("shoplist") end
+
   -- gravity, lights, the voice lock
   if l:find("Gravity Chamber winds down") then
     G.gravityShut, G.open.gravity = true, true
@@ -836,6 +937,7 @@ function G.line(l)
   local verdict2 = l:match("^Case closed: (.+)$")
   if verdict2 then
     info("green", "Case closed: " .. verdict2)
+    G.timingReport()
     local lost = verdict2:lower():find("cold") or verdict2:lower():find("fail") or verdict2:lower():find("lost")
     if G.card and not lost then
       G.cards = (G.cards or 0) + 1
@@ -1306,6 +1408,9 @@ function G.todo()
   end
   if G.open.suite == false and G.phrase then add("Upper Landing East", "phrase") end
   if G.unwrapReady() then add("Grand Hall", "unwrap") end
+  for _, sh in ipairs(G.shop and G.SHOPS or {}) do
+    if G.shopDone[sh.key] ~= G.shopDay() and G.EXITS[sh.room] then add(sh.room, "shop", sh.key) end
+  end
   if G.open.gravity == false and searches == 0 then add("Robot Charging Bay", "shut") end
   if searches == 0 then
     local lost = false
@@ -1339,7 +1444,8 @@ end
 -- Christmas presents: one unwrap per cooldown (learned from the robots' wait), until the
 -- present with the gift tag turns up
 G.UNWRAP_COOLDOWN = 16   -- not kept across a reload: an older version left 62 here
-G.UNWRAP_DETOUR = 6   -- steps worth walking to unwrap the next present as soon as it can be
+G.UNWRAP_DETOUR = 2          -- steps worth walking to unwrap the next present as soon as it can be
+G.UNWRAP_DETOUR_WEAPON = 6   -- ... when the weapon itself is in a present (the case needs it)
 function G.nextPresent()
   for n = 1, 6 do if not G.unwrapped[n] then return n end end
 end
@@ -1361,6 +1467,7 @@ end
 function G.unwrapReady() return G.unwrapWait() == 0 end
 
 local DO = {}
+G.DO = DO   -- the tests call steps one by one
 local function tried(key) G.tries[key] = (G.tries[key] or 0) + 1 end
 
 function DO.search(_, cb)
@@ -1501,6 +1608,34 @@ end
 
 function DO.visit(_, cb) cb() end
 
+-- The daily Prestige Points: list the shop (its number for them, and how many are left today),
+-- then buy that many. Whatever the answer, once a server day per shop.
+function DO.shop(key, cb)
+  local sh
+  for _, x in ipairs(G.SHOPS) do if x.key == key then sh = x end end
+  G.shopItem, G.shopLeft = nil, nil
+  cmd("list", { { "@shoplist", "ok" } }, G.stepTimeout, function()
+    local item, left, bought = G.shopItem, G.shopLeft or 0, 0
+    local function done(why)
+      G.shopDone[key] = G.shopDay(); G.saveShop()
+      if bought > 0 then info("green", ("Bought %d Prestige Point%s at %s"):format(bought, bought == 1 and "" or "s", sh.name))
+      elseif why then info("yellow", "No Prestige Points at " .. sh.name .. " today: " .. why) end
+      cb()
+    end
+    if not item then return done("not on its list") end
+    if left == 0 then return done() end
+    local function buy()
+      if bought >= left then return done() end
+      cmd("buy " .. item, { { "^You trade .* for a Prestige Point", "ok" }, { "^You have bought your", "limit" },
+        { "'Not enough", "poor" } }, G.stepTimeout, function(k)
+        if k == "ok" then bought = bought + 1; return buy() end
+        done(k == "poor" and "not enough to pay" or nil)
+      end)
+    end
+    buy()
+  end)
+end
+
 local function doTasks(list, cb)
   local steps = {}
   for _, task in ipairs(list) do
@@ -1524,7 +1659,9 @@ end
 local function halt(why)
   G.running, G.autoChain = false, false
   clearWait()
+  G.tally(nil)
   info("red", "Stopped: " .. why)
+  if G.onHalt then pcall(G.onHalt, why) end
 end
 
 local plan, finish
@@ -1534,9 +1671,13 @@ plan = function()
   local t = G.todo()
   local room = G.nearest(t)
   -- a present is ready: go and unwrap it first if the Grand Hall is not far
+  -- (the weapon in a present is needed; the Christmas gift tag only helps when the answer isn't sure)
   if t["Grand Hall"] and room ~= "Grand Hall" and G.room and G.unwrapReady() then
+    local needed = G.presents and not G.weapon
+    local detour = needed and G.UNWRAP_DETOUR_WEAPON or G.UNWRAP_DETOUR
+    if not needed and next(G.statements[9] or {}) and G.solve().sure then detour = 0 end
     local p = G.path(G.room, "Grand Hall")
-    if p and #p <= G.UNWRAP_DETOUR then room = "Grand Hall" end
+    if p and #p <= detour then room = "Grand Hall" end
   end
   if room then
     G.reread = false
@@ -1597,6 +1738,11 @@ function G.done(r)
   G.running = false
   clearWait()
   G.result = G.report(r)
+  if G.autoChain and (G.pause or G.pauseOnce) and G.result and G.result.sure then
+    G.autoChain, G.pauseOnce, G.paused = false, false, G.result
+    G.tally(nil)
+    return info("yellow", "Paused before accusing: shop now, then gum accuse (it confirms by itself)")
+  end
   if G.autoChain then
     G.autoChain = false
     G.autoAccuse(G.result)
@@ -1630,6 +1776,8 @@ end
 
 function G.run(onlyQuestions)
   G.gen = G.gen + 1
+  if not G.timing then G.timing = { start = G.now(), secs = {}, count = {} } end
+  G.tally("other")
   G.running, G.reread, G.onlyQuestions = true, false, onlyQuestions
   G.autoChain = G.auto and true or false
   info("green", onlyQuestions and "Questioning everyone left. gum stop stops." or "On the case. gum stop stops; everything found so far is kept.")
@@ -1659,7 +1807,31 @@ function G.stop()
   G.gen = G.gen + 1
   G.running, G.autoChain = false, false
   clearWait()
+  G.tally(nil)
   info("yellow", "Stopped")
+end
+
+-- ---------------------------------------------------------------- shopping
+-- The shops only serve during a case. gum shop buys the daily Prestige Points at each, once a
+-- server day (server midnight is EST: G.SERVER_UTC_OFFSET); gum pause holds the accusation.
+G.SHOPS = {
+  { key = "stall", room = "Sun Porch", name = "the Sun Porch stall" },
+  { key = "cabinet", room = "Kitchen", name = "the Kitchen cabinet" },
+}
+G.SERVER_UTC_OFFSET = G.SERVER_UTC_OFFSET or -5
+function G.shopDay() return os.date("!%Y-%m-%d", G.clock() + G.SERVER_UTC_OFFSET * 3600) end
+G.shopDone = G.shopDone or {}
+local function shopFile() return getMudletHomeDir and (getMudletHomeDir() .. "/gumshoe_shop.lua") end
+function G.saveShop()
+  local f = shopFile()
+  if f and table.save then pcall(table.save, f, { shop = G.shop, pause = G.pause, done = G.shopDone }) end
+end
+do
+  local f, saved = shopFile(), {}
+  if f and table.load and io.open(f) then pcall(table.load, f, saved) end
+  if G.shop == nil then G.shop = saved.shop end
+  if G.pause == nil then G.pause = saved.pause end
+  for k, v in pairs(saved.done or {}) do G.shopDone[k] = G.shopDone[k] or v end
 end
 
 -- ---------------------------------------------------------------- `gum` alias
@@ -1675,6 +1847,8 @@ G.HELP = {
   { "gum go <room>",    "Walk to a room in the house, e.g. gum go kitchen" },
   { "gum reset",        "Forget this case (a new case resets by itself)" },
   { "gum auto [on|off]", "After gum case: run the case and send a sure accusation twice (on by default)" },
+  { "gum shop [on|off]", "Buy the daily Prestige Points during a case (Sun Porch stall, Kitchen cabinet), once a server day" },
+  { "gum pause [always|off]", "Solved: don't accuse by itself, so you can shop (this case, or always); then gum accuse" },
   { "gum update",        "Update Gumshoe to the latest release" },
 }
 
@@ -1898,8 +2072,20 @@ function G.command(c, arg)
   elseif c == "solve" then
     if G.running then G.result = G.report() else G.refreshAndSolve() end
   elseif c == "accuse" then
+    if G.paused then local r = G.paused; G.paused = nil; return G.autoAccuse(r) end
     local line = G.accuseLine(G.solve())
     if line then send(line, false) end
+  elseif c == "shop" then
+    if arg == "on" then G.shop = true elseif arg == "off" then G.shop = false elseif arg == nil then G.shop = not G.shop end
+    G.saveShop()
+    info("white", "Daily Prestige Points during a case (Sun Porch stall, Kitchen cabinet): " .. (G.shop and "on" or "off"))
+  elseif c == "pause" then
+    if arg == "always" then G.pause = true elseif arg == "off" then G.pause, G.pauseOnce = false, false
+    else G.pauseOnce = true end
+    G.saveShop()
+    info("white", G.pause and "Pause before accusing: every case (gum pause off to stop)"
+      or G.pauseOnce and "Pause before accusing: this case (gum pause always for every case)"
+      or "Pause before accusing: off")
   elseif c == "auto" then
     if arg == "on" then G.auto = true elseif arg == "off" then G.auto = false elseif arg == nil then G.auto = not G.auto end
     info("white", "Auto (gum case, then run, then accuse twice): " .. (G.auto and "on" or "off"))

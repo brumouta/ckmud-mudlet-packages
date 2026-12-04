@@ -22,6 +22,8 @@ It is built from:
     the client).
   - **Both:** Repeat, via `gum repeat on|off`. After each case, it opens the next one when Jaco has
     it, 20 minutes after the last one, then runs and accuses with Auto. `gum stop` ends it.
+    A case that stops on a problem (a walk that lost its way) is tried again a minute later, up
+    to 3 times; a case that doesn't finish within 30 minutes is tried again too.
     Right after a case it goes back to Jaco on the Front Steps and waits there. `gum repeat wait
     <commands>` then sends your own commands from the Front Steps (`;` between them, aliases work
     in Mudlet), to wait somewhere else; `gum repeat wait jaco` goes back to just waiting at Jaco.
