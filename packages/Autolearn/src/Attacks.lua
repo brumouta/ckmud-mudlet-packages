@@ -94,6 +94,9 @@ add_melee("thunderclap", 4, 0.95, UBS, 1, 1, {Extras.daze, Extras.piercing, Extr
 -- help superdragonfist: 8 fatigue, 80% PHY_DAM on UBS, 2 rounds, up to 6 hits, bypasses armor 30%
 -- (+60% damage under high tension, which isn't modelled)
 add_melee("superdragonfist", 8, 0.80, UBS, 2, 6, {Extras.piercing, Extras.piercing_major})
+-- help eclipsebeam (quest reward, the ki counterpart): 300 Ki, 130% KI_DAM, 2 rounds, up to 6 hits,
+-- bypasses armor 30% (+60% damage while sparking, which isn't modelled)
+add_energy("eclipsebeam", 300, 1.30, 2, 6, {Extras.piercing, Extras.piercing_major})
 
 add_melee("tsuki", 6, 0.75, UBS, 1, 1, {Extras.bleed})
 add_melee("nukitsuke", 20, 2, UBS, 2, 1)

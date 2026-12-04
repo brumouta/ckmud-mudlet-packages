@@ -109,7 +109,7 @@ your stats straight from the MSDP package instead of keeping its own copy.
 4.2 adds the Half-Breed skills Finish Buster (learned through Final Kamehameha once it and Masenko are
 mastered) and Soaring Dragon Strike (learned through Super Godfist once it and Uppercut are mastered).
 Mach Punch and Mach Kick are trained once learned, Moonburst is trained (reverting Oozaru each
-time with `orevert`), and slist's "eclipse beam" is read as Eclipse.
+time with `orevert`), and slist's Eclipse Beam is its own skill (`eclipsebeam`, a quest reward), not Eclipse Bomb (4.2.3).
 
 ## Running alongside CK
 

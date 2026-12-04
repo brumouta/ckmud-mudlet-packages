@@ -933,7 +933,8 @@ do
   -- Half-Breed only: Finish Buster (Final Kamehameha + Masenko), Soaring Dragon Strike (Super Godfist + Uppercut)
   check(AT["finishbuster"] ~= nil and AT["soaring"] ~= nil, "Finish Buster and Soaring Dragon Strike attacks exist")
   check(Sk:translate("finish buster") == "finishbuster" and Sk:translate("soaring dragon") == "soaring", "slist's names translate: finish buster, soaring dragon")
-  check(Sk:translate("eclipse beam") == "eclipse", "slist's 'eclipse beam' translates to eclipse")
+  check(Sk:translate("eclipse beam") == "eclipsebeam" and Sk:translate("eclipse bomb") == "eclipse", "Eclipse Beam (eclipsebeam) and Eclipse Bomb (eclipse) are separate")
+  check(AT["eclipsebeam"] ~= nil and AT["eclipsebeam"][1] == 300, "eclipsebeam: 300 Ki")
   AL.Player.Skills.Mastered = { finalk = true, masenko = true, supergodfist = true, uppercut = true }
   AL.Player.Skills.Learned = {}
   AL.API:setRace("Half-Breed")
