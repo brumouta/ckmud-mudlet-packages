@@ -699,6 +699,21 @@ local got = false
 for _, c in ipairs(sent) do if c == "get card" then got = true end end
 ok(not got and G.card, "calling card noted, not picked up")
 
+-- Hard sabotage from a real run (Vorreed, Christmas): rigged at eleven with the Lights Out Capsule from
+-- the Study. Mai's story at eleven is unbacked (rank 2.5, not a proven lie), but only Launch, Mai and Tien
+-- were in the Study before it was rigged, Launch was seen elsewhere and Tien's heavy tread doesn't fit
+-- the gift tag's light tread: sure. The whole stream is fed, as the game sent it.
+G.newCase(); G.room = nil
+local RUN = {}
+for l in io.lines("tests/fixtures/gumshoe-sabotage-sure.log") do RUN[#RUN + 1] = l end
+feed(RUN)
+r = G.solve()
+ok(r.line == "accuse mai with lights rigged at eleven", "real Hard sabotage: " .. tostring(r.line))
+ok(r.sure, "the only one who took the weapon and fits every verified clue: sure")
+G.tag = nil
+r = G.solve()
+ok(not r.sure, "without the gift tag Tien's misses may be planted: not sure")
+
 -- Lights Out: the breaker says ten or eleven, the party log says the alarm was up by eleven -> ten.
 -- Four claim the Kitchen at ten but the log counts 3: Yamcha, Roshi and Videl name each other, nobody names Gohan.
 local L, lcur = {}, nil

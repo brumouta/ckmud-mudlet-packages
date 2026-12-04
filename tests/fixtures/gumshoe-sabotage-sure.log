@@ -1,0 +1,2394 @@
+Tonight is the Christmas party.
+Difficulty: Hard. One more guest lies, the lab analyzer is off, and Garter's door log has a second 
+broken sensor. Half again the pay, and a Good or Perfect solve earns a stronger boost.
+The case: a weapon rigged to go off on its own put the lights out, and the robot DJ was found in 
+pieces in the Menagerie Yard.
+Inspect the remains in the Menagerie Yard for the damage. The power failed when it happened: inspect
+breaker in the Robot Charging Bay. The house is still dark for you; reset breaker there brings the 
+lights back.
+Delayed sabotage: someone rigged the weapon earlier in the night and was somewhere else when it went
+off. A delay timer at the scene says how long it waited: search the Menagerie Yard for it. Jaco 
+wants the time it was rigged.
+You have one hour before the case closes itself. Leaving the house or quitting closes it too.
+Twelve people were at the party: Yamcha, Oolong, Launch, Yajirobe, Mai, Tien, Gohan, Videl, Krillin,
+Chi-Chi, Dende and Mr. Popo.
+The house clock chimed four times that night, at nine, ten, eleven and midnight. Every story is told
+by those times.
+Six presents sit under the tree in the Grand Hall. One of them is not a present. Unwrap them one at 
+a time.
+Where to start:
+ 1. Read your tablet: notebook. It lists every lead and where to go next.
+ 2. inspect remains at the scene for the injury; inspect breaker in the Robot Charging Bay for the 
+time.
+ 3. Walk the house: question <guest> wherever they stand, search every room. You see only the guests
+at your own party; what they tell you is about your case only.
+ 4. At four findings (your notebook counts them), name who rigged it, with which weapon, and when it
+was rigged: accuse <suspect> with <weapon> rigged at <time>, anywhere in the house, then accuse yes.
+accuse alone shows the words.
+Lost? notebook brief shows this again and notebook commands lists every command. say abandon to Jaco
+drops the case: no reward, and a twenty minute wait.
+Front Steps
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+              o o o o o          
+                  o              
+            .   o🏃 o   o        
+            . . o🏃 o # o        
+            .   o o o   o        
+                 🧍 # . . . . @ @
+                  o          ❗ @
+                              o o
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Entrance Hall
+East  -  Carriage Circle
+South -  The Phantom's Gallery
+A muscular white male Android with brown eyes and a white mohawk is standing here.
+A male Saiba with reflective black eyes, jet-black armor is standing here.
+...he is engulfed in a globe of energy.
+Jaco the Galactic Patrolman stands guard at the front doors, polishing his badge.
+========================================
+THE GUESTS, AS ANYONE CAN SEE THEM
+========================================
+  Guest          Ki      Tread Hair
+  Yamcha         flaring light dark
+  Oolong         quiet   light not dark
+  Launch         quiet   heavy not dark
+  Yajirobe       flaring heavy dark
+  Mai            quiet   light dark
+  Tien           flaring heavy not dark
+  Gohan          flaring heavy dark
+  Videl          flaring light dark
+Cake: only Mrs. Briefs' stand-in knows. plate <suspect> in the Kitchen, once per case.
+Witnesses: Krillin, Chi-Chi, Dende and Mr. Popo. Never the culprit, never liars.
+Match these against your evidence: notebook lists what you found.
+========================================
+========================================
+GALACTIC PATROL, PARTY INCIDENT REPORT
+Case: the robot DJ smashed by a rigged weapon, Menagerie Yard
+Status: OPEN, 60 minutes left
+Difficulty: Hard, one more liar, no lab analyzer, a second broken sensor
+Kind: Delayed sabotage. Name when it was rigged, not when it went off.
+Wrong accusations: 0 of 3. notebook commands lists every command.
+========================================
+Season: Christmas.
+Leads:
+ [ ] 1. When: inspect breaker in the Robot Charging Bay for when the lights failed. A delay timer at
+the scene says when it was rigged: search the Menagerie Yard.
+ [ ] 2. Weapon: inspect remains at the scene for the injury; the damage names the two weapons it 
+could be.
+ [ ] 3. Physical evidence: 0 of 6 found. search the rooms; the lab analyzer is off on a Hard case. 
+notebook guests shows who looks like what.
+      Not searched yet (23), go there and search:
+      Grand Hall, Portrait Gallery, Garden Hall,
+      Cloakroom, Sun Porch, Dining Room,
+      Family Lounge, Kitchen, Study,
+      Covered Walkway, Robot Workshop,
+      Service Yard, Menagerie Yard,
+      East Corridor, West Corridor,
+      Robot Charging Bay, Conservatory, Hangar,
+      Pond and Aviary, Dinosaur Paddock,
+      Infirmary, Master Bedroom, Attic.
+ [ ] 4. Statements: 0 of 12. question <guest> where they stand; notebook <time> compares them, and 
+read log <time> in the Inner Hall counts heads. Find the one nobody saw when it was rigged.
+ [ ] 5. Secrets: none yet. Guests who lie are hiding something embarrassing; search for it.
+ [ ] 6. Sealed rooms: the lab locked (study portraits in the Portrait Gallery, then press <code> in 
+the Lab Vestibule); the Gravity Chamber at 300G (shut gravity in the Robot Charging Bay); Bulma's 
+Suite voice locked (a lying guest's secret has the phrase; say it on the Upper Landing East).
+ [ ] 7. Accuse: 0 of 4 findings. Anywhere in the house: accuse <suspect> with <weapon> rigged at 
+<time>, then accuse yes. accuse alone shows the words.
+Weapons: Gravity Gauntlet, Battle Jacket Mk.0, Lights Out Capsule, Dream Ray, Hoi Poi Hornets, 
+Capsule Taser.
+Times: nine, ten, eleven, midnight (or 9 to 12).
+========================================
+Entrance Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                  o              
+              o o o o o          
+                  o              
+            .   o🏃 o   o        
+            . . o🏃 o # o        
+            .   o🧍 o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Grand Hall
+East  -  Sun Porch
+South -  Front Steps
+West  -  Cloakroom
+Mr. Popo stands with his hands clasped, saying nothing at all.
+Fake snow dusts every ledge.
+Grand Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🏃 o   o        
+            . . o🧍 o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Inner Hall
+East  -  Family Lounge
+South -  Entrance Hall
+West  -  Dining Room
+A male Half-Breed with crimson eyes and towering silver-white hair, and a near-black aura is here, 
+fighting someone!
+Yamcha tells a story about a fight he almost won.
+A stocking with your name on it hangs nearby. It is empty.
+It is pitch dark. You feel around and find nothing but furniture edges. take flashlight in the 
+Hangar, or reset breaker in the Robot Charging Bay, then search again.
+Inside: a pair of socks with capsules on them.
+and become unstoppable!
+Family Lounge
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                o                
+            o o o o o            
+                o                
+          .   o🏃 o   o          
+          . . o🏃🧍 # o          
+          .   o o o   o          
+               🏃 # . . . . @ @ @
+                o          ❗ @ @
+                            o o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Dr. Briefs' Study
+East  -  Covered Walkway
+South -  Sun Porch
+West  -  Grand Hall
+Trunks leans on the wall with his arms folded, far too cool for a party.
+Goten bounces on his toes, looking for somebody to play with.
+Covered Walkway
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+              o                  
+          o o o o o              
+              o                  
+        .   o🏃 o   o            
+        . . o🏃 o🧍 o            
+        .   o o o   o            
+             🏃 # . . . . @ @ @  
+              o          ❗ @ @  
+                          o o o o
+                                 
+o---------------------------------o
+Obvious exits:
+East  -  Robot Workshop
+West  -  Family Lounge
+Robot Workshop
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+            o                    
+        o o o o o                
+            o                    
+      .   o🏃 o   o              
+      . . o🏃 o #🧍              
+      .   o o o   o              
+           🏃 # . . . . @ @ @    
+            o          ❗ @ @    
+                        o o o o o
+                                o
+o---------------------------------o
+Obvious exits:
+North -  Hangar
+South -  Gravity Chamber
+West  -  Covered Walkway
+Tien keeps all three eyes on the room, arms folded.
+Launch scowls at anyone who says the word pepper.
+Hangar
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+            o                    
+        o o o o o                
+            o                    
+      .   o🏃 o  🧍              
+      . . o🏃 o # o              
+      .   o o o   o              
+           🏃 # . . . . @ @ @    
+            o          ❗ @ @    
+                        o o o o o
+o---------------------------------o
+Obvious exits:
+South -  Robot Workshop
+You take a flashlight from the rack. Searching in the dark is possible now.
+You check under every cushion and behind every frame. Nothing new.
+This room is done for now. Your notebook lists the rest.
+Robot Workshop
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+            o                    
+        o o o o o                
+            o                    
+      .   o🏃🏃   o              
+      . . o o o #🧍              
+      .   o o o   o              
+           🏃 # . . . . @ @ @    
+            o          ❗ @ @    
+                        o o o o o
+                                o
+o---------------------------------o
+Obvious exits:
+North -  Hangar
+South -  Gravity Chamber
+West  -  Covered Walkway
+Tien keeps all three eyes on the room, arms folded.
+Launch scowls at anyone who says the word pepper.
+best!
+Tucked out of sight: a love letter Yamcha wrote to himself. That belongs to Yamcha, in the Grand 
+Hall: confront yamcha there.
+(Finding 1 of the 4 Jaco needs.)
+You check under every cushion and behind every frame. Nothing new.
+This room is done for now. Your notebook lists the rest.
+Launch tells you, 'Ask fast. I have somewhere to be, and it is not here.'
+At nine: "In the Family Lounge, with Yajirobe. Oh my, I think that is right!"
+At ten: "In the Study, with Mai and Tien. Ah... ah... CHOO! Where was I? Right."
+At eleven: "In the Robot Workshop, with Krillin and Mr. Popo. Got a problem with that?"
+At midnight: "In the Robot Workshop, with Oolong, Mai and Videl. Do not push your luck, cop."
+Tien tells you, 'I will tell you plainly. Here is my night.'
+At nine: "In the Dining Room, with Chi-Chi. Standing guard, as always."
+At ten: "In the Study, with Launch and Mai. I kept my third eye open."
+At eleven: "In the Robot Workshop, with Launch, Krillin and Mr. Popo. Discipline, even at a party."
+At midnight: "In the Kitchen, with Launch and Krillin. Meditating. It was loud."
+Covered Walkway
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+              o                  
+          o o o o o              
+              o                  
+        .   o🏃🏃   o            
+        . . o o o🧍 o            
+        .   o o o   o            
+             🏃 # . . . . @ @ @  
+              o          ❗ @ @  
+                          o o o o
+                                 
+o---------------------------------o
+Obvious exits:
+East  -  Robot Workshop
+West  -  Family Lounge
+You find a trail of light, quick footprints through spilled punch. (evidence #5)
+(Finding 2 of the 4 Jaco needs.)
+You check under every cushion and behind every frame. Nothing new.
+This room is done for now. Your notebook lists the rest.
+You turn the room over twice. Whatever happened tonight, it left no mark here.
+This room is done for now. Your notebook lists the rest.
+Only dust and party streamers.
+This room is done for now. Your notebook lists the rest.
+Family Lounge
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                o                
+            o o o o o            
+                o                
+          .   o🏃 o   o          
+          . . o o🧍 # o          
+          .  🏃 o o   o          
+               🏃 # . . . . @ @ @
+                o          ❗ @ @
+                            o o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Dr. Briefs' Study
+East  -  Covered Walkway
+South -  Sun Porch
+West  -  Grand Hall
+Trunks leans on the wall with his arms folded, far too cool for a party.
+Goten bounces on his toes, looking for somebody to play with.
+Grand Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🏃 o   o        
+            . . o🧍 o # o        
+            .  🏃 o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Inner Hall
+East  -  Family Lounge
+South -  Entrance Hall
+West  -  Dining Room
+Yamcha tells a story about a fight he almost won.
+A stocking with your name on it hangs nearby. It is empty.
+The stand-ins' party log: at eleven, nothing had gone off yet in the Menagerie Yard.
+(Finding 3 of the 4 Jaco needs.)
+You check under every cushion and behind every frame. Nothing new.
+This room is done for now. Your notebook lists the rest.
+Yamcha tells you, 'Me? I was around. Everywhere, really. Here is how the night went.'
+At nine: "In the Grand Hall, with Krillin. Totally cool, totally calm."
+At ten: "In the Grand Hall, with Gohan and Chi-Chi. Ask anyone. I was there."
+At eleven: "In the Dining Room, with Chi-Chi and Dende. Working on my best lines."
+At midnight: "In the Dining Room, with Gohan and Mr. Popo. I was not hiding. Much."
+Under the paper: the empty case of the Lights Out Capsule! The gift tag reads: To Bulma, from someone with a light tread.
+Dining Room
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                    o            
+                o o o o o        
+                    o            
+             🏃   o🏃 o   o      
+              . .🧍 o o # o      
+              .   o o o   o      
+                   🏃 # . . . . @
+                    o          ❗
+                                o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Kitchen
+East  -  Grand Hall
+South -  Cloakroom
+West  -  Service Yard
+Oolong eyes the silverware a little too fondly.
+Garlands and blinking capsule lights everywhere.
+A capsule wrapper, a lost earring, a crumb of cake. Nothing that matters.
+This room is done for now. Your notebook lists the rest.
+Oolong tells you, 'Oolong is an honest pig. Write this down exactly.'
+At nine: "In the Robot Workshop, with Gohan. Minding my own business, for once."
+At ten: "In the Family Lounge, with Dende and Mr. Popo. I was not peeking at anything!"
+At eleven: "In the Grand Hall, with Yamcha and Videl. Pigs have alibis too, you know."
+At midnight: "In the Robot Workshop, with Mai and Videl. I was eating. Pigs eat."
+Cloakroom
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                    o            
+                o o o o o        
+                    o            
+              .   o🏃 o   o      
+              . . o o o # o      
+              .  🧍 o o   o      
+                   🏃 # . . . . @
+                    o          ❗
+                                o
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Dining Room
+East  -  Entrance Hall
+You turn the room over twice. Whatever happened tonight, it left no mark here.
+This room is done for now. Your notebook lists the rest.
+Entrance Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                  o              
+              o o o o o          
+                  o              
+            .   o🏃🏃   o        
+            . . o o o # o        
+            .   o🧍 o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Grand Hall
+East  -  Sun Porch
+South -  Front Steps
+West  -  Cloakroom
+Mr. Popo stands with his hands clasped, saying nothing at all.
+Fake snow dusts every ledge.
+Mr. Popo tells you, 'Mr. Popo will tell you. Listen well.'
+At nine: "In the Conservatory, with Mai. Mr. Popo was there."
+At ten: "In the Family Lounge, with Oolong and Dende. Mr. Popo saw. Mr. Popo remembers."
+At eleven: "In the Robot Workshop, with Launch and Krillin. Mr. Popo does not like parties."
+At midnight: "In the Dining Room, with Yamcha and Gohan. Mr. Popo was polite."
+Sun Porch
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                o                
+            o o o o o            
+                o                
+          .   o🏃 o   o          
+          . . o o o # o          
+          .   o o🧍   o          
+               🏃 # . . . . @ @ @
+                o          ❗ @ @
+                            o o o
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Family Lounge
+West  -  Entrance Hall
+Krillin checks his watch and looks for Eighteen.
+A stand-in of Trunks minds the seasonal stall, bored out of his capsule.
+A stand-in of Trunks tells you, 'I did not volunteer for this. Festive Favours buy holiday stuff 
+here: list.'
+Tucked out of sight: a love poem to Launch, signed with a little third eye. That belongs to Tien, in
+the Robot Workshop: confront tien there.
+You turn the room over twice. Whatever happened tonight, it left no mark here.
+This room is done for now. Your notebook lists the rest.
+Krillin tells you, 'I am a police officer, you know. I notice things. Here.'
+At nine: "In the Grand Hall, with Yamcha. I am a cop now. I notice things."
+At ten: "In the Conservatory, with Yajirobe and Videl. Honest! I counted heads."
+At eleven: "In the Robot Workshop, with Launch and Mr. Popo. Keeping an eye on the snacks."
+At midnight: "In the Kitchen, with Launch and Tien. Keeping out of trouble, for once."
+Family Lounge
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                o                
+            o o o o o            
+                o                
+          .   o🏃 o   o          
+          . . o o🧍 #🏃          
+          .   o o o   o          
+               🏃 # . . . . @ @ @
+                o          ❗ @ @
+                            o o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Dr. Briefs' Study
+East  -  Covered Walkway
+South -  Sun Porch
+West  -  Grand Hall
+Trunks leans on the wall with his arms folded, far too cool for a party.
+Goten bounces on his toes, looking for somebody to play with.
+A capsule wrapper, a lost earring, a crumb of cake. Nothing that matters.
+This room is done for now. Your notebook lists the rest.
+Dr. Briefs' Study
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                o                
+            o o o o o            
+                o                
+          .   o🏃🧍   o          
+          . . o🏃 o # o          
+          .   o o o   o          
+               🏃 # . . . . @ @ @
+                o          ❗ @ @
+                            o o o
+o---------------------------------o
+Obvious exits:
+South -  Family Lounge
+West  -  Inner Hall
+Gohan tugs at the collar of a borrowed suit, looking for somewhere quiet to read.
+A capsule wrapper, a lost earring, a crumb of cake. Nothing that matters.
+This room is done for now. Your notebook lists the rest.
+Gohan tells you, 'Oh! Sure, I can help. Here is where I was.'
+At nine: "In the Robot Workshop, with Oolong. Just being polite, like I was told."
+At ten: "In the Grand Hall, with Yamcha and Chi-Chi. Studying a little. Please do not tell anyone."
+At eleven: "In the Conservatory, with Yajirobe and Tien. I was talking to people, honest!"
+At midnight: "In the Dining Room, with Yamcha and Mr. Popo. Is it that late already?"
+Inner Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🧍 o   o        
+            . . o o🏃 # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+o---------------------------------o
+Obvious exits:
+North -  Portrait Gallery
+East  -  Dr. Briefs' Study
+South -  Grand Hall
+West  -  Kitchen
+Garter the butler robot stands by the door panel, polishing it.
+Garter the butler robot tells you, 'Good evening, deputy. My door log is at your service: read log 
+<time>, nine, ten, eleven or midnight. It counts heads, not faces.'
+Garter's door log for nine, heads per room:
+  Grand Hall       sensor broken
+  Dining Room      2
+  Family Lounge    2
+  Kitchen          0
+  Study            0
+  Robot Workshop   2
+  Menagerie Yard   sensor broken
+  Conservatory     sensor broken
+Garter's door log for ten, heads per room:
+  Grand Hall       sensor broken
+  Dining Room      0
+  Family Lounge    3
+  Kitchen          0
+  Study            3
+  Robot Workshop   0
+  Menagerie Yard   sensor broken
+  Conservatory     sensor broken
+Garter's door log for eleven, heads per room:
+  Grand Hall       sensor broken
+  Dining Room      2
+  Family Lounge    0
+  Kitchen          0
+  Study            0
+  Robot Workshop   3
+  Menagerie Yard   sensor broken
+  Conservatory     sensor broken
+Garter's door log for midnight, heads per room:
+  Grand Hall       sensor broken
+  Dining Room      3
+  Family Lounge    0
+  Kitchen          3
+  Study            3
+  Robot Workshop   3
+  Menagerie Yard   sensor broken
+  Conservatory     sensor broken
+Kitchen
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                    o            
+                o o o o o        
+                    o            
+              .  🧍🏃 o   o      
+              . . o🏃 o # o      
+              .   o o o   o      
+                   🏃 # . . . . @
+                    o          ❗
+                                o
+o---------------------------------o
+Obvious exits:
+East  -  Inner Hall
+South -  Dining Room
+Glistening viscera lie scattered across the ground here.
+Yajirobe is eating something he should not be.
+A stand-in of Mrs. Briefs beams at everyone over a tray of cookies.
+A stocking with your name on it hangs nearby. It is empty.
+A stand-in of Mrs. Briefs tells you, 'Hello, dear! If you need to know whether somebody ate cake 
+tonight, ask me once: plate <guest>.'
+You check under every cushion and behind every frame. Nothing new.
+This room is done for now. Your notebook lists the rest.
+Yajirobe tells you, 'I was eating. Mostly. Fine, here.'
+At nine: "In the Family Lounge, with Launch. Mostly eating."
+At ten: "In the Conservatory, with Videl and Krillin. The cake was not going to eat itself."
+At eleven: "In the Conservatory, with Tien and Gohan. A drumstick or three. Who counts?"
+At midnight: "In the Study, with Chi-Chi and Dende. Napping. Do not tell anyone."
+Inner Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🧍 o   o        
+            . . o o o🏃 o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+o---------------------------------o
+Obvious exits:
+North -  Portrait Gallery
+East  -  Dr. Briefs' Study
+South -  Grand Hall
+West  -  Kitchen
+Garter the butler robot stands by the door panel, polishing it.
+Garter the butler robot tells you, 'Good evening, deputy. My door log is at your service: read log 
+<time>, nine, ten, eleven or midnight. It counts heads, not faces.'
+Portrait Gallery
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                  o              
+              o o o o o          
+                 🧍              
+            .   o🏃 o   o        
+            . . o o o #🏃        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+o---------------------------------o
+Obvious exits:
+North -  Garden Hall
+South -  Inner Hall
+You find a fork with a smear of birthday frosting. (evidence #1)
+Only dust and party streamers.
+This room is done for now. Your notebook lists the rest.
+Four portraits hang here, left to right:
+  Bulma, capsule 3
+  Mrs. Briefs, capsule 9
+  Trunks, capsule 5
+  Dr. Briefs, capsule 1
+A brass plaque below: Oldest first.
+The lab keypad takes the four numbers in that order, as one code: press 1234 style, in the Lab 
+Vestibule.
+Garden Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+              o o🧍 o o          
+                  o              
+            .   o🏃 o   o        
+           🏃 . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+o---------------------------------o
+Obvious exits:
+North -  Lab Vestibule
+East  -  East Corridor
+South -  Portrait Gallery
+West  -  West Corridor
+Dende smiles shyly at everyone who passes.
+A capsule wrapper, a lost earring, a crumb of cake. Nothing that matters.
+This room is done for now. Your notebook lists the rest.
+Dende tells you, 'Of course. I will tell you everything I can.'
+At nine: "In the Menagerie Yard, with Videl. Watching over everyone, a little."
+At ten: "In the Family Lounge, with Oolong and Mr. Popo. Everyone was very kind to me."
+At eleven: "In the Dining Room, with Chi-Chi. I have never been to a party this big."
+At midnight: "In the Study, with Yajirobe and Chi-Chi. Trying not to get in the way."
+East Corridor
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                o                
+            o o o🧍 o            
+                o                
+          .   o🏃 o   o          
+         🏃 . o o o # o          
+          .   o o o   o          
+               🏃 # . . . . @ @ @
+o---------------------------------o
+Obvious exits:
+East  -  Conservatory
+West  -  Garden Hall
+Tucked out of sight: a wanted poster of Launch, blonde. That belongs to Launch, in the Robot 
+Workshop: confront launch there.
+Scribbled on the back: "the pudding was mine".
+You turn the room over twice. Whatever happened tonight, it left no mark here.
+This room is done for now. Your notebook lists the rest.
+Conservatory
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+              o                  
+          o o o o🧍              
+              o                  
+        .   o🏃 o   o            
+       🏃 . o o o # o            
+        .   o o o   o            
+             🏃 # . . . . @ @ @  
+o---------------------------------o
+Obvious exits:
+West  -  East Corridor
+Up    -  Upper Landing East
+Mai stands very straight, as if on guard duty.
+A sprig of mistletoe hangs where nobody would stand under it.
+A capsule wrapper, a lost earring, a crumb of cake. Nothing that matters.
+This room is done for now. Your notebook lists the rest.
+Mai tells you, 'I will give you a report. Clear and in order.'
+At nine: "In the Conservatory, with Mr. Popo. Following orders."
+At ten: "In the Study, with Launch and Tien. I had my eye on everyone."
+At eleven: "In the Grand Hall, with Oolong and Videl. Professional. Discreet."
+At midnight: "In the Robot Workshop, with Oolong and Videl. Where else would I be?"
+Upper Landing East
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+                 🧍 o            
+                                 
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Infirmary
+East  -  Bulma's Suite
+Down  -  Conservatory
+You say, 'the pudding was mine'
+The voice lock chimes green. Bulma's Suite is open to you.
+Bulma's Suite
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                o                
+                o🧍              
+                                 
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+West  -  Upper Landing East
+You find fresh scorch marks, the wallpaper still smoking. (evidence #4)
+Only dust and party streamers.
+This room is done for now. Your notebook lists the rest.
+Upper Landing East
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+                 🧍 o            
+                                 
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Infirmary
+East  -  Bulma's Suite
+Down  -  Conservatory
+Infirmary
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                                 
+                 🧍              
+                  o o            
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+South -  Upper Landing East
+A stand-in of Dr. Briefs frowns at a clipboard of scans.
+A stand-in of Dr. Briefs tells you, 'Ah, the deputy. inspect victim here, or inspect remains where 
+it happened, and you will know which of my gadgets did it. Sorry about that.'
+You find an untouched slice of cake, the fork never lifted. (evidence #3)
+You turn the room over twice. Whatever happened tonight, it left no mark here.
+This room is done for now. Your notebook lists the rest.
+Upper Landing East
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+                 🧍 o            
+                                 
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Infirmary
+East  -  Bulma's Suite
+Down  -  Conservatory
+Conservatory
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+              o                  
+          o o o o🧍              
+              o                  
+        .   o🏃 o   o            
+       🏃 . o o o # o            
+        .   o o o   o            
+             🏃 # . . . . @ @ @  
+o---------------------------------o
+Obvious exits:
+West  -  East Corridor
+Up    -  Upper Landing East
+Mai stands very straight, as if on guard duty.
+A sprig of mistletoe hangs where nobody would stand under it.
+East Corridor
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                o                
+            o o o🧍 o            
+                o                
+          .   o🏃 o   o          
+         🏃 . o o o # o          
+          .   o o o   o          
+               🏃 # . . . . @ @ @
+o---------------------------------o
+Obvious exits:
+East  -  Conservatory
+West  -  Garden Hall
+Garden Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+              o o🧍 o o          
+                  o              
+            .   o🏃 o   o        
+           🏃 . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+o---------------------------------o
+Obvious exits:
+North -  Lab Vestibule
+East  -  East Corridor
+South -  Portrait Gallery
+West  -  West Corridor
+Dende smiles shyly at everyone who passes.
+Lab Vestibule
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                                 
+                 🧍              
+              o o o o o          
+                  o              
+            .   o🏃 o   o        
+           🏃 . o o o # o        
+            .   o o o   o        
+o---------------------------------o
+Obvious exits:
+South -  Garden Hall
+Down  -  Underground Lab
+The keypad chimes, and the lab door clicks open for you.
+Underground Lab
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                                 
+                 🧍              
+                                 
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+Up    -  Lab Vestibule
+Alas, you cannot go that way...
+You find a patch of air so still your ki sense slides off it. (evidence #2)
+You check under every cushion and behind every frame. Nothing new.
+This room is done for now. Your notebook lists the rest.
+Lab Vestibule
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                                 
+                 🧍              
+              o o o o o          
+                  o              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+o---------------------------------o
+Obvious exits:
+South -  Garden Hall
+Down  -  Underground Lab
+Garden Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+              o o🧍 o o          
+                  o              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+o---------------------------------o
+Obvious exits:
+North -  Lab Vestibule
+East  -  East Corridor
+South -  Portrait Gallery
+West  -  West Corridor
+Dende smiles shyly at everyone who passes.
+West Corridor
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                    o            
+                o🧍 o o o        
+                    o            
+              .   o🏃 o   o      
+              . . o o o # o      
+              .   o o o   o      
+                   🏃 # . . . . @
+o---------------------------------o
+Obvious exits:
+East  -  Garden Hall
+West  -  Robot Charging Bay
+A capsule wrapper, a lost earring, a crumb of cake. Nothing that matters.
+This room is done for now. Your notebook lists the rest.
+Robot Charging Bay
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                      o          
+                 🧍 o o o o      
+                      o          
+                .   o🏃 o   o    
+                . . o o o # o    
+                .   o o o   o    
+                     🏃 # . . . .
+o---------------------------------o
+Obvious exits:
+East  -  West Corridor
+Up    -  Upper Landing West
+You turn the room over twice. Whatever happened tonight, it left no mark here.
+This room is done for now. Your notebook lists the rest.
+The breaker's outage log: the lights failed between eleven and midnight.
+Upper Landing West
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                                 
+                o🧍              
+                                 
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+West  -  Master Bedroom
+Up    -  Attic
+Down  -  Robot Charging Bay
+Attic
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                                 
+                 🧍              
+                                 
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+Down  -  Upper Landing West
+Tucked out of sight: a pamphlet called Learn to Dance in 3 Days. That belongs to Mai, in the 
+Conservatory: confront mai there.
+A capsule wrapper, a lost earring, a crumb of cake. Nothing that matters.
+This room is done for now. Your notebook lists the rest.
+Upper Landing West
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                                 
+                o🧍              
+                                 
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+West  -  Master Bedroom
+Up    -  Attic
+Down  -  Robot Charging Bay
+Master Bedroom
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                                 
+                 🧍 o            
+                                 
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+East  -  Upper Landing West
+You turn the room over twice. Whatever happened tonight, it left no mark here.
+This room is done for now. Your notebook lists the rest.
+Upper Landing West
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                                 
+                o🧍              
+                                 
+                                 
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+West  -  Master Bedroom
+Up    -  Attic
+Down  -  Robot Charging Bay
+Robot Charging Bay
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                      o          
+                 🧍 o o o o      
+                      o          
+                .   o🏃 o   o    
+                . . o o o # o    
+                .   o o o   o    
+                     🏃 # . . . .
+o---------------------------------o
+Obvious exits:
+East  -  West Corridor
+Up    -  Upper Landing West
+West Corridor
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                    o            
+                o🧍 o o o        
+                    o            
+              .   o🏃 o   o      
+              . . o o o # o      
+              .   o o o   o      
+                   🏃 # . . . . @
+o---------------------------------o
+Obvious exits:
+East  -  Garden Hall
+West  -  Robot Charging Bay
+Garden Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+              o o🧍 o o          
+                  o              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+o---------------------------------o
+Obvious exits:
+North -  Lab Vestibule
+East  -  East Corridor
+South -  Portrait Gallery
+West  -  West Corridor
+Dende smiles shyly at everyone who passes.
+Portrait Gallery
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                  o              
+              o o o o o          
+                 🧍              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+o---------------------------------o
+Obvious exits:
+North -  Garden Hall
+South -  Inner Hall
+Inner Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🧍 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+o---------------------------------o
+Obvious exits:
+North -  Portrait Gallery
+East  -  Dr. Briefs' Study
+South -  Grand Hall
+West  -  Kitchen
+Garter the butler robot stands by the door panel, polishing it.
+Garter the butler robot tells you, 'Good evening, deputy. My door log is at your service: read log 
+<time>, nine, ten, eleven or midnight. It counts heads, not faces.'
+Grand Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🏃 o   o        
+            . . o🧍 o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Inner Hall
+East  -  Family Lounge
+South -  Entrance Hall
+West  -  Dining Room
+Yamcha tells a story about a fight he almost won.
+A stocking with your name on it hangs nearby. It is empty.
+Dining Room
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                    o            
+                o o o o o        
+                    o            
+              .   o🏃 o   o      
+              . .🧍 o o # o      
+              .   o o o   o      
+                   🏃 # . . . . @
+                    o          ❗
+                                o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Kitchen
+East  -  Grand Hall
+South -  Cloakroom
+West  -  Service Yard
+Oolong eyes the silverware a little too fondly.
+Garlands and blinking capsule lights everywhere.
+Service Yard
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                      o          
+                  o o o o o      
+                      o          
+                .   o🏃 o   o    
+                .🧍 o o o # o    
+                .   o o o   o    
+                     🏃 # . . . .
+                      o          
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+East  -  Dining Room
+West  -  Menagerie Yard
+Only dust and party streamers.
+This room is done for now. Your notebook lists the rest.
+Menagerie Yard
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                        o        
+                    o o o o o    
+                        o        
+                  .   o🏃 o   o  
+                 🧍 . o o o # o  
+                  .   o o o   o  
+                       🏃 # . . .
+                        o        
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Dinosaur Paddock
+East  -  Service Yard
+South -  Pond and Aviary
+Videl scans the guests with her arms folded, ready for trouble.
+Alas, you cannot go that way...
+Taped out of sight, its wires still warm: a Capsule Corp delay timer that fed the weapon. Its dial 
+reads set one chime before it fired. Whoever rigged it stood here then, and was somewhere else when 
+it went off.
+You turn the room over twice. Whatever happened tonight, it left no mark here.
+This room is done for now. Your notebook lists the rest.
+The damage tells its own story: no mark at all; whoever it was simply went out like a light. Either 
+the Lights Out Capsule from the Study, or the Dream Ray from the Family Lounge. Both are missing.
+Videl tells you, 'Finally, somebody doing real police work. Here.'
+At nine: "In the Menagerie Yard, with Dende. Keeping an eye on things."
+At ten: "In the Conservatory, with Yajirobe and Krillin. I do not do parties, but here I am."
+At eleven: "In the Grand Hall, with Yamcha and Oolong. Ready for trouble."
+At midnight: "In the Robot Workshop, with Oolong and Mai. Nothing gets past me."
+Dinosaur Paddock
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                        o        
+                    o o o o o    
+                        o        
+                 🧍   o🏃 o   o  
+                  . . o o o # o  
+                  .   o o o   o  
+                       🏃 # . . .
+                        o        
+                                 
+o---------------------------------o
+Obvious exits:
+South -  Menagerie Yard
+You turn the room over twice. Whatever happened tonight, it left no mark here.
+This room is done for now. Your notebook lists the rest.
+Menagerie Yard
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                        o        
+                    o o o o o    
+                        o        
+                  .   o🏃 o   o  
+                 🧍 . o o o # o  
+                  .   o o o   o  
+                       🏃 # . . .
+                        o        
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Dinosaur Paddock
+East  -  Service Yard
+South -  Pond and Aviary
+Videl scans the guests with her arms folded, ready for trouble.
+Pond and Aviary
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                        o        
+                    o o o o o    
+                        o        
+                  .   o🏃 o   o  
+                  . . o o o # o  
+                 🧍   o o o   o  
+                       🏃 # . . .
+                        o        
+                                 
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Menagerie Yard
+Chi-Chi watches the birds with her arms folded, daring one of them to misbehave.
+You check under every cushion and behind every frame. Nothing new.
+This room is done for now. Your notebook lists the rest.
+Chi-Chi tells you, 'I was watching everyone's manners, which somebody has to do.'
+At nine: "In the Dining Room, with Tien. Minding everyone's manners!"
+At ten: "In the Grand Hall, with Yamcha and Gohan. Somebody had to watch the food."
+At eleven: "In the Dining Room, with Dende. Somebody has to keep standards up!"
+At midnight: "In the Study, with Yajirobe and Dende. Studying matters, even at parties!"
+Menagerie Yard
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                        o        
+                    o o o o o    
+                        o        
+                  .   o🏃 o   o  
+                 🧍 . o o o # o  
+                  .   o o o   o  
+                       🏃 # . . .
+                        o        
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Dinosaur Paddock
+East  -  Service Yard
+South -  Pond and Aviary
+Videl scans the guests with her arms folded, ready for trouble.
+Service Yard
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                      o          
+                  o o o o o      
+                      o          
+                .   o🏃 o   o    
+                .🧍 o o o # o    
+                .   o o o   o    
+                     🏃 # . . . .
+                      o          
+                                 
+                                 
+o---------------------------------o
+Obvious exits:
+East  -  Dining Room
+West  -  Menagerie Yard
+Dining Room
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                    o            
+                o o o o o        
+                    o            
+              .   o🏃 o   o      
+              . .🧍 o o # o      
+              .   o o o   o      
+                   🏃 # . . . . @
+                    o          ❗
+                                o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Kitchen
+East  -  Grand Hall
+South -  Cloakroom
+West  -  Service Yard
+Oolong eyes the silverware a little too fondly.
+Garlands and blinking capsule lights everywhere.
+Grand Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🏃 o   o        
+            . . o🧍 o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Inner Hall
+East  -  Family Lounge
+South -  Entrance Hall
+West  -  Dining Room
+Yamcha tells a story about a fight he almost won.
+A stocking with your name on it hangs nearby. It is empty.
+Inner Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🧍 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+o---------------------------------o
+Obvious exits:
+North -  Portrait Gallery
+East  -  Dr. Briefs' Study
+South -  Grand Hall
+West  -  Kitchen
+Garter the butler robot stands by the door panel, polishing it.
+Garter the butler robot tells you, 'Good evening, deputy. My door log is at your service: read log 
+<time>, nine, ten, eleven or midnight. It counts heads, not faces.'
+Portrait Gallery
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                  o              
+              o o o o o          
+                 🧍              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+o---------------------------------o
+Obvious exits:
+North -  Garden Hall
+South -  Inner Hall
+Garden Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+              o o🧍 o o          
+                  o              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+o---------------------------------o
+Obvious exits:
+North -  Lab Vestibule
+East  -  East Corridor
+South -  Portrait Gallery
+West  -  West Corridor
+Dende smiles shyly at everyone who passes.
+West Corridor
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                    o            
+                o🧍 o o o        
+                    o            
+              .   o🏃 o   o      
+              . . o o o # o      
+              .   o o o   o      
+                   🏃 # . . . . @
+o---------------------------------o
+Obvious exits:
+East  -  Garden Hall
+West  -  Robot Charging Bay
+Robot Charging Bay
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                      o          
+                 🧍 o o o o      
+                      o          
+                .   o🏃 o   o    
+                . . o o o # o    
+                .   o o o   o    
+                     🏃 # . . . .
+o---------------------------------o
+Obvious exits:
+East  -  West Corridor
+Up    -  Upper Landing West
+You haul the red lever down. The Gravity Chamber winds down with a groan, and every light in the 
+house dies with it. The chamber stays open to you while the breaker is down: take flashlight in the 
+Hangar to search in the dark.
+West Corridor
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                    o            
+                o🧍 o o o        
+                    o            
+              .   o🏃 o   o      
+              . . o o o # o      
+              .   o o o   o      
+                   🏃 # . . . . @
+o---------------------------------o
+Obvious exits:
+East  -  Garden Hall
+West  -  Robot Charging Bay
+Garden Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+              o o🧍 o o          
+                  o              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+o---------------------------------o
+Obvious exits:
+North -  Lab Vestibule
+East  -  East Corridor
+South -  Portrait Gallery
+West  -  West Corridor
+Dende smiles shyly at everyone who passes.
+Portrait Gallery
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                  o              
+              o o o o o          
+                 🧍              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+o---------------------------------o
+Obvious exits:
+North -  Garden Hall
+South -  Inner Hall
+Inner Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🧍 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+o---------------------------------o
+Obvious exits:
+North -  Portrait Gallery
+East  -  Dr. Briefs' Study
+South -  Grand Hall
+West  -  Kitchen
+Garter the butler robot stands by the door panel, polishing it.
+Garter the butler robot tells you, 'Good evening, deputy. My door log is at your service: read log 
+<time>, nine, ten, eleven or midnight. It counts heads, not faces.'
+Grand Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🏃 o   o        
+            . . o🧍 o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Inner Hall
+East  -  Family Lounge
+South -  Entrance Hall
+West  -  Dining Room
+Yamcha tells a story about a fight he almost won.
+A stocking with your name on it hangs nearby. It is empty.
+Family Lounge
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                o                
+            o o o o o            
+                o                
+          .   o🏃 o   o          
+          . . o o🧍 # o          
+          .   o o o   o          
+               🏃 # . . . . @ @ @
+                o          ❗ @ @
+                            o o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Dr. Briefs' Study
+East  -  Covered Walkway
+South -  Sun Porch
+West  -  Grand Hall
+Trunks leans on the wall with his arms folded, far too cool for a party.
+Goten bounces on his toes, looking for somebody to play with.
+Covered Walkway
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+              o                  
+          o o o o o              
+              o                  
+        .   o🏃 o   o            
+        . . o o o🧍 o            
+        .   o o o   o            
+             🏃 # . . . . @ @ @  
+              o          ❗ @ @  
+                          o o o o
+                                 
+o---------------------------------o
+Obvious exits:
+East  -  Robot Workshop
+West  -  Family Lounge
+Robot Workshop
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+            o                    
+        o o o o o                
+            o                    
+      .   o🏃 o   o              
+      . . o o o #🧍              
+      .   o o o   o              
+           🏃 # . . . . @ @ @    
+            o          ❗ @ @    
+                        o o o o o
+                                o
+o---------------------------------o
+Obvious exits:
+North -  Hangar
+South -  Gravity Chamber
+West  -  Covered Walkway
+Tien keeps all three eyes on the room, arms folded.
+Launch scowls at anyone who says the word pepper.
+Gravity Chamber
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+            o                    
+        o o o o o                
+            o                    
+      .   o🏃 o   o              
+      . . o o o # o              
+      .   o o o  🧍              
+           🏃 # . . . . @ @ @    
+            o          ❗ @ @    
+                        o o o o o
+                                o
+                             ❗ o
+o---------------------------------o
+Obvious exits:
+North -  Robot Workshop
+You find a single dark hair caught on a splinter. (evidence #6)
+You turn the room over twice. Whatever happened tonight, it left no mark here.
+This room is done for now. Your notebook lists the rest.
+Robot Workshop
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+            o                    
+        o o o o o                
+            o                    
+      .   o🏃 o   o              
+      . . o o o #🧍              
+      .   o o o   o              
+           🏃 # . . . . @ @ @    
+            o          ❗ @ @    
+                        o o o o o
+                                o
+o---------------------------------o
+Obvious exits:
+North -  Hangar
+South -  Gravity Chamber
+West  -  Covered Walkway
+Tien keeps all three eyes on the room, arms folded.
+Launch scowls at anyone who says the word pepper.
+Tien sees a love poem to Launch, signed with a little third eye and goes pale. "I was going to give 
+it to her. One day."
+"So that is where I really was:"
+At eleven: "In the Conservatory, with Yajirobe and Gohan. Discipline, even at a party."
+Launch sees a wanted poster of Launch, blonde and goes pale. "I sneezed, all right? I went to look 
+at the poster."
+"So that is where I really was:"
+At midnight: "In the Kitchen, with Tien and Krillin. Do not push your luck, cop."
+Covered Walkway
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+              o                  
+          o o o o o              
+              o                  
+        .   o🏃 o   o            
+        . . o o o🧍 o            
+        .   o o o   o            
+             🏃 # . . . . @ @ @  
+              o          ❗ @ @  
+                          o o o o
+                                 
+o---------------------------------o
+Obvious exits:
+East  -  Robot Workshop
+West  -  Family Lounge
+Family Lounge
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                o                
+            o o o o o            
+                o                
+          .   o🏃 o   o          
+          . . o o🧍 # o          
+          .   o o o   o          
+               🏃 # . . . . @ @ @
+                o          ❗ @ @
+                            o o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Dr. Briefs' Study
+East  -  Covered Walkway
+South -  Sun Porch
+West  -  Grand Hall
+Trunks leans on the wall with his arms folded, far too cool for a party.
+Goten bounces on his toes, looking for somebody to play with.
+Grand Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🏃 o   o        
+            . . o🧍 o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+                                 
+o---------------------------------o
+Obvious exits:
+North -  Inner Hall
+East  -  Family Lounge
+South -  Entrance Hall
+West  -  Dining Room
+Yamcha tells a story about a fight he almost won.
+A stocking with your name on it hangs nearby. It is empty.
+Yamcha sees a love letter Yamcha wrote to himself and goes pale. "I was reading it to the mirror. It
+is a good letter."
+"So that is where I really was:"
+At eleven: "In the Grand Hall, with Oolong and Videl. Working on my best lines."
+Inner Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🧍 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+o---------------------------------o
+Obvious exits:
+North -  Portrait Gallery
+East  -  Dr. Briefs' Study
+South -  Grand Hall
+West  -  Kitchen
+Garter the butler robot stands by the door panel, polishing it.
+Garter the butler robot tells you, 'Good evening, deputy. My door log is at your service: read log 
+<time>, nine, ten, eleven or midnight. It counts heads, not faces.'
+Portrait Gallery
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                  o              
+              o o o o o          
+                 🧍              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+o---------------------------------o
+Obvious exits:
+North -  Garden Hall
+South -  Inner Hall
+Garden Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+              o o🧍 o o          
+                  o              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+o---------------------------------o
+Obvious exits:
+North -  Lab Vestibule
+East  -  East Corridor
+South -  Portrait Gallery
+West  -  West Corridor
+Dende smiles shyly at everyone who passes.
+East Corridor
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                o                
+            o o o🧍 o            
+                o                
+          .   o🏃 o   o          
+          . . o o o # o          
+          .   o o o   o          
+               🏃 # . . . . @ @ @
+o---------------------------------o
+Obvious exits:
+East  -  Conservatory
+West  -  Garden Hall
+Conservatory
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+              o                  
+          o o o o🧍              
+              o                  
+        .   o🏃 o   o            
+        . . o o o # o            
+        .   o o o   o            
+             🏃 # . . . . @ @ @  
+o---------------------------------o
+Obvious exits:
+West  -  East Corridor
+Up    -  Upper Landing East
+Mai stands very straight, as if on guard duty.
+A sprig of mistletoe hangs where nobody would stand under it.
+Mai sees a pamphlet called Learn to Dance in 3 Days and goes pale. "I was practicing. Alone. Do not 
+tell Pilaf."
+"So that is where I really was:"
+At eleven: "In the Conservatory, with Yajirobe and Gohan. Professional. Discreet."
+========================================
+GALACTIC PATROL, PARTY INCIDENT REPORT
+Case: the robot DJ smashed by a rigged weapon, Menagerie Yard
+Status: OPEN, 58 minutes left
+Difficulty: Hard, one more liar, no lab analyzer, a second broken sensor
+Kind: Delayed sabotage. Name when it was rigged, not when it went off.
+Wrong accusations: 0 of 3. notebook commands lists every command.
+========================================
+Season: Christmas.
+Leads:
+ [x] 1. When: it went off between eleven and midnight; the party log says nothing had gone off at 
+eleven. The delay timer says it was set one chime before it fired.
+ [x] 2. Weapon: the Lights Out Capsule, kept in the Study. notebook <time> shows who claimed the 
+Study before it was rigged.
+ [x] 3. Physical evidence: 6 of 6 found. search the rooms; the lab analyzer is off on a Hard case. 
+notebook guests shows who looks like what.
+      #1 [unverified] a fork with a smear of birthday frosting
+      #2 [unverified] a patch of air so still your ki sense slides off it
+      #3 [unverified] an untouched slice of cake, the fork never lifted
+      #4 [unverified] fresh scorch marks, the wallpaper still smoking
+      #5 [unverified] a trail of light, quick footprints through spilled punch
+      #6 [unverified] a single dark hair caught on a splinter
+      The gift tag: from someone with a light tread.
+      Searched: every open room.
+ [x] 4. Statements: 12 of 12. question <guest> where they stand; notebook <time> compares them, and 
+read log <time> in the Inner Hall counts heads. Find the one nobody saw when it was rigged.
+ [x] 5. Secrets: Yamcha (confronted); Launch (confronted), a phrase on the back; Mai (confronted); 
+Tien (confronted)
+      Scribbled on the back: "the pudding was mine".
+ [x] 6. Sealed rooms: the lab open; the Gravity Chamber open; Bulma's Suite open.
+ [ ] 7. Accuse: 15 of 4 findings. Anywhere in the house: accuse <suspect> with <weapon> rigged at 
+<time>, then accuse yes. accuse alone shows the words.
+Weapons: Gravity Gauntlet, Battle Jacket Mk.0, Lights Out Capsule, Dream Ray, Hoi Poi Hornets, 
+Capsule Taser.
+Times: nine, ten, eleven, midnight (or 9 to 12).
+========================================
+========================================
+STATEMENTS ABOUT NINE
+========================================
+Grand Hall, 2 say so:
+   Yamcha, with Krillin.
+   Krillin, with Yamcha.
+Dining Room, 2 say so:
+   Tien, with Chi-Chi.
+   Chi-Chi, with Tien.
+Family Lounge, 2 say so:
+   Launch, with Yajirobe.
+   Yajirobe, with Launch.
+Robot Workshop, 2 say so:
+   Oolong, with Gohan.
+   Gohan, with Oolong.
+Menagerie Yard, 2 say so:
+   Videl, with Dende.
+   Dende, with Videl.
+Conservatory, 2 say so:
+   Mai, with Mr. Popo.
+   Mr. Popo, with Mai.
+========================================
+========================================
+STATEMENTS ABOUT TEN
+========================================
+Grand Hall, 3 say so:
+   Yamcha, with Gohan and Chi-Chi.
+   Gohan, with Yamcha and Chi-Chi.
+   Chi-Chi, with Yamcha and Gohan.
+Family Lounge, 3 say so:
+   Oolong, with Dende and Mr. Popo.
+   Dende, with Oolong and Mr. Popo.
+   Mr. Popo, with Oolong and Dende.
+Study, 3 say so:
+   Launch, with Mai and Tien.
+   Mai, with Launch and Tien.
+   Tien, with Launch and Mai.
+Conservatory, 3 say so:
+   Yajirobe, with Videl and Krillin.
+   Videl, with Yajirobe and Krillin.
+   Krillin, with Yajirobe and Videl.
+========================================
+========================================
+STATEMENTS ABOUT ELEVEN (in the window)
+========================================
+Grand Hall, 3 say so:
+   Yamcha, with Oolong and Videl (first said the Dining Room).
+   Oolong, with Yamcha and Videl.
+   Videl, with Yamcha and Oolong.
+Dining Room, 2 say so:
+   Chi-Chi, with Dende.
+   Dende, with Chi-Chi.
+Robot Workshop, 3 say so:
+   Launch, with Krillin and Mr. Popo.
+   Krillin, with Launch and Mr. Popo.
+   Mr. Popo, with Launch and Krillin.
+Conservatory, 4 say so:
+   Yajirobe, with Tien and Gohan.
+   Mai, with Yajirobe and Gohan (first said the Grand Hall).
+   Tien, with Yajirobe and Gohan (first said the Robot Workshop).
+   Gohan, with Yajirobe and Tien.
+========================================
+========================================
+STATEMENTS ABOUT MIDNIGHT (in the window)
+========================================
+Dining Room, 3 say so:
+   Yamcha, with Gohan and Mr. Popo.
+   Gohan, with Yamcha and Mr. Popo.
+   Mr. Popo, with Yamcha and Gohan.
+Kitchen, 3 say so:
+   Launch, with Tien and Krillin (first said the Robot Workshop).
+   Tien, with Launch and Krillin.
+   Krillin, with Launch and Tien.
+Study, 3 say so:
+   Yajirobe, with Chi-Chi and Dende.
+   Chi-Chi, with Yajirobe and Dende.
+   Dende, with Yajirobe and Chi-Chi.
+Robot Workshop, 3 say so:
+   Oolong, with Mai and Videl.
+   Mai, with Oolong and Videl.
+   Videl, with Oolong and Mai.
+========================================
+========================================
+THE GUESTS, AS ANYONE CAN SEE THEM
+========================================
+  Guest          Ki      Tread Hair
+  Yamcha         flaring light dark
+  Oolong         quiet   light not dark
+  Launch         quiet   heavy not dark
+  Yajirobe       flaring heavy dark
+  Mai            quiet   light dark
+  Tien           flaring heavy not dark
+  Gohan          flaring heavy dark
+  Videl          flaring light dark
+Cake: only Mrs. Briefs' stand-in knows. plate <suspect> in the Kitchen, once per case.
+Witnesses: Krillin, Chi-Chi, Dende and Mr. Popo. Never the culprit, never liars.
+Match these against your evidence: notebook lists what you found.
+========================================
+Accuse in one line, anywhere in the house:
+  accuse <suspect> with <weapon> rigged at <time>
+The time is when it was rigged, not when it went off.
+Suspects: yamcha oolong launch yajirobe
+          mai tien gohan videl
+Weapons:  gauntlet jacket lights
+          dream hornets taser
+Times:    nine ten eleven midnight (or 9 to 12)
+Example:  accuse oolong with dream rigged at ten
+Short:    accuse oolong dream 10
+Then accuse yes makes the arrest.
+Findings: 15 of 4. Three wrong and the case goes cold.
+East Corridor
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                o                
+            o o o🧍 o            
+                o                
+          .   o🏃 o   o          
+          . . o o o # o          
+          .   o o o   o          
+               🏃 # . . . . @ @ @
+o---------------------------------o
+Obvious exits:
+East  -  Conservatory
+West  -  Garden Hall
+Garden Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                                 
+                  o              
+              o o🧍 o o          
+                  o              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+o---------------------------------o
+Obvious exits:
+North -  Lab Vestibule
+East  -  East Corridor
+South -  Portrait Gallery
+West  -  West Corridor
+Dende smiles shyly at everyone who passes.
+Portrait Gallery
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                                 
+                  o              
+              o o o o o          
+                 🧍              
+            .   o🏃 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+o---------------------------------o
+Obvious exits:
+North -  Garden Hall
+South -  Inner Hall
+Inner Hall
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                  o              
+              o o o o o          
+                  o              
+            .   o🧍 o   o        
+            . . o o o # o        
+            .   o o o   o        
+                 🏃 # . . . . @ @
+                  o          ❗ @
+                              o o
+o---------------------------------o
+Obvious exits:
+North -  Portrait Gallery
+East  -  Dr. Briefs' Study
+South -  Grand Hall
+West  -  Kitchen
+Garter the butler robot stands by the door panel, polishing it.
+Garter the butler robot tells you, 'Good evening, deputy. My door log is at your service: read log 
+<time>, nine, ten, eleven or midnight. It counts heads, not faces.'
+Kitchen
+Status:  NoQuit, NoRecall, NoPortal
+Gravity: Normal    Regen: Normal
+o---------------------------------o
+                                 
+                                 
+                    o            
+                o o o o o        
+                    o            
+              .  🧍🏃 o   o      
+              . . o o o # o      
+              .   o o o   o      
+                   🏃 # . . . . @
+                    o          ❗
+                                o
+o---------------------------------o
+Obvious exits:
+East  -  Inner Hall
+South -  Dining Room
+Glistening viscera lie scattered across the ground here.
+Yajirobe is eating something he should not be.
+A stand-in of Mrs. Briefs beams at everyone over a tray of cookies.
+A stocking with your name on it hangs nearby. It is empty.
+A stand-in of Mrs. Briefs tells you, 'Hello, dear! If you need to know whether somebody ate cake 
+tonight, ask me once: plate <guest>.'
+Mrs. Briefs' stand-in checks her list: Mai ate a slice of cake.
+========================================
+STATEMENTS ABOUT NINE
+========================================
+Grand Hall, 2 say so:
+   Yamcha, with Krillin.
+   Krillin, with Yamcha.
+Dining Room, 2 say so:
+   Tien, with Chi-Chi.
+   Chi-Chi, with Tien.
+Family Lounge, 2 say so:
+   Launch, with Yajirobe.
+   Yajirobe, with Launch.
+Robot Workshop, 2 say so:
+   Oolong, with Gohan.
+   Gohan, with Oolong.
+Menagerie Yard, 2 say so:
+   Videl, with Dende.
+   Dende, with Videl.
+Conservatory, 2 say so:
+   Mai, with Mr. Popo.
+   Mr. Popo, with Mai.
+========================================
+========================================
+STATEMENTS ABOUT TEN
+========================================
+Grand Hall, 3 say so:
+   Yamcha, with Gohan and Chi-Chi.
+   Gohan, with Yamcha and Chi-Chi.
+   Chi-Chi, with Yamcha and Gohan.
+Family Lounge, 3 say so:
+   Oolong, with Dende and Mr. Popo.
+   Dende, with Oolong and Mr. Popo.
+   Mr. Popo, with Oolong and Dende.
+Study, 3 say so:
+   Launch, with Mai and Tien.
+   Mai, with Launch and Tien.
+   Tien, with Launch and Mai.
+Conservatory, 3 say so:
+   Yajirobe, with Videl and Krillin.
+   Videl, with Yajirobe and Krillin.
+   Krillin, with Yajirobe and Videl.
+========================================
+========================================
+STATEMENTS ABOUT ELEVEN (in the window)
+========================================
+Grand Hall, 3 say so:
+   Yamcha, with Oolong and Videl (first said the Dining Room).
+   Oolong, with Yamcha and Videl.
+   Videl, with Yamcha and Oolong.
+Dining Room, 2 say so:
+   Chi-Chi, with Dende.
+   Dende, with Chi-Chi.
+Robot Workshop, 3 say so:
+   Launch, with Krillin and Mr. Popo.
+   Krillin, with Launch and Mr. Popo.
+   Mr. Popo, with Launch and Krillin.
+Conservatory, 4 say so:
+   Yajirobe, with Tien and Gohan.
+   Mai, with Yajirobe and Gohan (first said the Grand Hall).
+   Tien, with Yajirobe and Gohan (first said the Robot Workshop).
+   Gohan, with Yajirobe and Tien.
+========================================
+========================================
+STATEMENTS ABOUT MIDNIGHT (in the window)
+========================================
+Dining Room, 3 say so:
+   Yamcha, with Gohan and Mr. Popo.
+   Gohan, with Yamcha and Mr. Popo.
+   Mr. Popo, with Yamcha and Gohan.
+Kitchen, 3 say so:
+   Launch, with Tien and Krillin (first said the Robot Workshop).
+   Tien, with Launch and Krillin.
+   Krillin, with Launch and Tien.
+Study, 3 say so:
+   Yajirobe, with Chi-Chi and Dende.
+   Chi-Chi, with Yajirobe and Dende.
+   Dende, with Yajirobe and Chi-Chi.
+Robot Workshop, 3 say so:
+   Oolong, with Mai and Videl.
+   Mai, with Oolong and Videl.
+   Videl, with Oolong and Mai.
+========================================
+========================================
+THE GUESTS, AS ANYONE CAN SEE THEM
+========================================
+  Guest          Ki      Tread Hair
+  Yamcha         flaring light dark
+  Oolong         quiet   light not dark
+  Launch         quiet   heavy not dark
+  Yajirobe       flaring heavy dark
+  Mai            quiet   light dark
+  Tien           flaring heavy not dark
+  Gohan          flaring heavy dark
+  Videl          flaring light dark
+Cake: Mai ate cake. Nobody else's plate is known.
+Witnesses: Krillin, Chi-Chi, Dende and Mr. Popo. Never the culprit, never liars.
+Match these against your evidence: notebook lists what you found.
+========================================
+Accuse in one line, anywhere in the house:
+  accuse <suspect> with <weapon> rigged at <time>
+The time is when it was rigged, not when it went off.
+Suspects: yamcha oolong launch yajirobe
+          mai tien gohan videl
+Weapons:  gauntlet jacket lights
+          dream hornets taser
+Times:    nine ten eleven midnight (or 9 to 12)
+Example:  accuse oolong with dream rigged at ten
+Short:    accuse oolong dream 10
+Then accuse yes makes the arrest.
+Findings: 16 of 4. Three wrong and the case goes cold.
+  #1 a fork with a smear of birthday frosting  (contested, ate cake)
+  #2 a patch of air so still your ki sense slides off it  (contested, quiet ki)
+  #3 an untouched slice of cake, the fork never lifted  (contested, refused cake)
+  #4 fresh scorch marks, the wallpaper still smoking  (contested, flaring ki)
+  #5 a trail of light, quick footprints through spilled punch  (genuine, light tread)
+  #6 a single dark hair caught on a splinter  (ok, dark hair)
+  When: rigged at eleven (went off at midnight, timer 1 chime)   Weapon: Lights Out Capsule
+  Mai           2 clues  eleven unbacked, the Conservatory: Yajirobe and Gohan were there and don't 
+name them
+  Videl         2 clues  eleven alone, the Grand Hall, only suspects back it (sensor broken)
+  Yamcha        2 clues  eleven alone, the Grand Hall, only suspects back it (sensor broken)
+  Tien          0 clues, doesn't fit: #5 light tread, #6 dark hair  eleven alone, the Conservatory, 
+only suspects back it (sensor broken)

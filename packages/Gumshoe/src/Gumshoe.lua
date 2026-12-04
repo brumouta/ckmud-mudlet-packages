@@ -1185,7 +1185,10 @@ function G.solve()
     for n, e in pairs(G.evidence) do
       if (e.state == "ok" or e.state == "genuine") and tr[e.cat] then
         if tr[e.cat] == e.val then row.matches = row.matches + 1
-        else row.misses[#row.misses + 1] = "#" .. n .. " " .. e.val .. " " .. e.cat; row.missN[#row.missN + 1] = n end
+        else
+          row.misses[#row.misses + 1] = "#" .. n .. " " .. e.val .. " " .. e.cat; row.missN[#row.missN + 1] = n
+          if e.state == "genuine" then row.genuineMiss = true end   -- a verified clue can't be planted
+        end
       end
     end
     row.rank = -1
@@ -1227,6 +1230,17 @@ function G.solve()
   if not top then return r end
   r.suspect, r.time = top.name, top.time
   r.sure = #top.misses == 0 and top.rank == 3 and (not rows[2] or rows[2].rank < 3)
+  -- sabotage: only someone who was in the weapon's room earlier could have rigged it. When the top
+  -- one took it, fits every clue and nobody backs their story, and everyone else who took it was
+  -- seen elsewhere or doesn't fit a verified clue, that's the answer
+  if not r.sure and top.tookWeapon and #top.misses == 0 and top.rank >= 2.5 then
+    local rival = false
+    for i = 2, #rows do
+      local o = rows[i]
+      if o.tookWeapon and o.rank > 0 and not o.genuineMiss then rival = true end
+    end
+    r.sure = not rival
+  end
   if locked then
     -- the clues pick one of those at the way in: sure when every other candidate is ruled out by a clue
     r.room = top.room
