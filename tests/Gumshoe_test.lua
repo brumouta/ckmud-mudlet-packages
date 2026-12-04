@@ -712,7 +712,22 @@ ok(r.line == "accuse mai with lights rigged at eleven", "real Hard sabotage: " .
 ok(r.sure, "the only one who took the weapon and fits every verified clue: sure")
 G.tag = nil
 r = G.solve()
-ok(not r.sure, "without the gift tag Tien's misses may be planted: not sure")
+ok(r.sure, "without the gift tag still sure: Yajirobe and Gohan both put Tien in the Conservatory at eleven")
+G.statements[11]["Gohan"].with = { "Yajirobe" }
+r = G.solve()
+ok(not r.sure, "only one backs Tien and his misses may be planted: not sure")
+
+-- Hard sabotage from a real run (Vorreed): the Capsule Taser from the Kitchen, rigged at eleven. Mai (nine),
+-- Oolong and Emperor Pilaf (ten) were in the Kitchen first. Pilaf is seen at eleven by Krillin; Oolong only
+-- misses an unverified clue, but Yajirobe and Gohan both put him in the Conservatory; Mai claims the same room
+-- and none of them name her: sure.
+G.newCase(); G.room = nil
+RUN = {}
+for l in io.lines("tests/fixtures/gumshoe-sabotage-vouched.log") do RUN[#RUN + 1] = l end
+feed(RUN)
+r = G.solve()
+ok(r.line == "accuse mai with taser rigged at eleven", "real Hard sabotage (taser): " .. tostring(r.line))
+ok(r.sure, "Oolong is vouched for by two: Mai is sure")
 
 -- Lights Out: the breaker says ten or eleven, the party log says the alarm was up by eleven -> ten.
 -- Four claim the Kitchen at ten but the log counts 3: Yamcha, Roshi and Videl name each other, nobody names Gohan.

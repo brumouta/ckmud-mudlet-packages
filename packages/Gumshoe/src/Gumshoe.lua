@@ -1234,10 +1234,21 @@ function G.solve()
   -- one took it, fits every clue and nobody backs their story, and everyone else who took it was
   -- seen elsewhere or doesn't fit a verified clue, that's the answer
   if not r.sure and top.tookWeapon and #top.misses == 0 and top.rank >= 2.5 then
+    -- two or more others naming them where they say they were: they'd all be lying for one
+    -- culprit, which only accomplice cases do
+    local function vouched(s, t)
+      local at, n = G.statements[t] or {}, 0
+      local mine = at[s]
+      if not mine then return false end
+      for g, x in pairs(at) do
+        if g ~= s and x.room == mine.room and has(x.with or {}, s) then n = n + 1 end
+      end
+      return n >= 2
+    end
     local rival = false
     for i = 2, #rows do
       local o = rows[i]
-      if o.tookWeapon and o.rank > 0 and not o.genuineMiss then rival = true end
+      if o.tookWeapon and o.rank > 0 and not o.genuineMiss and not vouched(o.name, o.time) then rival = true end
     end
     r.sure = not rival
   end
