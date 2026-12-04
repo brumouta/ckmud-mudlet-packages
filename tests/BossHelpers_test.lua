@@ -272,4 +272,42 @@ msdp = { BOSS_RESPAWN_AT = tostring(now - 5) }; ok(not BossHelpers.onMSDP(), "a 
 msdp = nil; MSDP = { boss_respawn_at = now + 300 }; ok(BossHelpers.onMSDP() and math.abs(BossHelpers.remaining() - 300) < 0.01, "the MSDP package's copy works too")
 MSDP = nil
 
+-- Auto vitamin
+local function vitSent() local n = 0; for _, c in ipairs(sent) do if c:find("^swallow ") then n = n + 1 end end; return n end
+local function pl(cur, max) msdp.POWERLEVEL, msdp.POWERLEVEL_MAX = tostring(cur), tostring(max or 100); handlers["msdp.POWERLEVEL"]() end
+msdp = { OPPONENT_LEVEL = "0" }; sent = {}
+pl(10); ok(vitSent() == 0, "off by default")
+BossHelpers.command("vitamin", "on"); ok(BossHelpers.vitAuto and vitSent() == 0, "on, but no fight: nothing")
+msdp.OPPONENT_LEVEL = "150"
+pl(60); ok(vitSent() == 0, "60% is above the default 40%")
+pl(30); ok(sent[#sent] == "swallow vitamin", "below 40% in a fight: swallow vitamin")
+pl(20); ok(vitSent() == 1, "waits for the answer before another")
+BossHelpers.line("You feel healthier after eating a Spectral Vitamin. [31,249,999,872]")
+pl(35); ok(vitSent() == 2, "still low after it: another")
+BossHelpers.line("You don't seem to have a vitamin.")
+ok(vitSent() == 2 and LOG:find("no vitamins left"), "out: warns, sends nothing more")
+pl(20); ok(vitSent() == 2, "stays quiet while out")
+BossHelpers.command("vitamin", "use rum, lotus , vitamin"); pl(20); ok(sent[#sent] == "swallow rum", "a list, best first: rum")
+BossHelpers.line("You don't seem to have a rum.")
+ok(sent[#sent] == "swallow lotus", "no rum: lotus straight away")
+BossHelpers.line("You feel healthier after eating Blue Lotus. [1]")
+pl(25); ok(sent[#sent] == "swallow lotus", "rum skipped for the rest of the fight")
+BossHelpers.line("You feel healthier after eating Blue Lotus. [1]")
+msdp.OPPONENT_LEVEL = "0"; handlers["msdp.OPPONENT_LEVEL"]()
+msdp.OPPONENT_LEVEL = "150"; pl(25); ok(sent[#sent] == "swallow rum", "new fight: rum tried again")
+local n = vitSent(); wait(BossHelpers.vitWait + 0.1); ok(vitSent() == n + 1, "no answer (dazed): tries again after a few seconds")
+BossHelpers.line("You feel healthier after eating Rum soaked Cigarettes. [1]")
+BossHelpers.command("vitamin", "at 50%"); ok(BossHelpers.vitAt == 50, "at 50%")
+pl(45); ok(sent[#sent]:find("^swallow"), "45% is now low enough")
+BossHelpers.line("You feel healthier after eating Rum soaked Cigarettes. [1]")
+LOG = ""; BossHelpers.command("vitamin", "at abc"); ok(LOG:find("percentage") and BossHelpers.vitAt == 50, "bad percentage refused")
+BossHelpers.command("vitamin", "off"); n = vitSent(); pl(5); ok(vitSent() == n, "off: nothing")
+ok(files["/home/BossHelpers.lua"].vitAt == 50 and files["/home/BossHelpers.lua"].vitItems[1] == "rum", "settings saved")
+-- without MSDP: the prompt's Pl % and no fight check
+msdp = nil; BossHelpers.command("vitamin", "on"); n = vitSent()
+BossHelpers.line("[Pl: 1,234,567 30% | Ki: 100% | Fatigue: 1%]"); ok(vitSent() == n + 1, "no MSDP: reads the prompt")
+BossHelpers.line("You can only swallow senzu beans, vitamins, anti-vitamins, and anti-energy capsules.")
+ok(sent[#sent] == "swallow lotus" and LOG:find("isn't a vitamin"), "not swallowable: skipped, next one")
+BossHelpers.command("vitamin", "off")
+
 print("\nBossHelpers: ALL PASSED")

@@ -1,4 +1,4 @@
-# BossHelpers — boss respawn timer and boss finder
+# BossHelpers — boss respawn timer, boss finder and auto vitamin
 
 Command: `boss`
 
@@ -26,9 +26,12 @@ Counts down to CKMud's boss respawn so you can be there first. With the **MSDP**
 | `boss flash on\|off` | Flash Mudlet's taskbar icon at the respawn |
 | `boss find` | Walk to the nearest boss (👹) on the world map, for bosses `pursue` can't reach. See below |
 | `boss find stop` | Stop walking |
+| `boss vitamin on\|off` | Swallow a vitamin in a fight when your powerlevel drops low. See below |
+| `boss vitamin at <percent>` | How low (default 40%) |
+| `boss vitamin use <keyword, ...>` | What to swallow, best first (default `vitamin`) |
 | `boss help` | List the commands |
 
-`boss window`, `boss warn` and `boss flash` are saved (in `BossHelpers.lua` in your profile folder) and come back when Mudlet restarts; the window reopens where you left it.
+`boss window`, `boss warn`, `boss flash` and the `boss vitamin` settings are saved (in `BossHelpers.lua` in your profile folder) and come back when Mudlet restarts; the window reopens where you left it.
 
 ## Finding a boss on the map
 
@@ -37,5 +40,13 @@ Counts down to CKMud's boss respawn so you can be there first. With the **MSDP**
 **No 👹 in sight: it searches the map.** It dashes north until the dash can't go on (*Alas, you cannot go that way...* / *Your dash is halted by an obstacle.* / *You can't dash in that direction.*), then west the same way, into the north-west corner. From there it sweeps: east to the other side, one dash (10 rooms) south, back west, south again, and so on. The map shows 5 rows above and below you, so 10-room strips leave no gaps. As soon as a 👹 shows up on any map (also the ones drawn during a dash) it lets the dash finish, looks, and walks to it. If the south dash hits the bottom edge, the whole map has been swept and it says so.
 
 It also stops after 40 moves towards a boss or 150 search dashes, when a step is blocked, or when a move brings nothing back for 15 seconds. `boss find stop` stops it any time. The dash command can be changed with `lua BossHelpers.dashCmd = "dash %s"`.
+
+## Auto vitamin
+
+`boss vitamin on` watches your powerlevel during a fight. When it drops below the threshold (`boss vitamin at 40`), it sends `swallow <keyword>` and waits for *You feel healthier after eating ...* before swallowing another, so it never spams. If you're still low after one, it swallows the next.
+
+`boss vitamin use rum, lotus, vitamin` sets the order: the first keyword you still have is used. On *You don't seem to have a rum.* it moves straight to the next one and skips rum until the fight ends (you may have restocked by the next one). With none left it warns once. A keyword that matches something you can't swallow is skipped too.
+
+With the **MSDP** package the powerlevel comes from the server and it only swallows while you have an opponent. Without MSDP it reads the prompt's `[Pl: 1,234 56% |` and swallows whenever you're below the threshold.
 
 Doesn't need any other package.

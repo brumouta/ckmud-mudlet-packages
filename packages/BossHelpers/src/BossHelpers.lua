@@ -218,13 +218,127 @@ function BT.refresh()
   BT.label:echo("<center><font size=5 color='" .. color .. "'>" .. text .. "</font></center>")
 end
 
+-- ---------------------------------------------------------------- auto vitamin
+-- `boss vitamin on`: in a fight, when your powerlevel drops below `vitAt`% it swallows a
+-- vitamin. The keywords in `vitItems` are tried in order ("swallow <keyword>"); one you
+-- don't have ("You don't seem to have a vitamin.") is skipped until the fight ends. It
+-- waits for "You feel healthier after eating ..." (or 3 seconds) before swallowing again.
+-- The powerlevel comes from MSDP (POWERLEVEL / POWERLEVEL_MAX), else from the prompt's
+-- "[Pl: 1,234 56% |". With MSDP it only swallows while you have an opponent.
+BT.vitAuto  = BT.vitAuto or false
+BT.vitAt    = BT.vitAt or 40
+BT.vitItems = BT.vitItems or { "vitamin" }
+BT.vitWait  = 3                           -- seconds to wait for an answer before trying again
+BT._vitOut  = BT._vitOut or {}            -- keyword -> true: none left this fight
+
+local function msdpTable() local m = rawget(_G, "msdp"); return type(m) == "table" and m or nil end
+
+function BT.vitFighting()
+  local m = msdpTable()
+  if not (m and m.OPPONENT_LEVEL ~= nil) then return true end   -- no MSDP: trust the threshold
+  return (tonumber(m.OPPONENT_LEVEL) or 0) ~= 0
+end
+
+function BT.vitPick()
+  for _, kw in ipairs(BT.vitItems) do
+    if not BT._vitOut[kw] then return kw end
+  end
+end
+
+function BT.vitCheck(pct)
+  if pct then BT.vitPct = pct end
+  pct = BT.vitPct
+  if not (BT.vitAuto and pct and pct < BT.vitAt) or BT._vitPending or not BT.vitFighting() then return end
+  local kw = BT.vitPick()
+  if not kw then
+    if not BT._vitWarned then
+      BT._vitWarned = true
+      info("yellow", "Powerlevel " .. pct .. "% and no vitamins left (" .. table.concat(BT.vitItems, ", ") .. ")")
+    end
+    return
+  end
+  BT._vitPending = kw
+  BT._vitTimer = tempTimer(BT.vitWait, function() BT._vitTimer = nil; BT._vitPending = nil; BT.vitCheck() end)
+  send("swallow " .. kw, false)
+end
+
+local function vitDone()
+  if BT._vitTimer then killTimer(BT._vitTimer); BT._vitTimer = nil end
+  BT._vitPending = nil
+end
+
+-- Lines that answer a swallow, and the prompt's powerlevel when there's no MSDP
+function BT.vitLine(l)
+  if not BT.vitAuto then return end
+  if BT._vitPending then
+    if l:find("^You feel healthier after eating") then
+      vitDone()                            -- the next powerlevel report decides if another is needed
+    elseif l:find("^You don't seem to have") or l:find("^You can only swallow senzu beans") then
+      local kw = BT._vitPending
+      BT._vitOut[kw] = true
+      vitDone()
+      if l:find("^You can only") then info("yellow", "'" .. kw .. "' isn't a vitamin you can swallow; skipping it") end
+      BT.vitCheck()
+    end
+  end
+  if not (msdpTable() and msdpTable().POWERLEVEL_MAX) then
+    local pct = l:match("^%[Pl: [%d,]+ (%d+)%%")
+    if pct then BT.vitCheck(tonumber(pct)) end
+  end
+end
+
+function BT.vitMSDP()
+  local m = msdpTable()
+  local c, x = tonumber(m and m.POWERLEVEL), tonumber(m and m.POWERLEVEL_MAX)
+  if c and x and x > 0 then BT.vitCheck(math.floor(c / x * 100)) end
+end
+
+-- The fight is over: vitamins you ran out of may be back (bought, picked up) next time
+function BT.vitFightOver()
+  local m = msdpTable()
+  if m and (tonumber(m.OPPONENT_LEVEL) or 0) == 0 then BT._vitOut, BT._vitWarned = {}, nil end
+end
+
+if type(registerNamedEventHandler) == "function" then
+  registerNamedEventHandler("BossHelpers", "vit pl", "msdp.POWERLEVEL", function() BT.vitMSDP() end)
+  registerNamedEventHandler("BossHelpers", "vit plmax", "msdp.POWERLEVEL_MAX", function() BT.vitMSDP() end)
+  registerNamedEventHandler("BossHelpers", "vit opp", "msdp.OPPONENT_LEVEL", function() BT.vitFightOver() end)
+end
+
+function BT.vitCommand(arg)
+  local sub, rest = (arg or ""):match("^(%S*)%s*(.-)%s*$")
+  if sub == "on" or sub == "off" then
+    BT.vitAuto = sub == "on"
+    if not BT.vitAuto then vitDone() end
+  elseif sub == "at" then
+    local n = tonumber((rest:gsub("%%", "")))
+    if not (n and n > 0 and n < 100) then return info("yellow", "Use a percentage: boss vitamin at 40") end
+    BT.vitAt = n
+  elseif sub == "use" then
+    local list = {}
+    for piece in rest:gmatch("[^,]+") do
+      local kw = piece:match("^%s*(.-)%s*$")
+      if kw ~= "" then list[#list + 1] = kw end
+    end
+    if #list == 0 then return info("yellow", "Name what to swallow, best first: boss vitamin use rum, lotus, vitamin") end
+    BT.vitItems, BT._vitOut, BT._vitWarned = list, {}, nil
+  elseif sub ~= "" then
+    return info("yellow", "Use: boss vitamin on|off, boss vitamin at <percent>, boss vitamin use <keyword, ...>")
+  end
+  if sub ~= "" then BT.save() end
+  info("white", "Auto vitamin " .. (BT.vitAuto and "on" or "off") .. ": below " .. BT.vitAt
+    .. "% powerlevel in a fight it swallows " .. table.concat(BT.vitItems, ", then ")
+    .. (rawget(_G, "msdp") and "" or " (no MSDP: reads the prompt's Pl %)"))
+end
+
 -- ---------------------------------------------------------------- saved settings
 -- The window, the warnings and the flash survive restarts (the window's place and size
 -- are saved by Mudlet's Adjustable.Container itself).
 BT.SAVE_FILE = getMudletHomeDir() .. "/BossHelpers.lua"
 
 function BT.save()
-  pcall(table.save, BT.SAVE_FILE, { window = BT.windowOn or false, warnings = BT.warnings, flash = BT.flash })
+  pcall(table.save, BT.SAVE_FILE, { window = BT.windowOn or false, warnings = BT.warnings, flash = BT.flash,
+    vitAuto = BT.vitAuto, vitAt = BT.vitAt, vitItems = BT.vitItems })
 end
 
 function BT.load()
@@ -233,6 +347,9 @@ function BT.load()
   if not (io.exists(file) and pcall(table.load, file, saved)) then return end
   if type(saved.warnings) == "table" then BT.warnings = saved.warnings end
   if saved.flash ~= nil then BT.flash = saved.flash end
+  if saved.vitAuto ~= nil then BT.vitAuto = saved.vitAuto end
+  if tonumber(saved.vitAt) then BT.vitAt = tonumber(saved.vitAt) end
+  if type(saved.vitItems) == "table" and #saved.vitItems > 0 then BT.vitItems = saved.vitItems end
   if saved.window then BT.showWindow(true) end
 end
 
@@ -294,6 +411,7 @@ end
 -- Map capture: every line is offered; "o---o" borders open and close a map.
 local mapRows
 function BT.line(l)
+  BT.vitLine(l)
   if l:match("^%s*o%-%-%-%-%-%-%-%-%-%-+o%s*$") then
     if mapRows and #mapRows > 0 then
       local bosses = BT.readMap(mapRows)
@@ -432,6 +550,9 @@ BT.HELP = {
   { "boss flash on|off",    "Flash Mudlet's taskbar icon at the respawn" },
   { "boss find",            "Walk to the nearest boss (👹) on the world map; none in sight: sweep the map with dash" },
   { "boss find stop",       "Stop walking" },
+  { "boss vitamin on|off",  "In a fight, swallow a vitamin when your powerlevel drops low" },
+  { "boss vitamin at <%>",  "How low, in percent of your max powerlevel (default 40)" },
+  { "boss vitamin use <kw,...>", "What to swallow, best first (default: vitamin); ones you're out of are skipped" },
   { "boss help",            "Show this list" },
   { "boss update",          "Update BossHelpers to the latest release" },
 }
@@ -465,12 +586,14 @@ function BT.command(cmd, arg)
     end
   elseif cmd == "help" then
     cecho("\n<cyan>Boss respawn timer (boss) commands:\n")
-    for _, row in ipairs(BT.HELP) do cecho(string.format("  <yellow>%-22s<white>%s\n", row[1], row[2])) end
+    for _, row in ipairs(BT.HELP) do cecho(string.format("  <yellow>%-27s<white>%s\n", row[1], row[2])) end
   elseif cmd == "find" then
     if arg == "stop" then
       return BT.stopHunt("white", "Stopped looking")
     end
     BT.find()
+  elseif cmd == "vitamin" or cmd == "vit" then
+    BT.vitCommand(arg)
   elseif cmd == "check" then
     BT.check(false)
   elseif cmd == "window" and (arg == "on" or arg == "off") then
