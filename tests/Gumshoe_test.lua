@@ -383,7 +383,21 @@ do
   ok(not has("Sun Porch", "shop") and has("Kitchen", "shop"), "the stall is done for today, the cabinet isn't")
   sent, LOG, bought = {}, "", 0; shopHouse("18", 3, 2)
   done = nil; G.DO.shop("cabinet", function() done = true end); wait(10)
-  ok(done and bought == 2 and joined() == "list | buy 18 | buy 18 | buy 18" and LOG:find("Bought 2"), "the cabinet: its own number, stops when the money runs out: " .. joined())
+  ok(done and bought == 2 and joined() == "list | buy 18 | buy 18 | buy 18" and LOG:find("Bought 2") and LOG:find("trying again next case"),
+    "the cabinet: its own number, stops when the money runs out: " .. joined())
+  ok(G.shopDone.cabinet ~= G.shopDay() and G.shopTried.cabinet == G.case, "short of money: not done for the day, only for this case")
+  t = G.todo()
+  ok(not has("Kitchen", "shop"), "short of money: no second try in the same case")
+  local oldCase = G.case
+  G.case = { wrong = 0, kind = "murder" }
+  t = G.todo()
+  ok(has("Kitchen", "shop"), "the next case: the cabinet again, to buy the rest")
+  sent, LOG, bought = {}, "", 0; shopHouse("18", 1, 99)
+  done = nil; G.DO.shop("cabinet", function() done = true end); wait(10)
+  ok(done and bought == 1 and G.shopDone.cabinet == G.shopDay(), "the rest bought: done for the day: " .. joined())
+  t = G.todo()
+  ok(not has("Kitchen", "shop"), "all bought: the cabinet is off the list until server midnight")
+  G.case = oldCase
   G.shopDone = {}; sent, bought = {}, 0; shopHouse("9", 0, 99)
   done = nil; G.DO.shop("stall", function() done = true end); wait(10)
   ok(done and joined() == "list" and G.shopDone.stall == G.shopDay(), "none left today: only the list: " .. joined())
@@ -392,7 +406,7 @@ do
   t = G.todo()
   ok(has("Sun Porch", "shop"), "the next server day: the stall again")
   G.clock = realClock
-  G.shop, G.shopDone, respond = nil, {}, nil
+  G.shop, G.shopDone, G.shopTried, respond = nil, {}, {}, nil
 end
 
 

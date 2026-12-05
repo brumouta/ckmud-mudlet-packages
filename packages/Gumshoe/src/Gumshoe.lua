@@ -1434,7 +1434,7 @@ function G.todo()
   if G.open.suite == false and G.phrase then add("Upper Landing East", "phrase") end
   if G.unwrapReady() then add("Grand Hall", "unwrap") end
   for _, sh in ipairs(G.shop and G.SHOPS or {}) do
-    if G.shopDone[sh.key] ~= G.shopDay() and G.EXITS[sh.room] then add(sh.room, "shop", sh.key) end
+    if G.shopDone[sh.key] ~= G.shopDay() and G.shopTried[sh.key] ~= G.case and G.EXITS[sh.room] then add(sh.room, "shop", sh.key) end
   end
   if G.open.gravity == false and searches == 0 then add("Robot Charging Bay", "shut") end
   if searches == 0 then
@@ -1634,27 +1634,33 @@ end
 function DO.visit(_, cb) cb() end
 
 -- The daily Prestige Points: list the shop (its number for them, and how many are left today),
--- then buy that many. Whatever the answer, once a server day per shop.
+-- then buy that many. Done for the server day once none are left (or the shop has none); short of
+-- Favours/vouchers or no answer: try again next case, since every solved case pays more in.
 function DO.shop(key, cb)
   local sh
   for _, x in ipairs(G.SHOPS) do if x.key == key then sh = x end end
   G.shopItem, G.shopLeft = nil, nil
-  cmd("list", { { "@shoplist", "ok" } }, G.stepTimeout, function()
+  cmd("list", { { "@shoplist", "ok" } }, G.stepTimeout, function(lk)
     local item, left, bought = G.shopItem, G.shopLeft or 0, 0
-    local function done(why)
-      G.shopDone[key] = G.shopDay(); G.saveShop()
-      if bought > 0 then info("green", ("Bought %d Prestige Point%s at %s"):format(bought, bought == 1 and "" or "s", sh.name))
+    local function finish(retry, why)
+      if retry then G.shopTried[key] = G.case else G.shopDone[key] = G.shopDay(); G.saveShop() end
+      local got = bought > 0 and ("Bought %d Prestige Point%s at %s"):format(bought, bought == 1 and "" or "s", sh.name)
+      if retry then
+        info("yellow", (got and got .. "; " or ("No Prestige Points at " .. sh.name .. " yet: ")) .. why .. ", trying again next case")
+      elseif got then info("green", got)
       elseif why then info("yellow", "No Prestige Points at " .. sh.name .. " today: " .. why) end
       cb()
     end
-    if not item then return done("not on its list") end
-    if left == 0 then return done() end
+    if lk ~= "ok" then return finish(true, "no list") end
+    if not item then return finish(false, "not on its list") end
+    if left == 0 then return finish(false) end
     local function buy()
-      if bought >= left then return done() end
+      if bought >= left then return finish(false) end
       cmd("buy " .. item, { { "^You trade .* for a Prestige Point", "ok" }, { "^You have bought your", "limit" },
         { "'Not enough", "poor" } }, G.stepTimeout, function(k)
         if k == "ok" then bought = bought + 1; return buy() end
-        done(k == "poor" and "not enough to pay" or nil)
+        if k == "limit" then return finish(false) end
+        finish(true, k == "poor" and "not enough to pay" or "no answer")
       end)
     end
     buy()
@@ -1837,7 +1843,7 @@ function G.stop()
 end
 
 -- ---------------------------------------------------------------- shopping
--- The shops only serve during a case. gum shop buys the daily Prestige Points at each, once a
+-- The shops only serve during a case. gum shop buys the daily Prestige Points at each until none are left that
 -- server day (server midnight is EST: G.SERVER_UTC_OFFSET); gum pause holds the accusation.
 G.SHOPS = {
   { key = "stall", room = "Sun Porch", name = "the Sun Porch stall" },
@@ -1846,6 +1852,7 @@ G.SHOPS = {
 G.SERVER_UTC_OFFSET = G.SERVER_UTC_OFFSET or -5
 function G.shopDay() return os.date("!%Y-%m-%d", G.clock() + G.SERVER_UTC_OFFSET * 3600) end
 G.shopDone = G.shopDone or {}
+G.shopTried = G.shopTried or {}   -- shop -> the case it last came up short in (retry next case)
 local function shopFile() return getMudletHomeDir and (getMudletHomeDir() .. "/gumshoe_shop.lua") end
 function G.saveShop()
   local f = shopFile()
@@ -1870,7 +1877,7 @@ G.HELP = {
   { "gum accuse",       "Send the suggested accusation (you still type accuse yes)" },
   { "gum set",          "Show every setting", "set" },
   { "gum set auto on|off", "After gum: run the case and accuse when sure (on by default)", "set" },
-  { "gum set shop on|off", "Buy the daily Prestige Points during a case, once a server day", "set" },
+  { "gum set shop on|off", "Buy the daily Prestige Points during a case, until all are bought", "set" },
   { "gum set pause once|always|off", "Solved: don't accuse by itself, so you can shop; then gum accuse", "set" },
   { "gum set level easy|normal|hard", "Which case gum asks Jaco for (hard by default)", "set" },
   { "gum go <room>",    "Walk to a room in the house, e.g. gum go kitchen", "more" },
