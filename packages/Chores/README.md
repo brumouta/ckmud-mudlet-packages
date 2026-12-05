@@ -33,7 +33,7 @@ Then stand at your fishing spot holding a fishing pole and type one of:
 | `chores status` | What it's doing and when the next deliveries are |
 | `chores set` | Every setting with its value |
 | `chores set <name> <value>` | Change a setting (saved). `default` puts it back, `off` empties it |
-| `chores gumshoe on\|off` | Pause for Gumshoe's `gum repeat` cases (default on, saved) |
+| `chores gumshoe on\|off` | Pause for Gumshoe's repeat cases (default on, saved) |
 | `chores debug on\|off` | Trace every step, for when a cycle stalls |
 | `chores update` | Update Chores to the latest release |
 
@@ -75,11 +75,11 @@ leaves the fight to you. If you die, it heads back to fishing.
 
 ### Pausing for Gumshoe's repeat
 
-With Gumshoe's `gum repeat` on (`gumshoe.xml`), Chores steps aside for every case. Just before
+With Gumshoe's `gum set repeat on` (`gumshoe.xml`), Chores steps aside for every case. Just before
 Gumshoe heads to Jaco it reels in or wakes you; a boss fish or rival fight is finished first
 (Gumshoe waits for it), and a delivery that was under way is done again afterwards. Once Gumshoe is
 back at Jaco after the case, Chores carries on: `fishing_path` back to the spot and fishing again,
-or in quest mode just the next delivery. That replaces the `gum repeat wait` commands. Without a
+or in quest mode just the next delivery. That replaces the `gum set wait` commands. Without a
 `fishing_path` it stays off after the case and says so. `chores stop` while it's paused keeps it
 off, turning Gumshoe's repeat off doesn't walk you anywhere, and `chores gumshoe off` turns all
 this off.

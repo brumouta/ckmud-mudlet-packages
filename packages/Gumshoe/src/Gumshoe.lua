@@ -947,7 +947,7 @@ function G.line(l)
     G.running = false
     clearWait()
   end
-  if verdict2 then G.closedAt = G.clock(); G.caseOver() end
+  if verdict2 then G.closedAt = G.clock(); G.case.closed = true; G.caseOver() end
   -- the case is finished once the culprit is dead: the 20 minutes count from then
   -- (the culprit dies as "Mai, caught red handed is dead!")
   local dead = l:match("^(.-) is dead!")
@@ -1397,7 +1397,7 @@ function G.todo()
     elseif chamberDone and (G.tries.breaker or 0) < 2 then add("Robot Charging Bay", "breaker")
     elseif not G.darkWarned then
       G.darkWarned = true
-      info("yellow", "It's dark and the flashlight won't come: take flashlight in the Hangar by hand, then gum run")
+      info("yellow", "It's dark and the flashlight won't come: take flashlight in the Hangar by hand, then gum")
     end
     return t
   end
@@ -1849,38 +1849,59 @@ G.shopDone = G.shopDone or {}
 local function shopFile() return getMudletHomeDir and (getMudletHomeDir() .. "/gumshoe_shop.lua") end
 function G.saveShop()
   local f = shopFile()
-  if f and table.save then pcall(table.save, f, { shop = G.shop, pause = G.pause, done = G.shopDone }) end
+  if f and table.save then pcall(table.save, f, { shop = G.shop, pause = G.pause, level = G.difficulty, done = G.shopDone }) end
 end
 do
   local f, saved = shopFile(), {}
   if f and table.load and io.open(f) then pcall(table.load, f, saved) end
   if G.shop == nil then G.shop = saved.shop end
   if G.pause == nil then G.pause = saved.pause end
+  if ({ easy = true, normal = true, hard = true })[saved.level or ""] then G.difficulty = saved.level end
   for k, v in pairs(saved.done or {}) do G.shopDone[k] = G.shopDone[k] or v end
 end
 
 -- ---------------------------------------------------------------- `gum` alias
+-- Shown by gum help, grouped; old commands (gum case, gum run, gum auto on, gum cd...) still work.
 G.HELP = {
-  { "gum case [diff]",  "Go to Jaco (return capsule, else instant to Bulma and pursue Jaco) and say case (default hard)" },
-  { "gum run",          "Do the legwork: search, question, inspect, door log, sealed rooms, confront, then solve" },
-  { "gum question",     "Only question everyone not questioned yet (walking to find them), then solve" },
+  { "gum",              "Start: opens a case with Jaco, or runs the one you're in (while running: status)" },
   { "gum stop",         "Stop walking (everything found is kept)" },
-  { "gum solve",        "Re-read the notebook and statements, then show the evidence, the alibis and the accusation" },
+  { "gum status",       "What's left in the case, and when Jaco has the next one" },
+  { "gum solve",        "Re-read the notebook and statements: the evidence, the alibis and the accusation" },
   { "gum accuse",       "Send the suggested accusation (you still type accuse yes)" },
-  { "gum status",       "What's left: rooms to search, guests to question, sealed rooms, secrets" },
-  { "gum cd",           "How long until Jaco has a new case (20 minutes after the culprit dies)" },
-  { "gum go <room>",    "Walk to a room in the house, e.g. gum go kitchen" },
-  { "gum reset",        "Forget this case (a new case resets by itself)" },
-  { "gum auto [on|off]", "After gum case: run the case and send a sure accusation twice (on by default)" },
-  { "gum shop [on|off]", "Buy the daily Prestige Points during a case (Sun Porch stall, Kitchen cabinet), once a server day" },
-  { "gum pause [always|off]", "Solved: don't accuse by itself, so you can shop (this case, or always); then gum accuse" },
-  { "gum update",        "Update Gumshoe to the latest release" },
+  { "gum set",          "Show every setting", "set" },
+  { "gum set auto on|off", "After gum: run the case and accuse when sure (on by default)", "set" },
+  { "gum set shop on|off", "Buy the daily Prestige Points during a case, once a server day", "set" },
+  { "gum set pause once|always|off", "Solved: don't accuse by itself, so you can shop; then gum accuse", "set" },
+  { "gum set level easy|normal|hard", "Which case gum asks Jaco for (hard by default)", "set" },
+  { "gum go <room>",    "Walk to a room in the house, e.g. gum go kitchen", "more" },
+  { "gum question",     "Only question everyone not questioned yet, then solve", "more" },
+  { "gum reset",        "Forget this case (a new case resets by itself)", "more" },
+  { "gum update",       "Update Gumshoe to the latest release", "more" },
+}
+
+-- gum set: name, choices, current value, what it does. The plugin part adds repeat and wait.
+G.SETTINGS = {
+  { "auto",  "on|off", function() return G.auto and "on" or "off" end, "after gum: run the case and accuse when sure" },
+  { "shop",  "on|off", function() return G.shop and "on" or "off" end, "daily Prestige Points during a case" },
+  { "pause", "once|always|off", function() return G.pause and "always" or G.pauseOnce and "once" or "off" end, "don't accuse by itself when solved" },
+  { "level", "easy|normal|hard", function() return G.difficulty end, "the case gum asks Jaco for" },
 }
 
 function G.help()
   cecho("\n<cyan>Gumshoe" .. (G.VERSION and (" " .. G.VERSION) or "") .. ", Jaco's party cases at the Briefs house:\n")
-  for _, h in ipairs(G.HELP) do cecho(("  <yellow>%-16s<white>%s\n"):format(h[1], h[2])) end
-  cecho("  <grey>gum case to open one with Jaco, step inside, then gum run.\n")
+  local section
+  for _, h in ipairs(G.HELP) do
+    if h[3] ~= section then section = h[3]; cecho("\n") end
+    cecho(("  <yellow>%-32s<white>%s\n"):format(h[1], h[2]))
+  end
+  cecho("\n  <grey>Old commands (gum case, gum run, gum auto on, gum cd...) still work.\n")
+end
+
+function G.settings()
+  cecho("\n<cyan>gum set <setting> <value>:\n")
+  for _, s in ipairs(G.SETTINGS) do
+    cecho(("  <yellow>%-7s<green>%-28s<grey>%s  (%s)\n"):format(s[1], s[3](), s[4], s[2]))
+  end
 end
 
 local function list(set)
@@ -1892,6 +1913,10 @@ end
 
 function G.status()
   local c = G.case
+  if not c.title then
+    cecho("\n<cyan>gum status" .. (G.running and " <green>(running)" or "") .. ":\n  <white>No case open.\n")
+    return G.cooldown()
+  end
   cecho("\n<cyan>gum status" .. (G.running and " <green>(running)" or "") .. ":\n")
   cecho("  <white>Case: " .. (c.title or "?") .. (c.minutes and ("  <grey>" .. c.minutes .. " min left") or "") .. "\n")
   cecho("  <white>Room: " .. tostring(G.room) .. "   Evidence: " .. (G.evFound or 0) .. " of " .. (G.evTotal or "?") .. "\n")
@@ -1907,6 +1932,7 @@ function G.status()
   cecho("  <white>Secrets: " .. list(sec) .. "\n")
   cecho("  <white>Calling card: " .. (G.card and ("found in the " .. G.card .. ", yours if you solve it") or "none this case")
     .. (G.cards and ("   cards held: " .. G.cards .. (G.cards >= 3 and "" or " of 3") .. (G.cards >= 3 and " (enough to summon the Phantom)" or "")) or "") .. "\n")
+  if c.closed then G.cooldown() end
 end
 
 function G.go(where)
@@ -1965,7 +1991,7 @@ function G.toJaco(diff, arrived)
     -- gum auto: once Jaco has read out the whole case, start on it
     expect(pats, 20, function(k)
       if k == "rank" then return tooLow() end
-      if k ~= "go" and not G.case.title then return info("yellow", "No new case from Jaco - gum case again when he has one") end
+      if k ~= "go" and not G.case.title then return info("yellow", "No new case from Jaco - gum again when he has one") end
       tempTimer(1, function() if not G.running then G.run() end end)
     end)
   end
@@ -2054,7 +2080,7 @@ local function remindAt(t)
   if left > 0 then
     G.cdTimer = tempTimer(left, function()
       G.cdTimer = nil
-      info("green", "Jaco has a new case for you: gum case")
+      info("green", "Jaco has a new case for you: gum")
     end)
   end
 end
@@ -2075,9 +2101,9 @@ end
 function G.cooldown()
   local left = G.cooldownLeft()
   if not left then
-    info("white", "No finished case on record: Jaco should have one for you (gum case)")
+    info("white", "No finished case on record: Jaco should have one for you (gum)")
   elseif left == 0 then
-    info("green", "Jaco has a new case for you: gum case")
+    info("green", "Jaco has a new case for you: gum")
   else
     info("yellow", "Next case in " .. mmss(left) .. " (at " .. os.date("%H:%M", G.nextCase) .. ")")
   end
@@ -2089,8 +2115,35 @@ do -- pick up the wait from before a restart
   if saved.nextCase and not G.nextCase then G.nextCase = saved.nextCase; remindAt(G.nextCase) end
 end
 
+-- bare gum: open a case, or run the open one; while running, show where it is
+function G.start()
+  if G.running then return G.status() end
+  if G.case.title and not G.case.closed then return G.run() end
+  G.toJaco(nil)
+end
+
+local LEVELS = { easy = true, normal = true, hard = true }
+function G.set(arg)
+  if not arg then return G.settings() end
+  local key, value = arg:lower():match("^(%a+)%s*(.-)%s*$")
+  value = value ~= "" and value or nil
+  if key == "difficulty" then key = "level" end
+  if key == "level" then
+    if not LEVELS[value or ""] then return info("yellow", "gum set level easy, normal or hard (now " .. G.difficulty .. ")") end
+    G.difficulty = value; G.saveShop()
+    if G.onLevel then G.onLevel(value) end
+    return info("white", "Case level: " .. value)
+  elseif key == "pause" and value == "once" then return G.command("pause", nil)
+  elseif key == "wait" then return G.command("repeat", "wait " .. (value or ""))
+  end
+  for _, s in ipairs(G.SETTINGS) do if s[1] == key then return G.command(key, value) end end
+  info("yellow", "No setting '" .. tostring(key) .. "'. Type gum set to see them")
+end
+
 function G.command(c, arg)
-  if c == nil or c == "help" then G.help()
+  if c == nil then G.start()
+  elseif c == "help" then G.help()
+  elseif c == "set" then G.set(arg)
   elseif c == "run" or c == "start" then G.run()
   elseif c == "question" then G.run(true)
   elseif c == "stop" then G.stop()
@@ -2108,12 +2161,12 @@ function G.command(c, arg)
     if arg == "always" then G.pause = true elseif arg == "off" then G.pause, G.pauseOnce = false, false
     else G.pauseOnce = true end
     G.saveShop()
-    info("white", G.pause and "Pause before accusing: every case (gum pause off to stop)"
-      or G.pauseOnce and "Pause before accusing: this case (gum pause always for every case)"
+    info("white", G.pause and "Pause before accusing: every case (gum set pause off to stop)"
+      or G.pauseOnce and "Pause before accusing: this case (gum set pause always for every case)"
       or "Pause before accusing: off")
   elseif c == "auto" then
     if arg == "on" then G.auto = true elseif arg == "off" then G.auto = false elseif arg == nil then G.auto = not G.auto end
-    info("white", "Auto (gum case, then run, then accuse twice): " .. (G.auto and "on" or "off"))
+    info("white", "Auto (after gum: run the case, then accuse when sure): " .. (G.auto and "on" or "off"))
   elseif c == "status" then G.status()
   elseif c == "go" and arg then G.go(arg)
   elseif c == "case" then G.toJaco(arg)

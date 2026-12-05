@@ -71,10 +71,10 @@ clones pile up (that also dismisses any other followers you have).
 
 ### Pausing for Gumshoe's repeat
 
-With Gumshoe's `gum repeat` on (`gumshoe.xml`), learning steps aside for every case: just before
+With Gumshoe's `gum set repeat on` (`gumshoe.xml`), learning steps aside for every case: just before
 Gumshoe heads to Jaco it pauses, lets a fight end and wakes you if you're resting. Once Gumshoe is
 back at Jaco after the case, learning starts again and gets back the way resting does: the
-`al recall` recall, a rest, then your path back to the target, instead of the `gum repeat wait`
+`al recall` recall, a rest, then your path back to the target, instead of the `gum set wait`
 commands. For that it needs `al recall` and `al path` set; without them it stays off after the
 case and says so. `al stop` while it's paused keeps it off. `al gumshoe off` turns this off. On the Front Steps (no recall there) it first walks east to the Briefs Family Garden.
 
@@ -91,7 +91,7 @@ case and says so. `al stop` while it's paused keeps it off. `al gumshoe off` tur
 | `al stop` | Stop learning |
 | `al status` | Learning or not, on what, how many skills left |
 | `al priority [skills\|clear]` | Skills to train first, in order |
-| `al gumshoe on\|off` | Pause for Gumshoe's `gum repeat` cases (default on) |
+| `al gumshoe on\|off` | Pause for Gumshoe's repeat cases (default on) |
 | `al features` / `al feature <name> on\|off` | Every feature switch |
 | `al constants [prefix]` / `al constant <name> = <value>` | Every setting |
 | `al update` | Update Autolearn to the latest release |

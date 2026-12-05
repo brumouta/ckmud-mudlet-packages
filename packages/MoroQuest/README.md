@@ -274,5 +274,5 @@ office yourself also says report when he asks for it. The questline repeats each
 
 ## Gumshoe
 
-With Gumshoe's `gum repeat` on, a case that comes up while a stage is running waits until moro has
+With Gumshoe's repeat on (`gum set repeat on`), a case that comes up while a stage is running waits until moro has
 finished it (and been idle a few seconds), so it doesn't pull you away mid-stage.

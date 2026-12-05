@@ -23,7 +23,7 @@ Type `ift start` from anywhere. `ift stop` stops it (a session already running c
 | `ift status` | Each form's mastery, session or cooldown, your form and fatigue |
 | `ift gravity on\|off` | `adjust max` in the Isolation Chamber for Black Form too (default off: Black Form already burns a lot of fatigue; saved) |
 | `ift senzu <%>\|off` | Swallow a senzu mid-session at this fatigue %, default 80 (saved) |
-| `ift gumshoe on\|off` | Fit around Gumshoe's `gum repeat` cases (default on, saved) |
+| `ift gumshoe on\|off` | Fit around Gumshoe's repeat cases (default on, saved) |
 | `ift update` | Update IcerTrain to the latest release |
 
 ## How it trains
@@ -41,6 +41,6 @@ Type `ift start` from anywhere. `ift stop` stops it (a session already running c
   less. It sleeps it off (`sleep`, then `wake`, all the way to 0%), or swallows a senzu when the cooldown
   is over and one is ready. During a session it swallows a senzu at 80% fatigue (`ift senzu`), at most
   once every 5 minutes. "Your body is exhausted!" ends the session: it sleeps and starts again.
-- **Gumshoe (`gum repeat` on):** a case that comes due during a session waits until the session ends
+- **Gumshoe (`gum set repeat on`):** a case that comes due during a session waits until the session ends
   (up to 10 minutes). One that comes due during a cooldown goes ahead; once Gumshoe is back at Jaco,
   IcerTrain leaves Jaco's area with `dash e` (instant transmission doesn't work there), travels back and carries on. After Black Form is mastered Gumshoe just keeps solving cases.

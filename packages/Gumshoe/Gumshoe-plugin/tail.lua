@@ -57,7 +57,7 @@ G.command = function(c, arg)
     if where then return setWait(where) end
     if arg == 'on' then setRepeat(true, 'command') elseif arg == 'off' then setRepeat(false, 'command')
     elseif arg == nil then setRepeat(not rep.on, 'command')
-    else G.info('yellow', 'gum repeat on or off') end
+    else G.info('yellow', 'gum set repeat on or off') end
     return
   end
   -- gum update: in Mudlet, the latest gumshoe.xml from the release (it replaces an old
@@ -73,9 +73,14 @@ G.command = function(c, arg)
   end
 end
 -- the client updates plugins itself: no gum update there
-if CLIENT then for i = #G.HELP, 1, -1 do if G.HELP[i][1] == 'gum update' then table.remove(G.HELP, i) end end end
-table.insert(G.HELP, { 'gum repeat [on|off]', 'Fully auto: after each case, open the next one by itself when Jaco has it (20 minutes)' })
-table.insert(G.HELP, { 'gum repeat wait [jaco|<commands>]', 'Between cases repeat goes to Jaco, then sends these commands from there (; between them). jaco: just wait at Jaco' })
+if CLIENT then for i = #G.HELP, 1, -1 do if G.HELP[i][1]:find('^gum update') then table.remove(G.HELP, i) end end end
+-- gum set repeat / gum set wait, listed after level and before the "more" commands
+local at = #G.HELP + 1
+for i, h in ipairs(G.HELP) do if h[3] == 'more' then at = i; break end end
+table.insert(G.HELP, at, { 'gum set wait jaco|<commands>', 'Between cases repeat waits at Jaco, then sends these (; between them)', 'set' })
+table.insert(G.HELP, at, { 'gum set repeat on|off', 'Fully auto: open the next case by itself when Jaco has it (20 minutes)', 'set' })
+G.SETTINGS[#G.SETTINGS + 1] = { 'repeat', 'on|off', function() return rep.on and 'on' or 'off' end, 'open the next case by itself' }
+G.SETTINGS[#G.SETTINGS + 1] = { 'wait', 'jaco|<commands>', function() return rep.wait or 'jaco' end, 'what repeat does between cases' }
 
 -- Plugin control (CKMud client): Gumshoe asks for movement before it walks, so another plugin
 -- can't steer the character at the same time, and hands it back once it stops. Every walk starts
@@ -137,7 +142,7 @@ end
 -- Jaco has a new case 20 minutes after the last one is finished; Gumshoe already tracks that in
 -- G.nextCase (G.caseOver). Repeat turns Auto on, so every case is also run and accused by itself.
 -- If no case finishes within 30 minutes of opening one (no case from Jaco, a walk that stopped),
--- it tries again. gum stop or gum repeat off ends it. In the client the dashboard setting keeps it
+-- it tries again. gum stop or gum set repeat off ends it. In the client the dashboard setting keeps it
 -- on across logins; in Mudlet it lasts until Mudlet closes.
 local WATCHDOG = 30 * 60
 local function cancel(name) if rep[name] then killTimer(rep[name]); rep[name] = nil end end
@@ -181,7 +186,7 @@ startCase = function()
   raise('gumshoe.repeat.starting')
   local function go()
     if not rep.on then return end
-    G.info('green', 'Repeat: off to Jaco for the next case (gum repeat off to stop)')
+    G.info('green', 'Repeat: off to Jaco for the next case (gum set repeat off to stop)')
     G.toJaco()
   end
   if not next(rep.holds) then return go() end
@@ -215,7 +220,7 @@ setRepeat = function(on, from)
     if not G.running then schedule(untilJaco(from == 'saved' and 15 or 5)) end
     local left = math.floor(math.max(0, (rep.at or getEpoch()) - getEpoch()))
     G.info('green', 'Repeat on: ' .. (G.running and 'the next case opens by itself when this one is done'
-      or ('next case in ' .. ('%d:%02d'):format(math.floor(left / 60), left % 60))) .. '. gum repeat off to stop.')
+      or ('next case in ' .. ('%d:%02d'):format(math.floor(left / 60), left % 60))) .. '. gum set repeat off to stop.')
   else
     cancel('timer'); cancel('watchdog'); cancel('park'); cancel('hold'); rep.at, rep.go = nil, nil
     G.info('white', 'Repeat off')
@@ -295,7 +300,7 @@ G.stop = function(...)
 end
 
 -- The version, also written out in mud.plugin.register below (test.lua checks they match)
-G.VERSION = '1.17.2'
+G.VERSION = '1.18.0'
 
 if not CLIENT then
   -- Mudlet: show it in Package Manager. An .xml package has no config.lua, so its name, version,
@@ -339,13 +344,14 @@ registerAnonymousEventHandler('ck.plugin.' .. ID .. '.setting', function(_, key,
 end)
 registerAnonymousEventHandler('ck.plugin.' .. ID .. '.action', function(_, key) G.command(key) end)
 
+G.onLevel = function(level) if P then P.configure('difficulty', level:sub(1, 1):upper() .. level:sub(2)) end end
 local help = {}
 for _, h in ipairs(G.HELP) do help[#help + 1] = { command = h[1], description = h[2] } end
 
 P = mud.plugin.register{
   -- Written out (not variables) so the catalog tools can read them. Raise the version on every
   -- change, so the client offers the update (1.15.5: a normal case when hard is above your rank).
-  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.17.2',
+  api = 1, id = 'gumshoe', name = 'Gumshoe', version = '1.18.0',
   description = "Jaco's party mysteries at the Briefs house (help mansion): walks the house, searches every room, questions every guest, opens the sealed rooms, confronts the secrets and works out who did it.",
   settings = {
     { key = 'auto', label = 'After Open case: run it and accuse when sure', type = 'boolean', default = true },
@@ -356,8 +362,8 @@ P = mud.plugin.register{
     { key = 'case', label = 'Open case' }, { key = 'run', label = 'Run' }, { key = 'stop', label = 'Stop' },
     { key = 'solve', label = 'Solve' }, { key = 'status', label = 'Status' }, { key = 'cd', label = 'Next case' },
   },
-  help = { summary = 'gum case opens a case with Jaco (needs the return capsule, or instant transmission to Bulma). '
-    .. 'gum run does the legwork and solves it. Everything is also on the buttons.', commands = help },
+  help = { summary = 'gum opens a case with Jaco (needs the return capsule, or instant transmission to Bulma), '
+    .. 'then does the legwork and solves it. gum set shows the settings. Everything is also on the buttons.', commands = help },
 }
 
 -- Dashboard status: what the case is doing, or how long until Jaco has the next one.
@@ -380,7 +386,7 @@ mud.tick(1, function()
     elseif left and left > 0 then
       s = { state = 'Waiting', detail = 'Next case from Jaco', deadline = G.nextCase * 1000 }
     else
-      s = { state = 'Stopped', detail = 'Ready: Open case, or gum case' }
+      s = { state = 'Stopped', detail = 'Ready: Open case, or gum' }
     end
   end
   local key = s.state .. '|' .. s.detail .. '|' .. tostring(s.deadline)

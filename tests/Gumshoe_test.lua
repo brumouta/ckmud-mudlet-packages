@@ -1164,4 +1164,40 @@ wait(30 * 60); G.nextCase = now + 60
 feed({ "Piccolo is dead!  R.I.P." })
 ok(G.nextCase == now + 60, "a guest dying long after the case doesn't restart it")
 
+-- bare gum: open a case when none is open, run the open one, show status while running
+do
+  local runs, trips = {}, {}
+  local run, toJaco = G.run, G.toJaco
+  G.run = function(q) runs[#runs + 1] = q or false end
+  G.toJaco = function(d) trips[#trips + 1] = d or "default" end
+  G.newCase(); G.running = false
+  G.command(nil)
+  ok(#trips == 1 and #runs == 0, "gum with no case open goes to Jaco for one")
+  feed({ "The case: Yamcha was found knocked out in the Kitchen." })
+  G.command(nil)
+  ok(#runs == 1 and #trips == 1, "gum with a case open runs it")
+  G.running = true; LOG = ""
+  G.command(nil)
+  ok(#runs == 1 and LOG:find("gum status", 1, true), "gum while running shows the status")
+  G.running = false
+  feed({ "Case closed: solved." })
+  G.command(nil)
+  ok(#trips == 2, "gum after the case closed goes to Jaco again")
+  LOG = ""; G.command("status")
+  ok(LOG:find("Next case in", 1, true) ~= nil, "gum status says when the next case is: " .. LOG)
+  G.newCase(); LOG = ""; G.command("status")
+  ok(LOG:find("No case open", 1, true) and LOG:find("Next case in", 1, true), "gum status with no case: just the next case")
+  local level = G.difficulty
+  G.command("set", "level easy")
+  ok(G.difficulty == "easy", "gum set level easy")
+  G.command("set", "pause once")
+  ok(G.pauseOnce == true, "gum set pause once")
+  G.command("set", "pause off"); G.command("set", "level " .. level)
+  LOG = ""; G.command("set")
+  ok(LOG:find("level", 1, true) and LOG:find("pause", 1, true), "gum set lists the settings")
+  LOG = ""; G.command("help")
+  ok(LOG:find("gum set level", 1, true) and LOG:find("gum set pause", 1, true), "gum help: the settings are under gum set")
+  G.run, G.toJaco = run, toJaco
+end
+
 print("gum: ALL PASSED")

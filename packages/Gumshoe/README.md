@@ -4,28 +4,45 @@ Command: `gum`
 
 Install `gumshoe.xml` from the [latest release](../../../../releases/latest): one file for both Mudlet (Package Manager → Install, or `lua installPackage("https://github.com/vorrac/ckmud-mudlet-packages/releases/latest/download/gumshoe.xml")`) and the CKMud client (plugin catalog). There is no separate Gumshoe.mpackage any more: `gum update` in Mudlet replaces an old one with `gumshoe.xml`. In the CKMud desktop app, point **Help → Plugin catalog** at `https://ckmud-plugin-catalog.vercel.app/api.php` and Gumshoe shows up in the Plugin catalog with every update ([how](../../catalog)). How the file is built: [Gumshoe-plugin](Gumshoe-plugin).
 
-Solves Jaco's party cases at the Briefs house (`help mansion`). Type `gum case` and it does the rest: goes to Jaco, opens a Hard case, does the legwork, works out who did it and makes the accusation (sent twice: the second confirms it). It only accuses by itself when it's sure; a best guess is shown for you to decide. `gum auto off` goes back to doing each step by hand (`gum case`, `gum run`, `gum accuse` twice).
+Solves Jaco's party cases at the Briefs house (`help mansion`). Type `gum` and it does the rest: goes to Jaco, opens a Hard case, does the legwork, works out who did it and makes the accusation (sent twice: the second confirms it). It only accuses by itself when it's sure; a best guess is shown for you to decide. `gum set auto off` goes back to doing each step by hand (`gum` to open the case, `gum` again to run it, `gum accuse` twice).
 
 ## Commands
 
 | Command | Effect |
 |---|---|
-| `gum case [easy\|normal\|hard]` | Go to Jaco on the Front Steps and `say case` (Hard unless you say otherwise; if Jaco says your rank is too low for Hard, "Hard cases go to Inspectors...", it asks for a Normal one instead). From inside the house it walks out. Anywhere else it uses the return capsule (`use mansion`, to the Briefs Family Garden, then 6 west). With no capsule it uses `focus 'instant' bulma` (Bulma's Workshop), then `pursue jaco`. A failed instant (*You failed.*) is tried up to 3 times, then it pursues Jaco from wherever you are |
-| `gum run` | Do the whole case: search, question, inspect, door log, sealed rooms, confront, then solve |
-| `gum question` | Only question everyone not questioned yet: walks to where it last saw each guest (looking in unseen rooms for the rest), then solves |
+| `gum` | Start. With no case open, go to Jaco and open one (see *Getting to Jaco* below); with a case open, run it: search, question, inspect, door log, sealed rooms, confront, then solve. While it's running, `gum` shows the status |
 | `gum stop` | Stop walking. Everything found so far is kept |
+| `gum status` | What's left: rooms to search, guests to question, sealed rooms, secrets. Once the case is closed (or with none open), how long until Jaco has the next one: 20 minutes after *Case closed*, and again from the culprit's death if you kill them. It also tells you when the time is up, and the time is kept across restarts |
 | `gum solve` | Re-read the notebook, the four statement tables and `accuse`, then show the evidence, each suspect's alibi and the accusation it points to |
 | `gum accuse` | Send the suggested accusation. You still type `accuse yes` |
-| `gum status` | What's left: rooms to search, guests to question, sealed rooms, secrets |
-| `gum cd` | How long until Jaco has a new case: 20 minutes after the case is finished (from *Case closed*, and again from the culprit's death if you kill them). It also tells you when the time is up, `gum case` warns if you go early, and the time is kept across Mudlet restarts |
+
+**Settings:** `gum set` shows them all with their values; `gum set <setting> <value>` changes one.
+
+| Setting | Effect |
+|---|---|
+| `auto on\|off` | On (the default): after `gum` opens a case, start the run once Jaco has read the case out, and when the run ends sure of the answer, send the accusation twice (the second time confirms it). Off: each step by hand |
+| `repeat on\|off` | Fully auto: after each case, open the next one by itself when Jaco has it. See [Gumshoe-plugin](Gumshoe-plugin) |
+| `wait jaco\|<commands>` | What repeat does between cases: wait at Jaco, or send these commands from there (`;` between them) |
+| `shop on\|off` | The shops only serve during a case. On: once a server day (midnight EST), the case's legwork includes the Sun Porch stall and the Kitchen cabinet: `list` there, then `buy <n>` for each Prestige Point still left today (5 a shop), stopping if the Favours or vouchers run out. Off by default |
+| `pause once\|always\|off` | When the case is solved, don't accuse by itself, so you can shop by hand first; then `gum accuse` sends it and confirms. `once` is this case only, `always` every case |
+| `level easy\|normal\|hard` | Which case `gum` asks Jaco for. Hard by default; if Jaco says your rank is too low for Hard ("Hard cases go to Inspectors..."), it asks for a Normal one instead |
+
+Shop, pause and level are kept across restarts in `gumshoe_shop.lua`.
+
+**More:**
+
+| Command | Effect |
+|---|---|
 | `gum go <room>` | Walk to a room, e.g. `gum go kitchen` or `gum go lab` |
+| `gum question` | Only question everyone not questioned yet: walks to where it last saw each guest (looking in unseen rooms for the rest), then solves |
 | `gum reset` | Forget the case (a new case resets by itself) |
 | `gum update` | Mudlet: download the latest `gumshoe.xml` and swap it in (an old Gumshoe.mpackage goes too). The CKMud client updates plugins itself |
-| `gum auto [on\|off]` | On (the default): after `gum case`, start the run once Jaco has read the case out, and when the run ends sure of the answer, send the accusation twice (the second time confirms it). `gum run` with auto on also accuses at the end. Off: each step by hand |
-| `gum shop [on\|off]` | The shops only serve during a case. On: once a server day (midnight EST), the case's legwork includes the Sun Porch stall and the Kitchen cabinet: `list` there, then `buy <n>` for each Prestige Point still left today (5 a shop), stopping if the Favours or vouchers run out. Off by default; kept across restarts in `gumshoe_shop.lua` |
-| `gum pause [always\|off]` | When the case is solved, don't accuse by itself, so you can shop by hand first; then `gum accuse` sends it and confirms. Plain `gum pause` is for this case only, `always` for every case |
 
-## What `gum run` does
+The old commands still work: `gum case [level]`, `gum run`, `gum cd`, `gum auto on`, `gum shop on`, `gum pause always`, `gum repeat on`, `gum repeat wait ...`.
+
+**Getting to Jaco:** from inside the house it walks out to the Front Steps. Anywhere else it uses the return capsule (`use mansion`, to the Briefs Family Garden, then 6 west). With no capsule it uses `focus 'instant' bulma` (Bulma's Workshop), then `pursue jaco`. A failed instant (*You failed.*) is tried up to 3 times, then it pursues Jaco from wherever you are. If Jaco's next case isn't ready yet it warns you and goes anyway.
+
+## What a run does
 
 It walks to the nearest room with something left to do, does it, and repeats:
 
@@ -85,4 +102,4 @@ Cards turn up in 1 case in 8 on Easy, 1 in 4 on Normal and 1 in 2 on Hard. The K
 
 ## One file for Mudlet and the CKMud client
 
-`Gumshoe-plugin/` builds `gumshoe.xml`, the same Gumshoe for Mudlet and the CKMud client's plugin catalog, with `gum repeat` (open the next case by itself every 20 minutes) and, in the client, the Plugins dashboard card. See [Gumshoe-plugin/README.md](Gumshoe-plugin/README.md).
+`Gumshoe-plugin/` builds `gumshoe.xml`, the same Gumshoe for Mudlet and the CKMud client's plugin catalog, with `gum set repeat on` (open the next case by itself every 20 minutes) and, in the client, the Plugins dashboard card. See [Gumshoe-plugin/README.md](Gumshoe-plugin/README.md).
