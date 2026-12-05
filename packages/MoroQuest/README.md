@@ -38,15 +38,15 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `radar` | On Namek's surface: follow the radar to all seven balls, kill the two lieutenants |
 | `oriz` | All seven: back to Oriz in the dragon clan shrine |
 | `stone` | With the dragon stone chip: out into space and pursue Merus |
-| `brigade` | Group fight on the Brigade ship: airlock code, the three coils low/middle/high, Majora, Saganbo |
+| `brigade` | The Brigade ship (starts by itself, solo): airlock code, the three coils low/middle/high, Majora, Saganbo |
 | `sealhall` | Konats: Hanaki's seal hall north of Konaria Prime and the sever drill |
 | `archway` | Otherworld: survey to Sacred Kai World, the archway east of it, the Kai archivist |
 | `seal` | At the Kai archivist: read the five alcove tablets, inscribe them on the Seal Floor, back down, say seal to the archivist (`say`: only that) |
-| `detention` | Group: Seven-Three on the Detention Level (below Merus), then back to Merus |
+| `detention` | Seven-Three on the Detention Level (below Merus), then back to Merus |
 | `withered` | While the tracker settles: fly to the Withered Planet (landmark 13) and land |
 | `veins` | The three vein chambers (kill the husk, sever the vein), then the elder and Merus [2\|3] |
 | `elder` | After the veins: the Aoru elder, then Merus's Records Vault and back to Merus |
-| `raid` | Group: over the Withered Planet, `signal`, Moro rises |
+| `raid` | Over the Withered Planet, `signal`, Moro rises |
 | `final` | After the raid: pursue Merus and say report |
 | `brand` | Optional: the Kai Brand for the raid, every part (`brand <part>` from that part on, `brand <part> only` just it) |
 | `lost` | Lost a quest item: pursue Merus and `say lost` |
@@ -183,10 +183,10 @@ shrieks: Yuzun is here"), and it kills them for the ball. With all seven it flie
 takes the chip to Merus (out into space, then `pursue merus`) and says ready. His next job is the
 Brigade ship.
 
-## The Brigade ship (group)
+## The Brigade ship
 
-Merus says to bring a group, so this stage doesn't start by itself: run `moro stage brigade` when
-your group is ready. It goes out into space, flies to the Brigade Anchorage, enters, and walks
+Merus says to bring a group, but it goes on solo: when he says it, the stage starts by itself
+(or run `moro stage brigade`). It goes out into space, flies to the Brigade Anchorage, enters, and walks
 east along the boarding tube to the Brigade Airlock. There it runs `look waybill` (the last line
 gives the code: "Your tally names crate 846") and `hail 846`. The hatch stays open for ten
 minutes. It listens in all three coil chambers (port: north twice from the Boarding Passage;
@@ -217,8 +217,8 @@ the sealstone loose in your inventory, not in a bag. A wrong mark costs sixty se
 
 ## Seven-Three and the tracker
 
-With the seal rubbing, Seven-Three (a group fight) waits on the Detention Level below Merus:
-`moro stage detention` goes out into space (pursue can't sense Merus from Otherworld), pursues Merus, goes down to the Patrol Concourse, down to the Brig Corridor,
+With the seal rubbing, Seven-Three waits on the Detention Level below Merus. The game calls it a group
+fight, but it starts by itself once the First Seal is done (or run `moro stage detention`). It goes out into space (pursue can't sense Merus from Otherworld), pursues Merus, goes down to the Patrol Concourse, down to the Brig Corridor,
 then north, and attacks him. When "Seven-Three's fingers drift toward your neck" it answers `sever`
 by itself ("Use 'sever' by itself against a warned attack"). On "You receive Seven-Three's copy
 lattice" it pursues Merus to hand it in, even if you fought him without the stage. Keep the dragon chip, star chart, seal
@@ -235,7 +235,8 @@ third it pursues the Aoru elder (and says `memory` for the stone if he doesn't g
 and back west to Merus for the reward. `moro stage veins 2` or `3` starts from a chamber you've
 already cleared; `moro stage elder` does just the elder-to-Merus part.
 
-Moro's raid needs a group and breathing protection: `moro stage raid` flies up over the Withered
+Moro's raid needs breathing protection. It starts by itself once the veins are cut (no group
+needed), or run `moro stage raid`. It flies up over the Withered
 Planet and sends `signal`, and Moro, the Sealed Sorcerer rises. If the beacon says the next boss
 reset is a few minutes off, it waits and signals again. The fight is yours, with some help:
 

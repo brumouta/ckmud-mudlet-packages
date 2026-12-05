@@ -777,7 +777,7 @@ run(20)
 ok(sealed == "First Seal Antechamber" and table.concat(sent, "|") == "look|s|s|s|say seal", "moro stage seal say: down and say it: " .. table.concat(sent, "|"))
 LOG = ""
 moro.line("the Kai archivist says, 'The stone belongs to this seal. Take its pattern to the Patrol's Detention Level with your group, then report to Merus. Keep it for the tracker.'")
-ok(LOG:find("moro stage detention", 1, true), "the archivist takes the seal: points at the detention stage (a group fight)")
+ok(LOG:find("on to Seven-Three", 1, true), "the archivist takes the seal: on to Seven-Three by itself (no group needed): " .. LOG)
 respond = nil
 
 -- 14. Seven-Three on the Detention Level, then the tracker and the Withered Planet
@@ -867,8 +867,7 @@ run(120)
 local n = 0; for _ in pairs(severed) do n = n + 1 end
 ok(n == 3, "kills and severs all three veins: " .. n)
 ok(vaulted and where == "Merus's Office", "elder, Merus, the vault and back to Merus: " .. where)
-ok(LOG:find("moro stage raid", 1, true), "points at the raid stage")
-moro.stage("raid")
+ok(LOG:find("on to Moro's raid", 1, true), "then on to the raid by itself (no group needed)")
 run(30)
 ok(signalled, "flies over the Withered Planet and signals")
 respond = nil
@@ -1268,3 +1267,20 @@ moro.line("Merus says, 'The Brigade has gone to Namek for the dragon balls, to w
 moro.line("'ready' and we beat them to it.'")
 ok(#sent == 0, "wrapped again within a minute: not twice")
 moro.auto = false
+
+-- "Bring a group" for the Brigade ship: solo is fine, it starts by itself (once)
+fresh(); moro.auto = true; now = now + 300
+local brig = 0
+local realBrigade = moro.brigade
+moro.brigade = function() brig = brig + 1 end
+moro.line("Merus says, 'Bring a group. Take the boarding tube east from the freighter's Docking Collar. At the ")
+moro.line("Brigade Airlock use 'look waybill', then 'hail <code>' with your saved code.'")
+run(3)
+ok(brig == 1 and LOG:find("On to the Brigade ship", 1, true), "Bring a group: on to the Brigade ship by itself: " .. brig)
+moro.line("Merus says, 'Bring a group. Take the boarding tube east from the freighter's Docking Collar.'")
+run(3)
+ok(brig == 1, "Merus says it again: not started twice")
+moro.auto = false
+moro.line("Merus says, 'Bring a group. Take the boarding tube east from the freighter's Docking Collar.'")
+ok(LOG:find("moro stage brigade", 1, true), "auto off: just says moro stage brigade")
+moro.brigade = realBrigade

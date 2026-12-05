@@ -1370,7 +1370,7 @@ function M.detention()
     { delay = 2 }, { pursue = "merus" },
   } }
   run.finish = function() clear(); run.active = false; run.leg = nil end
-  info("green", "Off to the Detention Level for Seven-Three (bring a group)")
+  info("green", "Off to the Detention Level for Seven-Three")
   nextStep()
 end
 
@@ -1450,7 +1450,10 @@ function M.veins(from)
   run = { active = true, tried = {}, trigs = {}, planet = "the Withered veins", i = 1, leg = leg }
   run.finish = function()
     clear(); run.active = false; run.leg = nil
-    info("green", "Veins cut and the stone in the vault. Moro's raid next (bring a group and breathing protection): moro stage raid")
+    if M.autoNext("raid", function() M.raid() end) then
+      return info("green", "Veins cut and the stone in the vault: on to Moro's raid (keep breathing protection on)")
+    end
+    info("green", "Veins cut and the stone in the vault. Moro's raid next (breathing protection): moro stage raid")
   end
   info("green", "The three veins" .. (from > 1 and (" from chamber " .. from) or ""))
   nextStep()
@@ -1498,7 +1501,10 @@ function M.elder()
   run = { active = true, tried = {}, trigs = {}, planet = "the Aoru elder", i = 1, leg = elderLeg() }
   run.finish = function()
     clear(); run.active = false; run.leg = nil
-    info("green", "Veins cut and the stone in the vault. Moro's raid next (bring a group and breathing protection): moro stage raid")
+    if M.autoNext("raid", function() M.raid() end) then
+      return info("green", "Veins cut and the stone in the vault: on to Moro's raid (keep breathing protection on)")
+    end
+    info("green", "Veins cut and the stone in the vault. Moro's raid next (breathing protection): moro stage raid")
   end
   info("green", "To the Aoru elder, then Merus's Records Vault")
   nextStep()
@@ -1869,6 +1875,17 @@ function M.start()
 end
 
 -- ---------------------------------------------------------------- every line
+-- The group stages (Brigade ship, Seven-Three, Moro's raid) start by themselves too: solo is fine.
+-- Once per stage in two minutes, so Merus repeating himself doesn't start it twice.
+local autoStarted = {}
+function M.autoNext(name, fn)
+  if not M.auto then return false end
+  if run.active or now() - (autoStarted[name] or -1e9) < 120 then return true end
+  autoStarted[name] = now()
+  tempTimer(2, function() if not run.active then fn() end end)
+  return true
+end
+
 local buf, plaqueBuf, prevLine
 local merusSpeech, merusParts   -- Merus's speech so far, while the game wraps it over more lines
 function M.line(l)
@@ -2103,7 +2120,8 @@ function M.line(l)
     return info("green", "The Moro questline is done for this remort")
   end
   if l:find("^Merus says, 'The veins are cut") then
-    return info("green", "Moro's raid: bring a group and breathing protection, then moro stage raid (flies up over the Withered Planet and signals)")
+    if M.autoNext("raid", function() M.raid() end) then return info("green", "On to Moro's raid (keep breathing protection on)") end
+    return info("green", "Moro's raid: breathing protection, then moro stage raid (flies up over the Withered Planet and signals)")
   end
   if l:find("^The vein wakes a guardian%.") then
     if run.active and run.planet == "the Withered veins" then send(M.attack .. " husk") end
@@ -2116,8 +2134,8 @@ function M.line(l)
   local vcall = l:match("^The vein calls: (%a+)%. Answer 'sever")
   if vcall then return send("sever " .. vcall) end
   if l:find("^Merus says, 'If you still need the rubbing") then
-    if not M.auto then return info("green", "Seven-Three is on the Detention Level (group): moro stage detention") end
-    return info("green", "Seven-Three is on the Detention Level: down twice from Merus, then north (bring a group): moro stage detention")
+    if M.autoNext("detention", function() M.detention() end) then return info("green", "On to Seven-Three on the Detention Level") end
+    return info("green", "Seven-Three is on the Detention Level: down twice from Merus, then north: moro stage detention")
   end
   if l:find("^Merus says, 'The copy has shown us how to find its master") then
     return info("green", "Keep the dragon chip, star chart, seal rubbing and copy lattice loose (not in a bag) for Merus's tracker")
@@ -2144,12 +2162,14 @@ function M.line(l)
   -- the seal said: "The stone belongs to this seal. Take its pattern to the Patrol's Detention Level
   -- with your group, then report to Merus. Keep it for the tracker."
   if l:find("^the Kai archivist says, 'The stone belongs to this seal") then
-    return info("green", "First Seal done. Next: Seven-Three on the Detention Level. Bring a group; moro stage detention when you're ready (keep the rubbing for the tracker)")
+    if M.autoNext("detention", function() M.detention() end) then
+      return info("green", "First Seal done: on to Seven-Three on the Detention Level (keep the rubbing for the tracker)")
+    end
+    return info("green", "First Seal done. Next: Seven-Three on the Detention Level: moro stage detention (keep the rubbing for the tracker)")
   end
   if l:find("^Merus says, 'Bring a group%. Take the boarding tube east") then
-    if not M.auto then return info("green", "Next: the Brigade ship (bring a group): moro stage brigade") end
-    info("green", "Next: the Brigade ship. Bring a group; moro stage brigade when you're ready")
-    return
+    if M.autoNext("brigade", function() M.brigade() end) then return info("green", "On to the Brigade ship") end
+    return info("green", "Next: the Brigade ship: moro stage brigade")
   end
   local code = l:match("^Your tally names crate (%d+); it opens the Brigade's airlock")
   if code then M.hailCode = code; return end
