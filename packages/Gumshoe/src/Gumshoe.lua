@@ -2162,6 +2162,7 @@ function G.command(c, arg)
     if line then send(line, false) end
   elseif c == "shop" then
     if arg == "on" then G.shop = true elseif arg == "off" then G.shop = false elseif arg == nil then G.shop = not G.shop end
+    if G.shop then G.shopDone, G.shopTried = {}, {} end   -- turning it on checks both shops again (a list shows what's left)
     G.saveShop()
     info("white", "Daily Prestige Points during a case (Sun Porch stall, Kitchen cabinet): " .. (G.shop and "on" or "off"))
   elseif c == "pause" then

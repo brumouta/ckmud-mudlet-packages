@@ -406,6 +406,9 @@ do
   t = G.todo()
   ok(has("Sun Porch", "shop"), "the next server day: the stall again")
   G.clock = realClock
+  G.shopDone = { stall = G.shopDay() }; G.command("set", "shop on")
+  t = G.todo()
+  ok(has("Sun Porch", "shop"), "gum set shop on: checks the shops again today")
   G.shop, G.shopDone, G.shopTried, respond = nil, {}, {}, nil
 end
 
