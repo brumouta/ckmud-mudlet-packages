@@ -7,6 +7,7 @@ boss, weakest first. Type `maj help`.
 |---|---|
 | `maj go` | Travel to the Canopy and kill every boss |
 | `maj kill` | Already inside: read `where` and kill every boss |
+| `maj witch` | Summon Dark Witch Majerska with the Cursed Effigy and kill her |
 | `maj attack <cmd>` | Attack used on bosses and rivals (default `de`) |
 | `maj stop` | Stop |
 
@@ -27,3 +28,19 @@ boss, weakest first. Type `maj help`.
 
 A rival that "flies out of nowhere and attacks you" gets the attack too. Once it's dead, the
 boss is pursued again.
+
+## Dark Witch Majerska (`maj witch`)
+
+She needs 5 billion base PL. The steps follow the official AutoQuest recipe.
+
+1. It travels to the Canopy and checks `where`. If she is already listed, it goes to her portal.
+2. No effigy on you (GMCP inventory): it flies to Babidi's Spaceship, enters and walks
+   `n n n n d d d d d d d w` to the Hidden Room. It tries `get effigy`.
+3. No effigy there: `say Majerska`. "Try again in about N minutes" means it waits and says it again.
+   "That's right! Never forget!" drops the effigy, and it picks it up.
+4. Back in the Canopy it checks `where` again, then `pursue hooded` and `give effigy hooded`.
+5. When the Cursed Portal shows up it types `enter cursed`, then `pursue majerska` and attacks
+   her like any boss. `get all` once she's dead.
+
+It stops if you also carry Majerska's Cursed Effigy (the legendary light), so `give` can't hand it
+over. It also stops if there are two Cursed Portals.
