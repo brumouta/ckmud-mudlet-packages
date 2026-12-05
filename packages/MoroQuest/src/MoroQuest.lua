@@ -1870,8 +1870,20 @@ end
 
 -- ---------------------------------------------------------------- every line
 local buf, plaqueBuf, prevLine
+local merusSpeech, merusParts   -- Merus's speech so far, while the game wraps it over more lines
 function M.line(l)
   if type(l) ~= "string" then return end
+  -- "Merus says, '... Say" / "'ready' and we beat them to it.'": the wrapped halves don't read
+  -- "Say 'ready'", so once his speech closes, check it joined up (only for that)
+  if l:find("^Merus says, '") then merusSpeech, merusParts = l:gsub("%s+$", ""), 1
+  elseif merusSpeech then
+    merusSpeech, merusParts = merusSpeech .. " " .. l:gsub("^%s+", ""):gsub("%s+$", ""), merusParts + 1
+  end
+  if merusSpeech and (l:find("'%s*$") or merusParts >= 6) then
+    local full, parts = merusSpeech, merusParts
+    merusSpeech, merusParts = nil, nil
+    if parts > 1 and full:find("Say 'ready'", 1, true) then M.line(full) end
+  end
   -- the room you're in: its name is the line just above "Status:"
   if l:find("^Status:") and prevLine and prevLine ~= "" then M.where = prevLine end
   prevLine = l

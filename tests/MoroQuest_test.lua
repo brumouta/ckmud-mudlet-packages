@@ -1257,3 +1257,14 @@ fresh(); held = {}
 moro.gumshoeStarting()
 ok(#held == 0, "nothing running: no hold")
 gum = nil
+
+-- Merus's "Say 'ready'" wrapped over two lines (seen 2026-12-05): still says ready
+fresh(); moro.auto = true; now = now + 120
+moro.line("Merus says, 'The Brigade has gone to Namek for the dragon balls, to wish the Kai seal away. Say ")
+moro.line("'ready' and we beat them to it.'")
+ok(table.concat(sent, "|") == "say ready", "wrapped Say 'ready': says ready: " .. table.concat(sent, "|"))
+sent = {}
+moro.line("Merus says, 'The Brigade has gone to Namek for the dragon balls, to wish the Kai seal away. Say ")
+moro.line("'ready' and we beat them to it.'")
+ok(#sent == 0, "wrapped again within a minute: not twice")
+moro.auto = false
