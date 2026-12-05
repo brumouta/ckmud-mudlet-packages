@@ -7,6 +7,7 @@ lets you into Cumber's Confinement. Type `cumber help`.
 |---|---|
 | `cumber start` | The whole assignment (500,000 zenni and 40 tokens from Rusk) |
 | `cumber solve` | Standing at the workshop rig: just solve the load cards |
+| `cumber fight` | Fight Cumber's containment echo (needs 25 billion base PL) |
 | `cumber travel <cmds>` | Gets you to space before `pursue rusk`, `;`-separated (default `crecall;leave`, saved; `off` skips it) |
 | `cumber attack <cmd>` | Attack used on rivals (default `de`, saved) |
 | `cumber stop` | Stop |
@@ -27,6 +28,23 @@ You need Rusk's test coupler.
    `calibrate west 3`, `calibrate east 4`, `loadtest coupler`, and the same for cards 2 and 3.
    A failed test starts again at card 1; it retries up to 3 times.
 4. **Back to Rusk:** `say coupler` hands it in.
+
+It skips what is already done. If Rusk says the work is complete, it stops. If the coupler's three
+cards are already signed, it hands it straight in. If Rusk wants the coupler loose, it sends
+`remove testcoupler` and asks again. If the rig says the setup is not complete, it walks back and
+does the prep again.
+
+## The Cumber fight
+
+`cumber fight` checks your base PL first (from the MSDP package; it needs 25 billion). Then it goes
+to space, `pursue cumber`, and goes `south` into Cumber's Confinement.
+
+- If the interlock says you have not done the rehearsal, it does Rusk's assignment first, then comes back.
+- If Rusk's interlock stays shut, or Cumber can't be sensed, it tries again every minute (up to half an hour).
+- Inside it sends `inspect restraints`, then `challenge`.
+- When Cumber's rush is aimed at you, it sends `flee`, waits for the rush to pass, goes back in and challenges again.
+  It knows your name from the MSDP package; without it, it flees every rush.
+- When Cumber dies it tells you if you got Cumber's bitten chain link.
 
 A rival that "flies out of nowhere and attacks you" gets the attack; once it's dead the step it
 interrupted is done again.

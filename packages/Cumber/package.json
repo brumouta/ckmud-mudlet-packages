@@ -1,8 +1,8 @@
 {
   "name": "Cumber",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "title": "Cumber's containment assignment (Prison Planet)",
-  "description": "Does Chief Rusk's containment assignment on the Prison Planet: studies the records, reads the west and east plates, vents the coupler, solves the three load cards at the workshop rig and hands in to Rusk. Type `cumber help`.",
+  "description": "Does Chief Rusk's containment assignment on the Prison Planet: studies the records, reads the west and east plates, vents the coupler, solves the three load cards at the workshop rig and hands in to Rusk. `cumber fight` then fights Cumber's containment echo. Type `cumber help`.",
   "author": "Vorrac",
   "scripts": [
     {

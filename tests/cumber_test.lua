@@ -47,6 +47,8 @@ local MAP = {
   ["Northern Cooling Walk"] = { e = "Cooling Pump Station", s = "Cooling Ring Entrance", w = "Restraint Workshop" },
   ["Restraint Workshop"] = { n = "Broken Restraint Store", e = "Northern Cooling Walk", s = "Suppressor Issue Room" },
   ["Suppressor Issue Room"] = { n = "Restraint Workshop", e = "Cooling Ring Entrance", s = "Containment Records" },
+  ["Restraint Anchor South"] = { n = "Containment Floor" },
+  ["Cumber's Confinement"] = { n = "Restraint Anchor South" },
 }
 local AT = {
   ["study containment"] = { "Containment Records", "The failures share a mistake: crews treated the west and east feeds as substitutes.", "The old containment records are not here." },
@@ -56,12 +58,42 @@ local AT = {
   ["vent coupler"] = { "Northern Cooling Walk", "You bleed the disconnected test hose into the catch basin until its inspection tube is clear.", "The protected venting point and catch basin are not here." },
 }
 local CARDS = { { 6, 12 }, { 10, 6 }, { 4, 15 } }
-local here, card, dial, done, rivalOnce, flubOnce, paid
+local here, card, dial, done, rivalOnce, flubOnce, paid, challenges
+local RUSH = "Cumber's containment echo fixes his eyes on %s and lowers his shoulder. His rush will strike "
 local function world(startCard, opts)
   opts = opts or {}
-  here, card, dial, done, paid = "The dark expanse of space", startCard, {}, {}, false
+  here, card, dial, done, paid, challenges = "The dark expanse of space", startCard, {}, {}, false, 0
   rivalOnce, flubOnce = opts.rival, opts.flub
   respond = function(c)
+    -- Cumber's end of the level (opts.fight: the rounds of the fight, one per `challenge`)
+    if c == "pursue cumber" then
+      if (opts.noKi or 0) > 0 then opts.noKi = opts.noKi - 1; say("You sense no ki."); return end
+      say("You begin tracking Cumber's containment echo's ki..."); here = "Restraint Anchor South"; say(here)
+      say("[RAID] Cumber's containment echo strains against the inner restraint field.")
+      say("You have successfully tracked down Cumber's containment echo!"); return
+    elseif c == "south" then
+      if here ~= "Restraint Anchor South" then say("Alas, you cannot go that way..."); return end
+      here = "Cumber's Confinement"; say(here); say("Status:  NoPortal")
+      say("The containment restraint panel stands outside the inner restraint field.")
+      if not (paid or opts.cleared) then say("The inner containment interlock requires the completed rehearsal."); here = "Containment Floor"; say(here)
+      elseif (opts.shut or 0) > 0 then opts.shut = opts.shut - 1; say("Chief Rusk's interlock stays shut: the response team is resetting the field."); here = "Restraint Anchor South"; say(here) end
+      return
+    elseif c == "inspect restraints" then
+      assert(here == "Cumber's Confinement", "inspect restraints outside the Confinement")
+      say("The restraints hum around the echo. The north exit remains your retreat route."); return
+    elseif c == "challenge" then
+      assert(here == "Cumber's Confinement", "challenge outside the Confinement")
+      challenges = challenges + 1
+      say("You challenge Cumber's containment echo!")
+      for _, ev in ipairs((opts.fight or {})[challenges] or {}) do
+        tempTimer(ev[1], function() for i = 2, #ev do say(ev[i]) end end)
+      end
+      return
+    elseif c == "flee" then
+      assert(here == "Cumber's Confinement", "flee outside the Confinement")
+      say("You flee head over heels."); here = "Restraint Anchor South"; say(here); return
+    elseif c == "remove testcoupler" then say("You stop using a test coupler."); return
+    end
     if c == "crecall" then here = "Galactic Federation HeadQuarters"; say(here)
     elseif c == "leave" then  -- already flying, as in the game log: no "You fly up into the air."
       assert(here == "Galactic Federation HeadQuarters", "leave outside the clan hall"); here = "space"
@@ -73,13 +105,16 @@ local function world(startCard, opts)
     elseif c == "de turnip" then say("Turnip the Saiyan is dead!  R.I.P.")
     elseif c == "say containment" then
       say("You say, 'containment'")
-      if opts.briefed then say("Chief Rusk says, 'Bring me a coupler that has passed all three cards. A lost one can be reissued against your work record; a failed load test begins again at the first card.'")
+      if (opts.loose or 0) > 0 then opts.loose = opts.loose - 1; say("Chief Rusk says, 'Keep your kit loose. I cannot certify a coupler you are wearing.'")
+      elseif opts.complete then say(opts.complete)
+      elseif opts.briefed then say("Chief Rusk says, 'Bring me a coupler that has passed all three cards. A lost one can be reissued against your work record; a failed load test begins again at the first card.'")
       else say("Chief Rusk says, ''Study containment' in the records room. 'Read west plate' and 'read east plate' at their coil access walks.'") end
     elseif c == "say coupler" then
       say("You say, 'coupler'")
-      if card > 3 then paid = true; say("Chief Rusk says, 'Three load records, correctly reproduced without confusing the feeds. Here are 500,000 zenni and 40 tokens.'")
+      if card > 3 or opts.signed or opts.signedOnLoad then paid = true; say("Chief Rusk says, 'Three load records, correctly reproduced without confusing the feeds. Here are 500,000 zenni and 40 tokens.'")
       else say("Chief Rusk says, 'Bring me a coupler that has passed all three cards.'") end
     elseif c == "look testcoupler" then
+      if opts.signed then say("Three signed test cards certify the coupler. Take it to Chief Rusk."); return end
       if not done["study containment"] and card == 1 then say("'Study containment' in the records room before interpreting a quiet coil."); return end
       local k = CARDS[card]
       if k then say(string.format("Card %d calls for west %d load units and east %d. The workshop rig has independent zero-to-five dials.", card, k[1], k[2])) end
@@ -90,11 +125,15 @@ local function world(startCard, opts)
       dial[side] = tonumber(v)
       say("You set the coupler's " .. side .. " dial to notch " .. v .. ". The rig remains unloaded until you 'loadtest coupler'.")
     elseif c == "loadtest coupler" then
-      assert(done["vent coupler"] or card > 1, "load test before venting")
+      if opts.signedOnLoad then say("The three load cards are already signed."); return end
+      if not (done["vent coupler"] or card > 1) then say("The test setup is not yet complete."); return end
       local k = CARDS[card]
       if not (dial.west and dial.east) then say("Set both dials deliberately before applying a test load."); return end
       local W, E = dial.west * 2, dial.east * 3
       dial = {}
+      if W ~= k[1] and opts.releaseOnly or E ~= k[2] and opts.releaseOnly then
+        say("The mismatched load is released safely. Begin again with card one."); card = 1; return
+      end
       if W ~= k[1] or E ~= k[2] then
         say(string.format("The rig reads west %d against %d, east %d against %d. The mismatched load is released safely. Begin again with card one; the live coils were never connected to this test.", W, k[1], E, k[2]))
         card = 1; return
@@ -161,4 +200,95 @@ respond = function(c) if c == "pursue rusk" then say("You sense no ki.") end end
 LOG = ""
 cumber.command("start"); run(15)
 ok(LOG:find("Can't sense Rusk", 1, true) and next(timers) == nil, "no Rusk in range: says where to go and stops")
+
+-- Rusk says it's already done: nothing more to do
+cumber.command("travel", "off")
+for _, line in ipairs({ "This work is complete. You can help again in about 23 minutes. Ask about 'containment' when the wait",
+                        "Chief Rusk says, 'Your qualification remains on file. Nothing more is needed.'" }) do
+  world(1, { complete = line }); here = "Guard Withdrawal Post"
+  LOG, sent = "", {}
+  cumber.command("start"); run(10)
+  ok(not table.concat(sent, "|"):find("look testcoupler", 1, true) and LOG:find("already done", 1, true) and next(timers) == nil,
+     "Rusk says it's done ('" .. line:sub(1, 22) .. "...'): stops, no coupler work")
+end
+ok(LOG:find("already done", 1, true) and not LOG:find("again in about", 1, true), "no wait time when Rusk gives none")
+
+-- the coupler's cards are already signed: straight to the hand-in
+world(1, { signed = true })
+LOG, sent = "", {}
+cumber.command("start"); run(15)
+ok(paid and table.concat(sent, "|") == "pursue rusk|say containment|look testcoupler|say coupler", "signed coupler at Rusk: hands it in, no prep")
+world(2, { signedOnLoad = true }); here = "Restraint Workshop"
+LOG, sent = "", {}
+cumber.command("solve"); run(30)
+ok(paid and here == "Guard Withdrawal Post" and LOG:find("already signed", 1, true), "'already signed' at the rig: back to Rusk and hands in")
+
+-- Rusk wants the coupler loose
+world(2, { loose = 1, briefed = true })
+LOG, sent = "", {}
+cumber.command("start"); run(60)
+ok(paid and table.concat(sent, "|"):find("say containment|remove testcoupler|say containment|look testcoupler", 1, true),
+   "'Keep your kit loose': takes the coupler off, asks again, carries on")
+world(2, { loose = 2 })
+LOG, sent = "", {}
+cumber.command("start"); run(15)
+ok(not paid and LOG:find("loose in your inventory", 1, true) and next(timers) == nil, "still not loose after that: says so and stops")
+
+-- the setup isn't done (studied, not vented): the prep again from the workshop
+world(1); here = "Restraint Workshop"; done["study containment"] = true
+LOG, sent = "", {}
+cumber.command("solve"); run(90)
+s = table.concat(sent, "|")
+ok(s:find("loadtest coupler|s|s|study containment|s|s|read west plate", 1, true) and done["vent coupler"] and paid,
+   "'test setup is not yet complete': walks back, does the prep, solves the cards")
+-- not even studied: `look testcoupler` at the rig says so, same thing
+world(1); here = "Restraint Workshop"
+LOG, sent = "", {}
+cumber.command("solve"); run(90)
+ok(table.concat(sent, "|"):find("^look testcoupler|s|s|study containment") and paid, "cumber solve on an unstudied coupler: does the prep first")
+
+-- a mismatch that only says the load is released: tried again
+world(1, { flub = true, releaseOnly = true }); here = "Restraint Workshop"; done["vent coupler"] = true; done["study containment"] = true
+LOG, sent = "", {}
+cumber.command("solve"); run(60)
+ok(paid and LOG:find("Load test failed", 1, true), "'mismatched load is released safely': counts as a failed test and retries")
+
+-- the Cumber fight
+MSDP = { Player = { name = "Testchar", BasePl = 10e9 } }
+world(1); LOG, sent = "", {}
+cumber.command("fight"); run(5)
+ok(#sent == 0 and LOG:find("25 billion", 1, true), "cumber fight below 25 billion base PL: refuses")
+
+MSDP.Player.BasePl = 30e9
+local DEAD = { "Cumber's containment echo is dead!  R.I.P.", "You get Cumber's bitten chain link from the remains." }
+world(1, { briefed = true, fight = {
+  { { 3, RUSH:format("Testchar"), "that fighter in two rounds!" } },           -- aimed at us: flee
+  { { 3, RUSH:format("Otherguy"), "that fighter in two rounds!" }, { 6, DEAD[1], DEAD[2] } },
+} })
+here = "Somewhere on Earth"
+cumber.command("travel", "crecall;leave")
+LOG, sent = "", {}
+cumber.command("fight"); run(400)
+s = table.concat(sent, "|")
+ok(s:find("^crecall|leave|pursue cumber|south|crecall|leave|pursue rusk"), "not cleared: does Rusk's assignment first")
+ok(paid and s:find("say coupler|pursue cumber|south|inspect restraints|challenge", 1, true), "then back to Cumber: in, inspects the restraints, challenges")
+ok(select(2, s:gsub("flee", "")) == 1 and s:find("challenge|flee|south|challenge", 1, true), "flees the rush aimed at us, goes back in, challenges again")
+ok(LOG:find("bitten chain link", 1, true) and next(timers) == nil, "Cumber dead: reports the trophy and stops")
+
+-- already cleared; Rusk's interlock shut once and Cumber not up once: waits a minute each
+cumber.command("travel", "off")
+world(1, { cleared = true, shut = 1, noKi = 1, fight = { { { 3, DEAD[1] } } } })
+here = "Somewhere"
+LOG, sent, at = "", {}, {}
+cumber.command("fight"); run(200)
+s = table.concat(sent, "|")
+ok(s == "pursue cumber|pursue cumber|south|pursue cumber|south|inspect restraints|challenge", "no ki, then the interlock shut: tries again each time")
+ok(at["challenge"] - at["pursue cumber"] >= 120 and not LOG:find("bitten", 1, true) and next(timers) == nil, "waits a minute each time; no trophy, none reported")
+
+MSDP.Player.BasePl = nil
+world(1, { cleared = true, fight = { { { 3, DEAD[1] } } } })
+LOG, sent = "", {}
+cumber.command("fight"); run(30)
+ok(LOG:find("Can't read your base PL", 1, true) and not paid and challenges == 1, "no base PL known: warns and fights anyway")
+MSDP = nil
 print("\ncumber: ALL PASSED")
