@@ -13,15 +13,17 @@ F.stage     = F.stage or "case"
 local FILE = (type(getMudletHomeDir) == "function" and getMudletHomeDir() or ".") .. "/fusionquest.lua"
 
 local function info(color, msg) cecho("\n<" .. color .. ">[fus] " .. msg .. "\n") end
+local function clock() return type(getEpoch) == "function" and getEpoch() or os.time() end
 local function save()
   if type(table.save) == "function" then
-    pcall(table.save, FILE, { attack = F.attack, stage = F.stage, benchWait = F.benchWait, otherworld = F.otherworld })
+    pcall(table.save, FILE, { attack = F.attack, stage = F.stage, benchWait = F.benchWait, otherworld = F.otherworld,
+                              airUntil = F.airUntil })
   end
 end
 do
   local t = {}
   if type(table.load) == "function" and io.open(FILE) then pcall(table.load, FILE, t) end
-  for _, k in ipairs({ "attack", "stage", "benchWait", "otherworld" }) do if t[k] then F[k] = t[k] end end
+  for _, k in ipairs({ "attack", "stage", "benchWait", "otherworld", "airUntil" }) do if t[k] then F[k] = t[k] end end
 end
 
 -- ---------------------------------------------------------------- step builders
@@ -91,27 +93,48 @@ F.ROUTES = { GATE_TO_MARKET = GATE_TO_MARKET, GATE_TO_BAY9 = GATE_TO_BAY9, GATE_
   LAB_TO_FOUNTAIN = LAB_TO_FOUNTAIN, FOUNTAIN_TO_DREAMLAND = FOUNTAIN_TO_DREAMLAND,
   DREAMLAND_TO_HOSPITAL = DREAMLAND_TO_HOSPITAL, HOSPITAL_TO_QUAD = HOSPITAL_TO_QUAD }
 
-local CRATE = "You peel back a price sticker"
-local FREE = "You snap the chain off the bench."
-local PANEL = { "Four zeroes", "You punch in" }
-local MONITOR = "You thumb the little screen awake."
+-- "already done" answers (from AutoQuest, not in our logs yet) count as done, so a stage can be run again
+local CRATE = { "You peel back a price sticker", "You have already found the red star in this crate." }
+local FREE = { "You snap the chain off the bench.", "You again.", "Still here, still calm.", "Go! The booth!",
+  "The lines are dead, thanks to you." }
+local PANEL = { "Four zeroes", "You punch in", "The conveyor groans, slows and stops.", "The panel accepts it",
+  "This line is already dead." }
+local MONITOR = { "You thumb the little screen awake.", "You have already sent this monitor" }
 local SEARCH = { "Under a tarp stamped with a red star", "You already found what was in this crate." }
-local VALVE = { "The stairs up clear", "The way to the machine floor is open" }
-local LISTEN = "Sixteen nods once"
-local ACK_DRILL = { "First: ", "Next: " }
+local VALVE = { "The stairs up clear", "The way to the machine floor is open", "The valve is already shut tight." }
+local LISTEN = { "Sixteen nods once", "The birds are enough." }
+
+-- Tongari Tower, from the lobby up to the machine floor (also walked backwards to throw a new capsule)
+local TOWER = {
+  { "u", "Tower Stairwell, First Floor", "e", "Gassed Offices", "n", "Upper Stairs, First Floor",
+    "w", "Gassed Offices", "w", "Valve Room, First Floor" },
+  { "e", "Gassed Offices", "e", "Upper Stairs, First Floor", "u", "Tower Stairwell, Second Floor",
+    "s", "Records Stacks", "w", "Server Room", "w", "Valve Room, Second Floor" },
+  { "e", "Server Room", "e", "Records Stacks", "n", "Tower Stairwell, Second Floor", "w", "Records Stacks",
+    "w", "Upper Stairs, Second Floor", "u", "Tower Stairwell, Third Floor", "e", "Executive Hall",
+    "s", "Valve Room, Third Floor" },
+  { "n", "Executive Hall", "e", "Upper Stairs, Third Floor", "u", "Tower Stairwell, Fourth Floor",
+    "w", "Tank Farm", "s", "Valve Room, Fourth Floor" },
+  { "n", "Tank Farm", "w", "Upper Stairs, Fourth Floor", "u", "Machine Floor Landing",
+    "e", "Destron Control Gallery", "s", "The Machine Floor" },
+}
+-- tower walks are remembered, so fus can walk back down to the door
+local function twalk(list) local out = walk(list); for _, s in ipairs(out) do s.tower = true end; return out end
+local AIR_VALVE, AIR_MACHINE = 960, 600   -- seconds of clean air wanted before a valve ghost / Hatchiyack (AutoQuest)
+local function ghost(kw, dead) return cat({ special = "air", need = AIR_VALVE }, { fight = kw, dead = dead, timeout = 300, react = "ghost" }) end
 
 -- ---------------------------------------------------------------- the stages
 F.STAGES = {
   { "case", "Chief Doberman's exploding capsules: take the case file", {
     { travel = "westcapital", unless = "West Capital" },
     pursue("doberman"),
-    cmd("say case", "The chief hands you a thin case file.", { timeout = 25 }) } },
+    cmd("say case", { "The chief hands you a thin case file.", "It is all in the case file." }, { timeout = 25 }) } },
   { "crates", "Inspect the three crates in the Underground Market", cat(
     { travel = "westcapital" }, walk(GATE_TO_MARKET),
     walk({ "n", "Market Square", "n", "North Stalls" }), cmd("inspect crate", CRATE),
     walk({ "s", "Market Square", "s", "Market Square Garden", "w", "Market Square", "w", "Smugglers' Corner" }), cmd("inspect crate", CRATE),
     walk({ "e", "Market Square", "e", "Market Square Garden", "s", "Market Square", "s", "South Stalls" }),
-    cmd("inspect crate", "The same red star, all three crates", { timeout = 10 })) },
+    cmd("inspect crate", { "The same red star, all three crates", "You have already found the red star in this crate." }, { timeout = 10 })) },
   { "courier", "Up the market stairs: the courier", cat(
     walk({ "n", "Market Square", "n", "Market Square Garden", "e", "Market Square", "e", "Lantern Lane",
            "e", "Bottom of the Market Stairs", "u", "Top of the Market Stairs", "e", "Market Stairs Lane" }),
@@ -119,17 +142,21 @@ F.STAGES = {
   { "factory", "Bay 9: the foreman, the lift, three engineers and three panels", cat(
     { travel = "westcapital" }, walk(GATE_TO_BAY9),
     { fight = "foreman", dead = "the Bay 9 foreman is dead!", spawn = "The Bay 9 foreman", timeout = 300 },
-    walk({ "d", "Lift Bottom", "s", "Assembly Line B" }), cmd("free engineer", FREE),
+    -- no key card for the lift: fight the foreman for it, or wait for him to come back (AutoQuest's lines)
+    { go = "d", room = "Lift Bottom", retry = { ["Beat him for it."] = 0, ["He is back in Bay 9 within twenty minutes."] = 600 },
+      retryFight = { fight = "foreman", dead = "the Bay 9 foreman is dead!", timeout = 300 } },
+    walk({ "s", "Assembly Line B" }), cmd("free engineer", FREE),
     walk({ "e", "Assembly Line C" }), cmd("free engineer", FREE),
     walk({ "s", "Assembly Line C", "s", "Line C Control Booth" }), cmd("shut panel", PANEL),
     walk({ "n", "Assembly Line C", "w", "Assembly Line B", "s", "Line B Control Booth" }), cmd("shut panel", PANEL),
     walk({ "n", "Assembly Line B", "n", "Assembly Line B", "w", "Assembly Line A" }), cmd("free engineer", FREE),
-    walk({ "s", "Assembly Line A", "s", "Line A Control Booth" }), cmd("shut panel", "All three lines are dead.", { timeout = 10 })) },
+    walk({ "s", "Assembly Line A", "s", "Line A Control Booth" }), cmd("shut panel", { "All three lines are dead.", "This line is already dead." }, { timeout = 10 })) },
   { "androids", "The Core: pull the breaker, Androids 15, 14 and 13", cat(
     walk({ "n", "Assembly Line A", "e", "Assembly Line B", "s", "Line B Control Booth", "s", "Back Corridor",
            "s", "Core Antechamber", "s", "The Core" }),
-    cmd("pull breaker", "hauls the main breaker down"),
-    fight("android", "Super Android 13 is dead!", 600)) },
+    cmd("pull breaker", { "hauls the main breaker down", "The breaker is already thrown." },
+        { skip = "already scrap on your file", bad = "The breaker is still cooling." }),
+    { fight = "android", dead = "Super Android 13 is dead!", timeout = 900, core = true }) },
   { "doberman", "Report to Chief Doberman", {
     pursue("doberman"), seen("stamps your case file CLOSED", 20) } },
   { "bulma", "Bulma: ask about Sixteen and the air", {
@@ -152,8 +179,8 @@ F.STAGES = {
   { "gas", "Bulma's mask, the drain under Eastside Avenue, the war drone, a sample", cat(
     pursue("bulma"), cmd("say gas", "pushes a mask capsule into your hands", { timeout = 25 }),
     { travel = "westcapital" }, walk(GATE_TO_GENERATOR),
-    { fight = "drone", dead = "a Tuffle war drone is dead!", spawn = "war drone", timeout = 300 },
-    cmd("collect sample", "You cap a vial"),
+    { fight = "drone", dead = "a Tuffle war drone is dead!", spawn = "war drone", timeout = 300, react = "drone" },
+    cmd("collect sample", { "You cap a vial", "You cap another vial", "You pry loose another scrap" }),
     pursue("bulma"), seen("Bulma takes the vial", 20)) },
   { "bench", "Wait for Bulma's bench: Sixteen wakes, Capsule 211", { pursue("bulma"), { special = "bench" } } },
   { "birds", "Listen with Sixteen: the Briefs garden, the Plaza Garden, Dream Land", cat(
@@ -161,34 +188,26 @@ F.STAGES = {
     walk({ "n", "Briefs Family Garden" }), cmd("listen", LISTEN),
     pursue("dr briefs"), walk(LAB_TO_FOUNTAIN), walk({ "n", "West Capital Plaza", "e", "Plaza Garden" }), cmd("listen", LISTEN),
     walk({ "w", "West Capital Plaza", "s", "Plaza Fountain" }), walk(FOUNTAIN_TO_DREAMLAND),
-    cmd("listen", "I remember where it is", { timeout = 15 })) },
+    cmd("listen", { "I remember where it is", "The birds are enough." }, { timeout = 15 })) },
   { "tower", "Tongari Tower: Capsule 211, four ghost valves, Hatchiyack", cat(
     pursue("raichi", { ok = { "Your path is blocked", "You have successfully tracked down Dr. Raichi", "You're already in the same room!!" }, settle = 3 }),
     { special = "intower" },
-    cmd("throw 211 n", "You thumb the button and throw", { bad = "It is meant for the tower's door." }),
+    { special = "throw" },
     { go = "n", room = "Tongari Tower Lobby", already = true },
-    walk({ "u", "Tower Stairwell, First Floor", "e", "Gassed Offices", "n", "Upper Stairs, First Floor",
-           "w", "Gassed Offices", "w", "Valve Room, First Floor" }),
-    fight("turles", "Ghost Turles is dead!"), cmd("shut valve", VALVE),
-    walk({ "e", "Gassed Offices", "e", "Upper Stairs, First Floor", "u", "Tower Stairwell, Second Floor",
-           "s", "Records Stacks", "w", "Server Room", "w", "Valve Room, Second Floor" }),
-    fight("slug", "Ghost Lord Slug is dead!"), cmd("shut valve", VALVE),
-    walk({ "e", "Server Room", "e", "Records Stacks", "n", "Tower Stairwell, Second Floor", "w", "Records Stacks",
-           "w", "Upper Stairs, Second Floor", "u", "Tower Stairwell, Third Floor", "e", "Executive Hall",
-           "s", "Valve Room, Third Floor" }),
-    fight("cooler", "Ghost Cooler is dead!"), cmd("shut valve", VALVE),
-    walk({ "n", "Executive Hall", "e", "Upper Stairs, Third Floor", "u", "Tower Stairwell, Fourth Floor",
-           "w", "Tank Farm", "s", "Valve Room, Fourth Floor" }),
-    fight("frieza", "Ghost Frieza is dead!"), cmd("shut valve", VALVE),
-    walk({ "n", "Tank Farm", "w", "Upper Stairs, Fourth Floor", "u", "Machine Floor Landing",
-           "e", "Destron Control Gallery", "s", "The Machine Floor" }),
-    fight("hatchiyack", "Full Power Hatchiyack is dead!", 900), { send = "get all" }) },
+    twalk(TOWER[1]), ghost("turles", "Ghost Turles is dead!"), cmd("shut valve", VALVE),
+    twalk(TOWER[2]), ghost("slug", "Ghost Lord Slug is dead!"), cmd("shut valve", VALVE),
+    twalk(TOWER[3]), ghost("cooler", "Ghost Cooler is dead!"), cmd("shut valve", VALVE),
+    twalk(TOWER[4]), ghost("frieza", "Ghost Frieza is dead!"), cmd("shut valve", VALVE),
+    twalk(TOWER[5]), { special = "air", need = AIR_MACHINE },
+    { fight = "hatchiyack", dead = { "Full Power Hatchiyack is dead!", "The purple haze in the tower starts, at last, to clear." },
+      timeout = 900, react = "hatchiyack" },
+    { send = "get all" }) },
   { "report", "Tell Bulma about the tower", cat(
     pursue("bulma"), walk({ "e", "Capsule Corp Residence Hall", "w", "Bulma's Workshop" }),
     seen("Dad's Blueprint Archive, through the west gallery", 20)) },
   { "archive", "Dr. Briefs' Blueprint Archive: watch Goku's recording", cat(
     pursue("dr briefs"), walk({ "e", "Capsule Corp West Gallery", "n", "Blueprint Archive" }),
-    cmd("watch", "A small capsule earpiece is taped under the screen", { timeout = 20 })) },
+    cmd("watch", { "A small capsule earpiece is taped under the screen", "The recording cuts out" }, { timeout = 20 })) },
   { "somen", "Somen at the Otherworld Tournament Arena", {
     { travel = "otherworld" }, seen("The steps are easy", 20) } },
   { "kaikai", "King Kai: laugh at the joke, then the first dance", {
@@ -200,6 +219,9 @@ F.STAGES = {
     pursue("bulma"), walk(WORKSHOP_TO_NORTH_HALL), walk(rep("e", "Capsule Corp North Hall", 4)),
     walk({ "n", "Capsule Corp Hangar" }), { special = "drill", done = "That is it. That is the dance." }) },
   { "done", "Fuse with another player (10 billion base PL, knows the dance), then walk into Bulma's workshop fused", {} },
+  -- Bulma: "It WORKS." then "Walk in on your own and I will settle up." (AutoQuest's lines); F.line moves on to this stage
+  { "settle", "Split the fusion, then walk into Bulma's workshop on your own to settle up", cat(
+    pursue("bulma"), walk({ "e", "Capsule Corp Residence Hall", "w", "Bulma's Workshop" })) },
 }
 local INDEX = {}
 for i, s in ipairs(F.STAGES) do INDEX[s[1]] = i end
@@ -214,10 +236,16 @@ local function setTimer(secs, fn)
   run.timer = tempTimer(secs, function() run.timer = nil; if run.active then fn() end end)
 end
 local function stopTimer() if run.timer then killTimer(run.timer); run.timer = nil end end
+-- a second timer that doesn't replace the step's timeout (the core fight's flee)
+local function later(secs, fn)
+  if run.later then killTimer(run.later) end
+  run.later = tempTimer(secs, function() run.later = nil; if run.active then fn() end end)
+end
 
 function F.stop(quiet)
   local was = run.active
-  stopTimer(); run = {}
+  stopTimer(); if run.later then killTimer(run.later) end
+  run = {}
   if was and not quiet then info("yellow", "Stopped (stage " .. F.stage .. "; `fus start` carries on)") end
 end
 local function fail(msg) local st = F.stage; F.stop(true); info("red", msg .. " - stopped at stage " .. st .. " (`fus start` tries it again)") end
@@ -240,6 +268,42 @@ local function waitFor(what, secs, handler, onTimeout)
   setTimer(secs, onTimeout or function() fail("Timed out waiting for " .. what) end)
 end
 local function done() run.handler = nil; stopTimer(); nextStep() end
+-- put steps in right after the current one
+local function insert(steps) for k = #steps, 1, -1 do table.insert(run.steps, run.i + 1, steps[k]) end end
+local OPP = { n = "s", s = "n", e = "w", w = "e", u = "d", d = "u" }
+
+-- ---------------------------------------------------------------- fight reactions (all from AutoQuest, not in our logs yet)
+F.REACT = {}
+function F.REACT.drone()
+  return function(l) if l:find("It is about to spray raw gas: cover your face!", 1, true) then return "cover" end end
+end
+function F.REACT.ghost()
+  return function(l)
+    if matchAny(l, { "shut the valve before he eats it.", "It is feeding on the gas; shut the valve to starve it.", "is the size of a room now" }) then
+      return "shut valve"
+    end
+    if l:find("draws one long arm back and back and back", 1, true) then return "whistle" end
+  end
+end
+-- jam the generator when Hatchiyack charges, but not while Capsule 211 is still cooling from the last jam
+function F.REACT.hatchiyack()
+  local cooling = false
+  return function(l)
+    if matchAny(l, { "You pop Capsule 211", "You hold Capsule 211", "You thumb Capsule 211", "with a burst of antidote.",
+                     "The capsule is still coughing up the last dose." }) then cooling = true end
+    if l:find("Capsule 211 hums again", 1, true) then cooling = false end
+    if not cooling and matchAny(l, { "A ring of ghost fire gathers around him", "a green glow gathers there, aimed at",
+                                     "The glow in Hatchiyack's chest is blinding now" }) then return "jam generator" end
+  end
+end
+
+-- your name, for "aimed at <name>": MSDP if it's there, else the name in "<name> hauls the main breaker down"
+function F.myName()
+  local M = rawget(_G, "MSDP")
+  local n = M and type(M.Player) == "table" and M.Player.name
+  if type(n) == "string" and n ~= "" then return n end
+  return F.name
+end
 
 -- ---------------------------------------------------------------- travel
 local TRAVEL = {
@@ -321,37 +385,94 @@ local TOWER_RESUME = {
 }
 F.TOWER_RESUME = TOWER_RESUME
 function SPECIAL.intower()
+  run.walked = {}
   local r = TOWER_RESUME[here.room or ""]
   if not r then return nextStep() end   -- outside: the door first
   local at
   for i = run.i + 1, #run.steps do if run.steps[i].fight == r[1] then at = i; break end end
-  local steps = walk(r[2])
+  local air = run.steps[at - 1]
+  if air and air.special == "air" then at = at - 1 end
+  local steps, wrapped = twalk(r[2]), false
   for i = at, #run.steps do
     local st = run.steps[i]
     -- the ghost may already be beaten (its valve still open): only fight it if it's there
-    if i == at and st.fight ~= "hatchiyack" then
-      st = { fight = st.fight, dead = st.dead, timeout = st.timeout, spawn = "He stands between you and the valve" }
+    if st.fight and st.fight ~= "hatchiyack" and not wrapped then
+      wrapped = true
+      st = { fight = st.fight, dead = st.dead, timeout = st.timeout, react = st.react, spawn = "He stands between you and the valve" }
     end
     steps[#steps + 1] = st
   end
   info("white", "Already in the tower (" .. here.room .. "): on from " .. r[1])
   run.steps, run.i = steps, 0
+  -- the way up so far, for a walk back down to the door
+  for _, list in ipairs(TOWER) do
+    for k = 1, #list, 2 do
+      run.walked[#run.walked + 1] = { go = list[k], room = list[k + 1] }
+      if list[k + 1] == here.room then return nextStep() end
+    end
+  end
+  nextStep()
+end
+
+-- Capsule 211 at the tower door. No capsule (no answer we know): Dr. Briefs has a spare (`say capsule`, AutoQuest)
+local THROWN, WARM = "You thumb the button and throw", "The capsule's button is still warm"
+function SPECIAL.throw()
+  run.mark = #run.lines + 1
+  send("throw 211 n")
+  local function spare()
+    if run.spare then return fail("Still no Capsule 211 to throw") end
+    run.spare = true
+    info("white", "No Capsule 211: asking Dr. Briefs for a spare")
+    run.handler = nil
+    insert({ pursue("dr briefs"),
+             cmd("say capsule", { "hands you a fresh Capsule 211.", "You have Capsule 211." }, { timeout = 20, bad = "The next capsule will be ready in" }),
+             pursue("raichi", { ok = { "Your path is blocked", "You have successfully tracked down Dr. Raichi", "You're already in the same room!!" }, settle = 3 }),
+             { special = "throw" } })
+    nextStep()
+  end
+  waitFor("Capsule 211 thrown", 8, function(l)
+    if l:find(THROWN, 1, true) or l:find(WARM, 1, true) then done(); return true end
+    if l:find("It is meant for the tower's door.", 1, true) then fail("'throw 211 n' here: " .. l); return true end
+    if matchAny(l, { "You don't have", "You do not have", "You aren't carrying", "Throw what?" }) then spare(); return true end
+  end, spare)
+end
+
+-- the haze comes back 30 minutes after a throw: with too little clean air left, walk back down,
+-- throw a new capsule at the door and climb back up to here
+function SPECIAL.air(step)
+  local left = (F.airUntil or 0) - clock()
+  if left >= step.need then return nextStep() end
+  info("white", "The capsule's clean air is running out: back down to the door for a new throw")
+  local w, steps = run.walked or {}, {}
+  for k = #w, 1, -1 do steps[#steps + 1] = { go = OPP[w[k].go], room = k > 1 and w[k - 1].room or "Tongari Tower Lobby" } end
+  steps[#steps + 1] = { go = "s", room = "Tongari Square" }
+  steps[#steps + 1] = { special = "throw" }
+  steps[#steps + 1] = { go = "n", room = "Tongari Tower Lobby", already = true }
+  for _, m in ipairs(w) do steps[#steps + 1] = { go = m.go, room = m.room } end
+  insert(steps)
   nextStep()
 end
 
 -- the calls the drills give: "6 calls, 4 seconds each. First: point" then "Next: swing" ...
-local function drillLine(l, finished)
-  local call = l:match("First: (.+)$") or l:match("^Next: (.+)$")
-  if call then send(call) return false end
-  if finished and l:find(finished, 1, true) then return true end
-  if l:find("Fuuu... sion... HA!", 1, true) and not finished then return true end
-end
+-- a missed call comes back as "Again: <call>"; "Three misses." ends the try (both from AutoQuest)
+local function drillCall(l) return l:match("First: (.-)%s*$") or l:match("^Next: (.-)%s*$") or l:match("^Again: (.-)%s*$") end
 
 function SPECIAL.drill(step)
+  run.mark = #run.lines + 1   -- not the calls of a try that missed
   send("drill")
   waitFor("the drill", 120, function(l)
-    if drillLine(l, step.done) then done(); return true end
-    if l:find("There is nothing here you can drill.", 1, true) then fail("No drill console in this room"); return true end
+    local call = drillCall(l)
+    if call then send(call); return false end
+    if l:find(step.done, 1, true) then run.misses = nil; done(); return true end
+    if l:find("Three misses.", 1, true) then
+      run.misses = (run.misses or 0) + 1
+      if run.misses > 3 then fail("Three misses at the drill, three times over"); return true end
+      info("white", "Three misses: drilling again")
+      run.handler = nil; setTimer(3, function() SPECIAL.drill(step) end)
+      return true
+    end
+    if l:find("The dance will not take.", 1, true) then fail("The dance will not take (it needs 10 billion base PL)"); return true end
+    if l:find("There is nothing here you can drill.", 1, true) or l == "Not here." then fail("No drill console in this room"); return true end
   end)
 end
 
@@ -386,23 +507,76 @@ end
 
 -- King Kai: the joke (laugh), walk out and back in, then "do it back to me in order".
 -- Arriving by instant transmission he says nothing: walk out and back in for the joke.
+-- His steps go one at a time, each after his answer to the last ("left!"); "Again: <call>" is sent
+-- again, and after "Three misses." it's out and back in for a new list (AutoQuest)
 function SPECIAL.kaikai()
-  local joked = false
+  local joked, calls, at, tries = false, nil, 0, 0
   tempTimer(3, function()
     if run.active and not joked and here.room == "King Kai's Living Room" then send("s"); send("n") end
   end)
-  waitFor("King Kai", 60, function(l)
+  local function nextCall()
+    at = at + 1
+    if calls[at] then send(calls[at]) end
+  end
+  waitFor("King Kai", 120, function(l)
     if l:find("Go on. Laugh.", 1, true) then joked = true; send("laugh"); return false end
     if l:find("Walk out and back in when you are ready", 1, true) then send("s"); send("n"); return false end
     local list = l:match("do it back to me in order, [^:]*: (.-)%. Go!")
     if list then
-      local calls = {}
+      calls, at = {}, 0
       for c in list:gmatch("[^,]+") do calls[#calls + 1] = c:match("^%s*(.-)%s*$") end
-      for i, c in ipairs(calls) do tempTimer(i * 1.5, function() if run.active then send(c) end end) end
+      nextCall()
       return false
     end
     if l:find("Fuuu... sion... HA!", 1, true) then done(); return true end
+    if not calls then return false end
+    local again = l:match("^Again: (.-)%s*$")
+    if again then send(again); return false end
+    if l:find("Three misses.", 1, true) then
+      calls, tries = nil, tries + 1
+      if tries > 3 then fail("Three misses with King Kai, three times over"); return true end
+      info("white", "Three misses: out and back in for King Kai's steps again")
+      send("s"); send("n")
+      return false
+    end
+    local want = calls[at] and (calls[at]:gsub("^step ", "")) .. "!"
+    if want and l:find(want, 1, true) then nextCall() end
   end)
+end
+
+-- The Core (AutoQuest's lines): smash the core when an android eyes it (and after 15 and 14 go down);
+-- run from the red sphere when it's aimed at you, and come back once it lands, or after 21 seconds
+local BACK_TO_CORE = { ["Core Antechamber"] = "s" }
+F.BACK_TO_CORE = BACK_TO_CORE
+function F.coreFight(s)
+  local away, fled, lastFlee = false, nil, 0   -- away: true (fled), "back" (walking back)
+  local function back()
+    if run.steps[run.i] ~= s or away ~= true then return end
+    if here.room == "The Core" then away = false; send(F.attack .. " " .. s.fight); return end
+    local dir = BACK_TO_CORE[here.room or ""] or (fled and OPP[fled])
+    if not dir then return fail("Ran from the red sphere to " .. tostring(here.room) .. " and can't find the way back to the core") end
+    away = "back"; send(dir)
+  end
+  return function(l)
+    if l:find("eyes slide to the glowing core on the floor", 1, true) or l:find("^Android 1[45] is dead!") then send("smash core") end
+    local who = l:match("swells over his head, aimed at (%S+)%. Get out from under it")
+    local me = F.myName()
+    if who and (who:lower() == "you" or (me and who:lower() == me:lower())) then
+      if not away then away = true; lastFlee = clock(); send("flee") end
+      later(21, back)
+    end
+    if away == true and matchAny(l, { "S.S. Deadly Bomber! The red sphere crashes down on", "The red sphere hits an empty patch of floor" }) then
+      later(1, back)
+    end
+    local dir = l:match("^You flee (%a+)")   -- guessed flee line: only used if the room isn't in BACK_TO_CORE
+    if dir then fled = dir:sub(1, 1):lower() end
+    if not away then return false end
+    if l:find("^%[Pl: ") and here.room == "The Core" then
+      if away == true and clock() - lastFlee >= 1 then lastFlee = clock(); send("flee") end   -- the flee didn't take
+      if away == "back" then away = false; send(F.attack .. " " .. s.fight) end
+    end
+    return true
+  end
 end
 
 -- ---------------------------------------------------------------- one step
@@ -434,17 +608,36 @@ local function runStep(s)
         if s.already then nextStep() else fail("Can't go " .. s.go .. " towards " .. s.room) end
         return true
       end
+      -- turned back (the lift without a key card): fight again, or wait, then the same move again
+      local why = s.retry and matchAny(l, (function() local t = {}; for k in pairs(s.retry) do t[#t + 1] = k end; return t end)())
+      if why then
+        run.retries = (run.retries or 0) + 1
+        if run.retries > 3 then fail("Can't go " .. s.go .. " towards " .. s.room .. ": " .. l); return true end
+        local secs = s.retry[why]
+        info("white", l .. (secs > 0 and (" Trying again in " .. secs .. "s") or ""))
+        run.handler = nil
+        insert({ s.retryFight, s })
+        setTimer(math.max(secs, 1), nextStep)
+        return true
+      end
       if run.arrived then
         local a = run.arrived; run.arrived = nil
         if a ~= s.room then fail("Went " .. s.go .. " expecting " .. s.room .. " but got " .. a); return true end
         run.atRoom = true
       end
-      if run.atRoom and l:find("^%[Pl: ") then run.atRoom = nil; done(); return true end
+      if run.atRoom and l:find("^%[Pl: ") then
+        run.atRoom = nil
+        if s.tower and run.walked then run.walked[#run.walked + 1] = { go = s.go, room = s.room } end
+        done(); return true
+      end
     end)
   elseif s.cmd then
     send(s.cmd)
     waitFor("'" .. s.cmd .. "'", s.timeout or 15, function(l)
       if matchAny(l, s.ok) then done(); return true end
+      if s.skip and matchAny(l, s.skip) then   -- already done: skip the rest of the stage
+        info("white", "Already done (" .. l .. ")"); run.i = #run.steps; done(); return true
+      end
       if s.bad and matchAny(l, s.bad) then fail("'" .. s.cmd .. "' here: " .. l); return true end
       if l:find(" is not here%.$") or l:find("^There is nothing here") then fail("'" .. s.cmd .. "' here: " .. l); return true end
     end)
@@ -468,8 +661,12 @@ local function runStep(s)
     end
     send(F.attack .. " " .. s.fight)
     run.attacks = 1
-    waitFor(s.dead, s.timeout, function(l)
-      if l:find(s.dead, 1, true) then setTimer(2, done); run.handler = nil; return true end
+    local react = s.react and F.REACT[s.react]()
+    local core = s.core and F.coreFight(s)
+    waitFor(type(s.dead) == "table" and s.dead[1] or s.dead, s.timeout, function(l)
+      if matchAny(l, s.dead) then setTimer(2, done); run.handler = nil; return true end
+      if react then local c = react(l); if c then send(c) end end
+      if core and core(l) then return false end   -- away from the core (a bomb): no attacks for now
       if l == "They aren't here." or l:find(" is not here%.$") then done(); return true end
       -- a prompt with no target: the fight stopped (or the next one hasn't started) - hit again
       if l:find("^%[Pl: ") and not here.combat and run.attacks < 12 then
@@ -510,7 +707,8 @@ end
 
 startStage = function()
   local st = F.STAGES[INDEX[F.stage]]
-  run.steps, run.i = st[3], 0
+  run.steps, run.i = {}, 0   -- a copy: steps get put in mid-stage
+  for k, x in ipairs(st[3]) do run.steps[k] = x end
   if #run.steps == 0 then
     info("green", st[2])
     return F.stop(true)
@@ -525,8 +723,24 @@ function F.start()
   startStage()
 end
 
+-- the earpiece is lost (AutoQuest's lines): Goku's recording again (`watch recording`), then the stage again
+local EARPIECE = { "You lost my earpiece?", "You will want Bulma's earpiece" }
+local EAR_STAGES = { kaikai = true, gravity = true, hangar = true }
+local function earpiece()
+  if run.earpiece then return fail("Still no earpiece after watching the recording") end
+  run.earpiece = "watching"
+  info("white", "The earpiece is lost: watching Goku's recording again for it")
+  run.handler = nil; stopTimer()
+  run.steps = cat(pursue("dr briefs"), walk({ "e", "Capsule Corp West Gallery", "n", "Blueprint Archive" }),
+    cmd("watch recording", { "The recording cuts out", "A small capsule earpiece is taped under the screen" }, { timeout = 20 }),
+    F.STAGES[INDEX[F.stage]][3])
+  run.i = 0
+  setTimer(2, nextStep)   -- after the rest of what's on screen now
+end
+
 -- ---------------------------------------------------------------- every line
 local WEST_CAPITAL = { ["West Capital Gate"] = true }
+local SETTLE = { "It WORKS.", "Walk in on your own and I will settle up." }
 function F.line(l)
   if type(l) ~= "string" then return end
   -- the room title is the line just before "Status:  ..."
@@ -547,7 +761,20 @@ function F.line(l)
       info("green", "Bulma handed over Capsule 211: stage birds next (`fus start`)")
     end
   end
+  -- Capsule 211's clean air lasts 30 minutes (AutoQuest: 1800s, 1500s if the button is still warm)
+  if l:find(THROWN, 1, true) then F.airUntil = clock() + 1800; save()
+  elseif l:find(WARM, 1, true) and (F.airUntil or 0) < clock() + 1500 then F.airUntil = clock() + 1500; save() end
+  F.name = l:match("^(%a+) hauls the main breaker down") or F.name
+  -- fused into Bulma's workshop: split up, then walk in on your own
+  if F.stage == "done" and matchAny(l, SETTLE) then
+    F.stage = "settle"; save()
+    info("green", "Bulma has seen the dance: split the fusion, then `fus start` to walk in on your own and settle up")
+  end
   if not run.active then return end
+  if EAR_STAGES[F.stage] and matchAny(l, EARPIECE) and run.earpiece ~= "watching" then return earpiece() end
+  if run.earpiece == "watching" and matchAny(l, { "The recording cuts out", "A small capsule earpiece is taped under the screen" }) then
+    run.earpiece = "watched"
+  end
   local lines = run.lines
   lines[#lines + 1] = l
   if #lines > 400 then table.remove(lines, 1); run.mark = math.max(1, (run.mark or 1) - 1) end
