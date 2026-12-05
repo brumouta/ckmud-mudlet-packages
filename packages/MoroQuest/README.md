@@ -48,6 +48,8 @@ Helpers for the Moro questline (Agent Merus, Galactic Patrol). Type `moro help`.
 | `elder` | After the veins: the Aoru elder, then Merus's Records Vault and back to Merus |
 | `raid` | Group: over the Withered Planet, `signal`, Moro rises |
 | `final` | After the raid: pursue Merus and say report |
+| `brand` | Optional: the Kai Brand for the raid, every part (`brand <part>` from that part on, `brand <part> only` just it) |
+| `lost` | Lost a quest item: pursue Merus and `say lost` |
 | `wardcell` | With Boss Macareni's ward cell: `pursue merus` |
 | `warden` | `pursue irico` with the ward cell, then take his log back to Merus |
 | `wardenpad` | Already on the Prison Planet: walk on up to Warden Irico's office |
@@ -135,8 +137,9 @@ much, so it steps back and the rest is all along the other axis, walked in one g
 square starts it over one step at a time. Once the needle shows ("The needle swings south east") it
 follows the needle. At zero the escapee rises: it kills it, then uses `calibrate` again to bottle
 the light. After the last vial ("All four vials are full") it goes up into space (`crecall`, `leave`), because `pursue` can't sense Merus from a planet, then pursues him to hand them in. When he says "Say 'ready'" it says ready; if he says nothing after a handover it steps out and back into his office. His spectrometer line starts the vials on all four worlds.  In a city `calibrate`
-finds nothing, so start `moro stage hunt` out on the map. If you lose the spectrometer or the case,
-`say lost` to Merus.
+finds nothing, so start `moro stage hunt` out on the map. If Hollow Vess fades out of the fight it
+calibrates again to bring it back, and an escapee that's "still feeding here" gets attacked. If you
+lose the spectrometer, the case or the radar, `moro stage lost` goes to Merus and says `lost`.
 
 ## The waybill
 
@@ -228,12 +231,42 @@ says tracker and flies to the Withered Planet (landmark 13) and lands.
 Road, west past the survey stakes to the Western Scar, and into each of the three vein chambers. When
 the vein wakes its guardian it attacks the husk; when "Your guardian falls" it sends `sever vein` and
 answers each "The vein calls: X" with `sever X` until "You separate the stolen light". After the
-third it pursues the Aoru elder (the memory stone), pursues Merus, goes east into the Records Vault,
+third it pursues the Aoru elder (and says `memory` for the stone if he doesn't give it), pursues Merus, goes east into the Records Vault,
 and back west to Merus for the reward. `moro stage veins 2` or `3` starts from a chamber you've
 already cleared; `moro stage elder` does just the elder-to-Merus part.
 
 Moro's raid needs a group and breathing protection: `moro stage raid` flies up over the Withered
-Planet and sends `signal`, and Moro, the Sealed Sorcerer rises. The fight is yours.
+Planet and sends `signal`, and Moro, the Sealed Sorcerer rises. If the beacon says the next boss
+reset is a few minutes off, it waits and signals again. The fight is yours, with some help:
+
+- It answers every "Sever ..." warning with `sever`: Moro's stars dimming, the planet splitting open,
+  his copied technique, and Seven-Three's Full Copy and neck touch.
+- Adds are killed first, in this order: Seven-Three's husk, Zauyogi, Yunba, then the echoes of
+  Saganbo, Majora and Yuzun (`target <add>` and your attack), then back to Moro. The same goes for
+  Moro's gift sigil in Saganbo's fight and the split body in Yuzun's.
+- With the Kai Brand in hand it sends `brand moro` once he's Moro, the World Devourer ("The Kai brand
+  sears into Moro's chest").
+
+These came from the official AutoQuest plugin's code, not from your logs, so the exact lines are
+unconfirmed until you see them.
+
+## The Kai Brand (optional)
+
+`moro stage brand` makes the Kai Brand, which strips what Moro stole when it lands on him in the raid.
+Six parts, one after another; `moro stage brand <part>` starts from a part, `moro stage brand <part>
+only` does just that one:
+
+| Part | What it does |
+|---|---|
+| `clue` | Otherworld: on the Seal Floor `look seam`, then `say brand` to the Kai archivist. He names the world with the cold trace (saved) |
+| `ink` | `look tablet` in the five alcoves now also names seven older marks: `inscribe` all seven on the Seal Floor ("Seven threads lift") |
+| `stone` | Namek's surface: follow `radar` ("Old stone: N squares, ...") to the splinter, then by Oriz in the basin hall |
+| `cord` | Konats: Hanaki's `say longdrill`, twelve calls answered with `sever <call>`. One strike breaks it, then half an hour's wait |
+| `starlight` | The world the archivist named, at night: follow `calibrate` ("Cold trace: N squares, ...") to the drained starlight. In daylight it waits for night |
+| `craft` | Back to the archivist with all four loose: he sets the brand in twenty minutes (one every two hours). Run `craft` again to collect it |
+
+`moro brand` shows whether you hold it. Keep the parts and the brand loose in your inventory, not in a
+bag. Like the raid help, this is all from AutoQuest's code: unconfirmed until you run it.
 
 When Moro is down, Merus asks for your final report. Loot up, then `moro stage final` pursues him
 and says `report` ("Moro's story is complete for this remort"). With `moro auto` on, walking into his

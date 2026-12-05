@@ -24,11 +24,26 @@ local M = moro
 
 M.auto   = (M.auto == nil) and true or M.auto    -- chain every step by itself (off: show the next command only)
 M.attack = M.attack or "de"                      -- used on rivals that jump you on the way
+M.ki     = M.ki or nil                           -- a ki attack for Shimorekka (physical blows don't land); nil = M.attack
 M.space  = M.space or "crecall"                  -- gets you somewhere you can `leave` into space (clan recall)
 M.otherworld = M.otherworld or "recall;fly;fly"  -- King Kai's planet, then up above it for the Otherworld survey
 M.names  = M.names or {}
 
 local function info(color, msg) cecho("\n<" .. color .. ">[moro] " .. msg .. "\n") end
+local function now() return type(getEpoch) == "function" and getEpoch() or os.time() end
+
+-- The Kai Brand's progress survives restarts: the world the archivist named, and the brand in hand
+local SAVE = (type(getMudletHomeDir) == "function" and getMudletHomeDir() or ".") .. "/MoroQuest.lua"
+function M.save()
+  if type(table.save) == "function" then pcall(table.save, SAVE, { brandWorld = M.brandWorld, brandHeld = M.brandHeld, ki = M.ki }) end
+end
+function M.load()
+  local t = {}
+  if type(table.load) == "function" and type(io) == "table" and io.exists and io.exists(SAVE) and pcall(table.load, SAVE, t) then
+    M.brandWorld, M.brandHeld = t.brandWorld or M.brandWorld, t.brandHeld or M.brandHeld
+    M.ki = t.ki or M.ki
+  end
+end
 
 -- ---------------------------------------------------------------- 1. the prisoner manifest
 -- Move every letter of word back by (to - from), keeping case
@@ -241,6 +256,9 @@ nextStep = function()
   end
   if step.survey then return doSurvey(step.survey, step.arrive) end
   if step.hunt then return M.hunt() end
+  if step.signal then return M.signal() end
+  if step.brandFollow then return M.brandFollow(step.brandFollow) end
+  if step.brandCord then return M.brandCord() end
   if step.call then step.call(); run.i = run.i + 1; return nextStep() end
   if step.cmds then   -- a ;-list, through aliases when Mudlet has them (e.g. your own `ot`)
     for raw in step.cmds:gmatch("[^;]+") do
@@ -741,6 +759,14 @@ function M.hunt()
     info("yellow", "No drain trace here: calibrate out on the planet's surface map, not in a city (then moro stage hunt)")
   end)
   on("The escapee collapses into grey dust", function() send("calibrate") end)
+  -- Hollow Vess fades out of the fight: calibrate again brings it back (AutoQuest does the same)
+  on("Vess fades", function() send("calibrate") end)
+  on("Vess slips out of sight", function() send("calibrate") end)
+  on(" is still feeding here.", function()
+    local who = (line or ""):match("([%a' ]-) is still feeding here")
+    who = who and who:match("^%s*(.-)%s*$")
+    if who and who ~= "" then send(M.attack .. " " .. (who:match("(%S+)$") or who):lower()) end
+  end)
   onRe([[^You bottle what is left of the light\. (\d+) of (\d+) vials]], function()
     bottled(tonumber(matches[2]), tonumber(matches[3]))
   end)
@@ -1099,7 +1125,8 @@ function M.radar()
     onRe([[^The radar shrieks: (.+) is here]], function()
       local who = matches[2]
       info("yellow", "Brigade lieutenant: " .. who .. " - fighting")
-      send(M.attack .. " " .. (who:match("^(%S+)") or who):lower())
+      local how = (who:find("Shimorekka") and M.ki) or M.attack
+      send(how .. " " .. (who:match("^(%S+)") or who):lower())
       timeout(300, "the fight with " .. who)
     end)
     on("The lieutenant falls.", function() send("radar") end)
@@ -1402,7 +1429,9 @@ M.TO_VEIN = {
     { "w", "Third Vein, Listening Place" }, { "w", "Third Vein Chamber" } },
 }
 local function elderLeg()
-  return { { pursue = "aoru" }, { delay = 2 }, { pursue = "merus" },
+  return { { pursue = "aoru" }, { delay = 1 }, "say memory",
+           { wait = { "Carry this stone loose", "Guardians defeated:", "Patrol keeps our memory" }, soft = true, timeout = 5 },
+           { pursue = "merus" },
            "e", { wait = "The vault reads the stone", timeout = 20 }, "w",
            { wait = "Merus says, 'The veins are cut", timeout = 20 } }
 end
@@ -1432,16 +1461,28 @@ function M.raid()
   run = { active = true, tried = {}, trigs = {}, planet = "Moro's raid", i = 1, leg = {
     M.space, "leave", { wait = M.IN_SPACE },
     "survey " .. M.witheredMark .. " fly", { wait = "You have arrived at", timeout = 180 },
-    "signal", { wait = "The Patrol beacon finds the sorcerer", timeout = 20 },
+    { call = function() M.raidOn = true end }, { signal = true },
   } }
   run.finish = function()
     clear(); run.active = false; run.leg = nil
-    info("green", "Moro, the Sealed Sorcerer is up over the Withered Planet: fight him with your group (paste me how it goes)")
+    info("green", "Moro, the Sealed Sorcerer is up over the Withered Planet: fight him with your group"
+      .. (M.brandHeld and " (the Kai Brand goes on him as soon as he's the World Devourer)" or ""))
   end
   info("green", "Off to the Withered Planet to signal Moro")
   nextStep()
 end
 -- After the raid: back to Merus for the final 'report' (Merus says it as you walk in)
+-- Lost the spectrometer, the vial case, the radar...: Merus hands out another on 'lost'
+function M.lost()
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, planet = "Merus", i = 1, leg = {
+    M.space, "leave", { wait = M.IN_SPACE }, { pursue = "merus" }, "say lost",
+    { wait = { "Merus says,", "Merus tells you" }, soft = true, timeout = 8 },
+  } }
+  run.finish = function() clear(); run.active = false; run.leg = nil end
+  info("green", "To Merus for a replacement (say lost)")
+  nextStep()
+end
 function M.final()
   M.stop()
   run = { active = true, tried = {}, trigs = {}, planet = "the final report", i = 1, leg = {
@@ -1460,6 +1501,277 @@ function M.elder()
     info("green", "Veins cut and the stone in the vault. Moro's raid next (bring a group and breathing protection): moro stage raid")
   end
   info("green", "To the Aoru elder, then Merus's Records Vault")
+  nextStep()
+end
+
+-- `signal` over the Withered Planet. Besides "The Patrol beacon finds the sorcerer" (from the log),
+-- AutoQuest knows these replies: "He is right here." / "... already loose." (he's up already),
+-- "... next boss reset is in N minutes" (wait and signal again) and "no Patrol clearance".
+function M.signal()
+  clear()
+  local function up() stepDone() end
+  on("The Patrol beacon finds the sorcerer", up)
+  on("rises over the grey world", up)
+  on("He is right here.", up)
+  on("already loose.", up)
+  on("next boss reset", function()
+    local mins = tonumber((line or ""):match("reset is in (%d+) minute")) or 1
+    clear()
+    info("yellow", "Moro waits for the boss reset: signalling again in " .. mins .. " min")
+    run.timer = tempTimer(math.max(5, (mins - 1) * 60 + 5), function() run.timer = nil; if run.active then M.signal() end end)
+  end)
+  on("no Patrol clearance", function()
+    M.stop(); info("yellow", "The beacon says no Patrol clearance: finish the questline up to the raid first")
+  end)
+  send("signal")
+  timeout(20, "the Patrol beacon")
+end
+
+-- ---------------------------------------------------------------- fights: adds and sever warnings
+-- From AutoQuest's code (not seen in your logs yet): these fights summon adds it kills first,
+-- in this order, before going back to the boss. moro keeps a list of the ones it has seen and
+-- turns on the first that's still up; "<name> is dead!" crosses one off.
+M.ADDS = {
+  raid    = { { "Seven-Three's husk", "husk" }, { "Zauyogi", "zauyogi" }, { "Yunba", "yunba" },
+              { "echo of Saganbo", "echo" }, { "echo of Majora", "echo" }, { "echo of Yuzun", "echo" } },
+  saganbo = { { "Moro's gift sigil", "sigil" } },
+  yuzun   = { { "split body", "split" } },
+}
+M.addsUp = M.addsUp or {}
+local lastAdd = 0
+local function addLine(l)
+  local low = l:lower()
+  for _, list in pairs(M.ADDS) do
+    for _, a in ipairs(list) do
+      local name = a[1]:lower()
+      if low:find(name, 1, true) then
+        if low:find(" is dead!", 1, true) then M.addsUp[a[1]] = nil
+        elseif not low:find("^you ") then M.addsUp[a[1]] = true end
+      end
+    end
+  end
+  -- the first add still up, in priority order: turn on it (not more than every few seconds)
+  if not next(M.addsUp) or not M.auto or now() - lastAdd < 4 then return end
+  for _, key in ipairs({ "raid", "saganbo", "yuzun" }) do
+    for _, a in ipairs(M.ADDS[key]) do
+      if M.addsUp[a[1]] then
+        lastAdd = now()
+        send("target " .. a[2])
+        return send(M.attack .. " " .. a[2])
+      end
+    end
+  end
+end
+
+-- "Sever" warnings (Moro and Seven-Three): plain `sever` answers each one
+M.SEVER = {
+  "Moro opens one hand, and the stars behind him dim. Sever before the next round!",
+  "The planet below splits open. Moro is about to swallow everything on him. Sever yourself loose.",
+  "His copied technique lands in two rounds! Sever it!",
+  "Full Copy will strike in two rounds! Sever it now!",
+  "Seven-Three's fingers drift toward your neck",
+}
+
+-- ---------------------------------------------------------------- the Kai Brand (optional)
+-- From AutoQuest's code, so every line here is unconfirmed until you run it. In the raid,
+-- `brand moro` on Moro, the World Devourer: "The Kai brand sears into Moro's chest. Whatever he
+-- stole will fall from him whole." The archivist makes it from four parts:
+--   clue      on the Seal Floor `look seam` ("The first seal was never a lock."), then `say brand`
+--             to the archivist ("The archivist lowers his voice. ... The cold trace lies on Vegeta.")
+--   ink       the alcove tablets now also name seven older marks ("The third older mark is the
+--             root."): `inscribe` all seven on the Seal Floor ("N of seven older marks are in
+--             place." ... "Seven threads lift"); a wrong one costs sixty seconds
+--   stone     on Namek's surface, `radar`: "Old stone: N squares, south east." to "You lift a
+--             splinter" (then by Oriz in the basin hall, as AutoQuest does)
+--   cord      Hanaki's `say longdrill`: twelve calls, one strike breaks it, half an hour between
+--             tries; "Hanaki ... places the severance cord in your hand."
+--   starlight on the world the archivist named, at night, `calibrate`: "Cold trace: N squares,
+--             north." to the drained starlight ("vanishes in the daylight" = wait for night)
+--   craft     back to the archivist with all four loose: "takes the four parts and begins setting
+--             the mark" (twenty minutes, then once every two hours); later "folds the finished Kai
+--             brand into your hand".
+M.BRAND_PARTS = { "clue", "ink", "stone", "cord", "starlight", "craft" }
+M.brandMarks = M.brandMarks or {}
+local ORDINAL7 = { first = 1, second = 2, third = 3, fourth = 4, fifth = 5, sixth = 6, seventh = 7 }
+local nextBrandPart
+
+local function toArchivist(leg)
+  for _, st in ipairs({ { cmds = M.otherworld }, { wait = "You fly up high above the area!", timeout = 30 },
+      { survey = "Sacred Kai World" }, "e", { wait = "An old stone archway stands", timeout = 15 },
+      "enter archway", { wait = "Hall of the First Seal Archway", timeout = 15 }, "n",
+      { wait = "First Seal Antechamber", timeout = 15 } }) do leg[#leg + 1] = st end
+  return leg
+end
+local function toSurface(leg, planet)
+  for _, s in ipairs(TO_ATRIUM) do leg[#leg + 1] = s end
+  for _, s in ipairs(M.LEGS[planet]) do
+    leg[#leg + 1] = s
+    if type(s) == "table" and s.wait == "You step through the portal." then break end
+  end
+  return leg
+end
+
+-- Follow "<what>: N squares, <way>." readings from `cmd` (the radar or the spectrometer)
+local function follow(what, cmd, done, stops)
+  clear()
+  local h = { n = 0, steps = 0 }
+  local function again() send(cmd); timeout(60, what) end
+  run.resume = again
+  on(what .. ": ", function()
+    local l = line or ""
+    h.steps = h.steps + 1
+    if h.steps > 400 then M.stop(); return info("yellow", what .. ": lost it, carry on by hand") end
+    local d = tonumber(l:match(": (%d+) square")) or 1
+    local dirs = M.needle(l:match("square[s]?, ([%a ]-)%."))
+    if #dirs == 0 then return again() end
+    local k = (d > 12 and 4) or (d > 6 and 2) or 1
+    for _ = 1, k do h.n = h.n + 1; send(dirs[(h.n % #dirs) + 1]) end
+    again()
+  end)
+  for _, t in ipairs(done) do on(t, function() clear(); run.resume = nil; stepDone() end) end
+  for t, why in pairs(stops) do
+    on(t, function()
+      if type(why) == "function" then return why() end
+      M.stop(); info("yellow", why)
+    end)
+  end
+  again()
+end
+
+local BRAND = {}
+BRAND.clue = function()
+  local ANTE, UP = "First Seal Antechamber", "Upper Alcove"
+  local leg = toArchivist({})
+  leg[#leg + 1] = W(ANTE, { "n", "Seal Stair Landing" }, { "n", UP }, { "n", "Seal Floor" })
+  leg[#leg + 1] = "look seam"
+  leg[#leg + 1] = { wait = "The first seal was never a lock.", timeout = 10 }
+  leg[#leg + 1] = W("Seal Floor", { "s", UP }, { "s", "Seal Stair Landing" }, { "s", ANTE })
+  leg[#leg + 1] = "say brand"
+  leg[#leg + 1] = { wait = "The archivist lowers his voice.", timeout = 15 }
+  leg[#leg + 1] = { delay = 2 }
+  return leg, "the archivist's clue"
+end
+BRAND.ink = function(here)
+  local ANTE, UP = "First Seal Antechamber", "Upper Alcove"
+  M.brandMarks = {}
+  local leg = here and {} or toArchivist({})
+  local function add(...) for _, st in ipairs({ ... }) do leg[#leg + 1] = st end end
+  local look = function() return "look tablet", { wait = " mark is the ", timeout = 10 } end
+  -- (right after the clue we're already in the antechamber)
+  add(W(ANTE, { "w", "Sunken Alcove" }), look())
+  add(W("Sunken Alcove", { "e", ANTE }, { "e", "Pillared Alcove" }), look())
+  add(W("Pillared Alcove", { "w", ANTE }, { "n", "Seal Stair Landing" }, { "n", UP }), look())
+  add(W(UP, { "w", "Quiet Alcove" }), look())
+  add(W("Quiet Alcove", { "e", UP }, { "e", "High Alcove" }), look())
+  add(W("High Alcove", { "w", UP }, { "n", "Seal Floor" }), { delay = 1 })
+  add({ call = function()
+    for i = 1, 7 do
+      if not M.brandMarks[i] then
+        M.stop(); return info("yellow", "Kai Brand ink: missing the " .. i .. " older mark (say brand to the archivist first, then moro stage brand ink)")
+      end
+    end
+    info("green", "Kai Brand ink: " .. table.concat(M.brandMarks, ", "))
+    for i, g in ipairs(M.brandMarks) do tempTimer(i, function() if run.active then send("inscribe " .. g) end end) end
+  end }, { wait = "Seven threads lift", timeout = 30 }, { delay = 1 })
+  return leg, "the seal ink (seven older marks)"
+end
+BRAND.stone = function()
+  local leg = toSurface({}, "Namek")
+  leg[#leg + 1] = { brandFollow = "stone" }
+  -- AutoQuest takes the splinter by Oriz in the basin hall before going on
+  for _, st in ipairs(toShrine({})) do leg[#leg + 1] = st end
+  leg[#leg + 1] = { delay = 2 }
+  leg[#leg + 1] = "s"
+  leg[#leg + 1] = "leave"
+  return leg, "the old stone splinter on Namek"
+end
+BRAND.cord = function()
+  local leg = toSurface({}, "Konats")
+  for _, s in ipairs({ { survey = "Konaria Prime" }, "n", { wait = "A Konatsu pagoda gate stands", timeout = 15 },
+      "enter pagoda", { wait = "Konatsu Seal Hall Pagoda Gate", timeout = 15 }, "n", { wait = "Konatsu Drill Hall", timeout = 15 },
+      { brandCord = true } }) do leg[#leg + 1] = s end
+  return leg, "Hanaki's severance cord"
+end
+BRAND.starlight = function()
+  local world = M.brandWorld
+  if not (world and M.LEGS[world]) then return nil, "the starlight: the archivist hasn't named the world yet (moro stage brand clue)" end
+  local leg = toSurface({}, world)
+  leg[#leg + 1] = { brandFollow = "starlight" }
+  return leg, "the drained starlight on " .. world
+end
+BRAND.craft = function()
+  local leg = toArchivist({})
+  leg[#leg + 1] = { wait = { "begins setting the mark", "finished Kai brand into your hand", "mark already in your keeping",
+    "setting is still in progress", "cannot be set for you twice", "finished mark remains on the setting stone" }, soft = true, timeout = 8 }
+  return leg, "the archivist, to set the Kai Brand"
+end
+
+function M.brandFollow(kind)
+  if kind == "stone" then
+    return follow("Old stone", "radar", { "You lift a splinter", "splinter is already" }, {
+      ["no second echo yet"] = "The old stone has no second echo yet (cooldown): moro stage brand stone later",
+      ["Return to the archivist."] = "The archivist must renew the clue: moro stage brand clue",
+      ["old stone lies on Namek"] = "The radar only finds the old stone on Namek's surface",
+    })
+  end
+  local tries = 0
+  local function daylight()
+    tries = tries + 1
+    clear()
+    if tries > 30 then M.stop(); return info("yellow", "Still daylight: moro stage brand starlight after dark") end
+    info("yellow", "The cold trace vanishes in the daylight: waiting for night (checking every minute)")
+    run.timer = tempTimer(60, function() run.timer = nil; if run.active then M.brandFollow("starlight") end end)
+  end
+  return follow("Cold trace", "calibrate", { "drained starlight.", "already holds the cold light" }, {
+    ["daylight"] = daylight,
+    ["not cooled"] = "The starlight hasn't cooled yet (cooldown): moro stage brand starlight later",
+    ["world the archivist named"] = "Wrong world: the cold trace is on " .. tostring(M.brandWorld),
+    ["Return to the archivist."] = "The archivist must renew the clue: moro stage brand clue",
+  })
+end
+
+-- Hanaki's longdrill: the calls are answered in M.line (as for the eight-call drill)
+function M.brandCord()
+  clear()
+  local function got() clear(); stepDone() end
+  on("places the severance cord in your hand", got)
+  on("already hold the cord", got)
+  on("One strike breaks the cord", function() M.stop(); info("yellow", "A strike broke the cord: Hanaki needs half an hour, then moro stage brand cord") end)
+  on("half an hour between attempts", function() M.stop(); info("yellow", "Hanaki needs half an hour between tries: moro stage brand cord later") end)
+  send("say longdrill")
+  timeout(180, "Hanaki's longdrill")
+end
+
+-- moro stage brand [part]: every part still to do from `part` on (default: all, from the clue)
+function M.brand(part, only)
+  local start = 1
+  if part then
+    start = nil
+    for i, p in ipairs(M.BRAND_PARTS) do if p == part then start = i end end
+    if not start then return info("yellow", "Kai Brand parts: " .. table.concat(M.BRAND_PARTS, ", ")) end
+  end
+  M.stop()
+  run = { active = true, tried = {}, trigs = {}, i = 1 }
+  run.brandAt, run.brandOnly = start, only
+  nextBrandPart()
+end
+nextBrandPart = function()
+  local name = M.BRAND_PARTS[run.brandAt]
+  if not name then
+    clear(); run.active = false; run.leg = nil
+    return info("green", "Kai Brand: every part done")
+  end
+  local leg, what = BRAND[name](name == "ink" and run.lastPart == "clue")
+  if not leg then M.stop(); return info("yellow", "Kai Brand: " .. what) end
+  run.leg, run.i, run.planet, run.lastPart = leg, 1, what, name
+  run.finish = function()
+    clear(); run.leg = nil
+    info("green", "Kai Brand: " .. what .. " done")
+    if run.brandOnly or name == "craft" then run.active = false; return end
+    run.brandAt = run.brandAt + 1
+    run.timer = tempTimer(2, function() run.timer = nil; if run.active then nextBrandPart() end end)
+  end
+  info("green", "Kai Brand: " .. what)
   nextStep()
 end
 
@@ -1529,7 +1841,6 @@ function M.report()
 end
 
 local lastBreakout, lastReady = 0, 0
-local function now() return type(getEpoch) == "function" and getEpoch() or os.time() end
 
 -- Merus gives the next job as you walk in, but not always right after a handover: if he hasn't
 -- asked for anything a few seconds after we arrive, step out (s, the Evidence Laboratory) and back in
@@ -1724,13 +2035,52 @@ function M.line(l)
     if not M.auto then return info("green", "Next: Hanaki's seal hall on Konats: moro stage sealhall") end
     return tempTimer(2, function() if not run.active then M.sealHall() end end)
   end
-  if l:find("^Seven%-Three's fingers drift toward your neck") then return send("sever") end
+  for _, w in ipairs(M.SEVER) do
+    if l:find(w, 1, true) then return send("sever") end
+  end
+  addLine(l)
+  -- the Kai Brand
+  local world = l:match("The cold trace lies on (%a+)%.")
+  if world then M.brandWorld = world; M.save(); info("green", "Kai Brand: the cold trace is on " .. world) end
+  local onth, oglyph = l:match("^The (%a+) older mark is the (%a+)%.")
+  if onth and ORDINAL7[onth] then M.brandMarks[ORDINAL7[onth]] = oglyph; return end
+  if l:find("wrong older mark breaks the pattern", 1, true) or l:find("mistaken marks need sixty seconds", 1, true) then
+    if run.active and run.lastPart == "ink" then M.stop() end
+    return info("yellow", "Kai Brand ink: wrong mark. Wait sixty seconds, then moro stage brand ink")
+  end
+  if l:find("begins setting the mark", 1, true) then
+    M.brandReadyAt = now() + 1200
+    return info("green", "Kai Brand: the archivist is setting it, ready in twenty minutes (then moro stage brand craft)")
+  end
+  if l:find("finished Kai brand into your hand", 1, true) or l:find("mark already in your keeping", 1, true) then
+    M.brandHeld = true; M.save()
+    return info("green", "Kai Brand in hand: keep it loose. In Moro's raid it goes on him by itself (brand moro)")
+  end
+  if l:find("finished mark remains on the setting stone", 1, true) then
+    return info("yellow", "Kai Brand is done but your inventory is full: make room, then moro stage brand craft")
+  end
+  if l:find("setting is still in progress", 1, true) then
+    return info("yellow", "Kai Brand: still being set" .. (M.brandReadyAt and (", about " .. math.max(0, math.ceil((M.brandReadyAt - now()) / 60)) .. " min left") or ""))
+  end
+  if l:find("cannot be set for you twice within two hours", 1, true) then
+    return info("yellow", "Kai Brand: the archivist sets one every two hours")
+  end
+  if l:find("The Kai brand sears into Moro's chest", 1, true) or l == "He already bears the brand." then
+    M.branded = true; M.brandHeld = nil; M.save()
+    return info("green", "Kai Brand is on Moro")
+  end
+  if M.brandHeld and M.auto and not M.branded and l:find("Moro, the World Devourer", 1, true)
+     and (M.brandTries or 0) < 3 and now() - (M.brandLast or 0) >= 5 then
+    M.brandTries, M.brandLast = (M.brandTries or 0) + 1, now()
+    send("brand moro")
+  end
   -- fought by hand (no run): take the lattice to Merus all the same
   if l:find("^You receive Seven%-Three's copy lattice") then
     if not M.auto or run.active then return end
     return tempTimer(3, function() if not run.active then M.toMerus("Copy lattice") end end)
   end
   if l:find("^Then Merus comes through: When you are clear, bring your final 'report'") then
+    M.raidOn, M.addsUp, M.branded, M.brandTries = nil, {}, nil, nil
     return info("green", "Moro is down. Loot up, then moro stage final (pursues Merus and says report)")
   end
   if l:find("Your final 'report', when you are ready%.") then
@@ -1776,8 +2126,9 @@ function M.line(l)
     if run.active and run.planet == "the First Seal" then M.stop() end
     return info("yellow", "Wrong mark: wait sixty seconds, then moro stage seal")
   end
-  local call = l:match("^Hanaki calls: (%a+)%. Answer 'sever") or l:match("^A strike%. Repeat 'sever (%a+)'")
+  local call = l:match("^Hanaki calls: (%a+)%.") or l:match("^A strike%. Repeat 'sever (%a+)'") or l:match("^Current call: (%a+)%.")
   if call then return send("sever " .. call) end
+  if l:find("current call still has its deadline", 1, true) then return send("sever") end
   -- the seal said: "The stone belongs to this seal. Take its pattern to the Patrol's Detention Level
   -- with your group, then report to Merus. Keep it for the tracker."
   if l:find("^the Kai archivist says, 'The stone belongs to this seal") then
@@ -1897,6 +2248,10 @@ M.STAGES = {
   { "elder",       "After the veins: pursue the Aoru elder, then Merus and his Records Vault", function() M.elder() end },
   { "raid",        "Group + breathing protection: over the Withered Planet, signal, Moro rises", function() M.raid() end },
   { "final",       "After Moro's raid: pursue merus and say report to close the questline", function() M.final() end },
+  { "brand",       "Optional Kai Brand for the raid: clue, ink, stone, cord, starlight, craft [part = from there; part only = just it]", function(a)
+      local part, only = (a or ""):match("^(%a*)%s*(%a*)$")
+      M.brand(part ~= "" and part or nil, only == "only") end },
+  { "lost",        "Lost a quest item: pursue merus and say lost for a new one",            function() M.lost() end },
 }
 local STAGE = {}
 for _, st in ipairs(M.STAGES) do STAGE[st[1]] = st end
@@ -1910,6 +2265,8 @@ M.HELP = {
   { "moro space <cmd>",        "Command that takes you somewhere you can leave into space (default crecall)" },
   { "moro otherworld <cmds>",  "Commands (;-separated, aliases work) to get above King Kai's planet (default recall;fly;fly)" },
   { "moro attack <cmd>",       "Attack used on rivals and escapees (default de)" },
+  { "moro ki <cmd>",           "A ki attack for Shimorekka, whom blows don't hurt (default: the attack above)" },
+  { "moro brand",              "The optional Kai Brand (moro stage brand): status, and what it does" },
   { "moro stop",               "Stop whatever is running" },
   { "moro update",             "Update MoroQuest to the latest release" },
 }
@@ -1960,6 +2317,13 @@ function M.command(c, arg)
   elseif c == "space" and arg then M.space = arg; info("white", "To space: " .. arg .. ", then leave")
   elseif c == "otherworld" and arg then M.otherworld = arg; info("white", "Above King Kai's planet: " .. arg)
   elseif c == "attack" and arg then M.attack = arg; info("white", "Rival attack: " .. arg)
+  elseif c == "ki" and arg then M.ki = arg; M.save(); info("white", "Ki attack for Shimorekka: " .. arg)
+  elseif c == "brand" and not arg then
+    info("white", "Kai Brand: " .. (M.brandHeld and "in hand, goes on Moro in the raid" or "not in hand")
+      .. (M.brandWorld and (". Cold trace world: " .. M.brandWorld) or "")
+      .. ". moro stage brand makes it (clue, ink, stone, cord, starlight, craft)")
+  elseif c == "brand" then M.brand(arg)
+  elseif c == "lost" then M.lost()
   elseif c == "stop" then M.stop()
   else M.help() end
 end
@@ -1985,3 +2349,4 @@ end
 if type(registerNamedEventHandler) == "function" then
   registerNamedEventHandler("MoroQuest", "moro gumshoe starting", "gumshoe.repeat.starting", function() M.gumshoeStarting() end)
 end
+M.load()

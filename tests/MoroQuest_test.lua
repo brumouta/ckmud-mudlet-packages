@@ -1093,6 +1093,154 @@ ok(all:find("e|enter|de zikar|enter|n", 1, true) and not all:find("de zikar|e|",
 respond = nil
 moro.auto = false
 
+-- AutoQuest's extras: sever warnings, adds, Hollow Vess, signal replies, say lost, the Kai Brand -------
+fresh(); moro.auto = true
+for _, w in ipairs({
+  "Moro opens one hand, and the stars behind him dim. Sever before the next round!",
+  "The planet below splits open. Moro is about to swallow everything on him. Sever yourself loose. Three rounds!",
+  "Moro raises his hands the way Vorrac's Saiyan people do. His copied technique lands in two rounds! Sever it!",
+  "Seven-Three copies your Kamehameha. Full Copy will strike in two rounds! Sever it now!" }) do
+  sent = {}; say(w); run(1)
+  ok(sent[1] == "sever", "sever warning answered: " .. w:sub(1, 40))
+end
+-- adds: the first one still up, in AutoQuest's order
+fresh(); moro.auto = true; moro.addsUp = {}
+say("Yunba crawls out of Moro's shadow!"); run(1)
+ok(sent[1] == "target yunba" and sent[2] == "de yunba", "an add: turns on it: " .. table.concat(sent, "|"))
+sent = {}; run(5); say("Seven-Three's husk lurches up beside him."); run(1)
+ok(sent[1] == "target husk", "a higher one comes up: the husk first: " .. table.concat(sent, "|"))
+sent = {}; run(5); say("Seven-Three's husk is dead!  R.I.P."); run(1)
+ok(sent[1] == "target yunba", "husk dead: back to Yunba: " .. table.concat(sent, "|"))
+sent = {}; run(5); say("Yunba is dead!  R.I.P."); run(1)
+ok(#sent == 0 and next(moro.addsUp) == nil, "all adds down: nothing more")
+say("Moro's gift sigil flares on the navigation table."); run(1)
+ok(sent[2] == "de sigil", "Saganbo's sigil: " .. table.concat(sent, "|"))
+moro.addsUp = {}
+-- Shimorekka with a ki attack set
+fresh(); moro.ki = "kishot"
+moro.stage("radar"); sent = {}
+say("The radar shrieks: Shimorekka is here, and the ball goes with them."); run(1)
+ok(sent[#sent] == "kishot shimorekka", "Shimorekka: the ki attack: " .. tostring(sent[#sent]))
+moro.ki = nil
+-- Hollow Vess fades: calibrate again
+fresh(); moro.stage("hunt"); sent = {}
+say("Vess fades between one blow and the next."); run(1)
+ok(sent[1] == "calibrate", "Hollow Vess fades: calibrate")
+sent = {}; say("Nightbloom is still feeding here."); run(1)
+ok(sent[1] == "de nightbloom", "an escapee still feeding: attack it: " .. tostring(sent[1]))
+-- signal: wait for the boss reset, then signal again
+fresh()
+local signals = 0
+respond = function(c)
+  if c == "leave" then return say("You can 'land' here.") end
+  if c == "survey 13 fly" then return say("You have arrived at Withered Planet.") end
+  if c == "signal" then
+    signals = signals + 1
+    if signals == 1 then return say("The beacon finds nothing yet: the next boss reset is in 2 minutes.") end
+    return say("The Patrol beacon finds the sorcerer. Moro rises over the grey world.")
+  end
+end
+moro.stage("raid"); run(5)
+ok(signals == 1 and LOG:find("signalling again in 2 min", 1, true), "boss reset: waits")
+run(80)
+ok(signals == 2 and LOG:find("fight him with your group", 1, true), "then signals again and Moro rises")
+-- say lost
+fresh()
+respond = function(c)
+  if c == "leave" then return say("You can 'land' here.") end
+  if c == "pursue merus" then return say("You have successfully tracked down Merus!") end
+end
+moro.stage("lost"); run(5)
+ok(table.concat(sent, "|"):find("pursue merus|say lost", 1, true), "moro stage lost: Merus, say lost")
+
+-- the Kai Brand, every part in one go
+fresh(); moro.auto = true; moro.brandWorld, moro.brandHeld = nil, nil
+local spot, inscribed, tablets = nil, {}, {
+  ["Sunken Alcove"] = { "The first older mark is the moon.", "The second older mark is the hand." },
+  ["Pillared Alcove"] = { "The third older mark is the key." },
+  ["Upper Alcove"] = { "The fourth older mark is the flame.", "The second mark is the eye." },
+  ["Quiet Alcove"] = { "The fifth older mark is the sun." },
+  ["High Alcove"] = { "The sixth older mark is the root.", "The seventh older mark is the wave." },
+}
+local function room(r) spot = r; say(r); say("Status:  NoQuit") end
+local exits = {
+  ["First Seal Antechamber"] = { n = "Seal Stair Landing", w = "Sunken Alcove", e = "Pillared Alcove" },
+  ["Seal Stair Landing"] = { n = "Upper Alcove", s = "First Seal Antechamber" },
+  ["Upper Alcove"] = { n = "Seal Floor", s = "Seal Stair Landing", w = "Quiet Alcove", e = "High Alcove" },
+  ["Seal Floor"] = { s = "Upper Alcove" }, ["Sunken Alcove"] = { e = "First Seal Antechamber" },
+  ["Pillared Alcove"] = { w = "First Seal Antechamber" }, ["Quiet Alcove"] = { e = "Upper Alcove" },
+  ["High Alcove"] = { w = "Upper Alcove" },
+}
+local stone, starNight, crafted = 3, false, false
+respond = function(c)
+  if c == "fly" then return say("You fly up high above the area!") end
+  if c == "survey" then return say(" 4. Sacred Kai World, go West"), say(" 6. Konaria Prime, go North"), say(" 5. Moori's Village, go North") end
+  if c == "survey 4 fly" then spot = "kai"; return say("You land on the ground in front of Sacred Kai World.") end
+  if c == "e" and spot == "kai" then spot = "arch"; return say("An old stone archway stands on the empty plain here") end
+  if c == "enter archway" then spot = "hall"; return say("Hall of the First Seal Archway") end
+  if c == "n" and spot == "hall" then return room("First Seal Antechamber") end
+  if c == "look" and exits[spot] then return room(spot) end
+  if exits[spot] and exits[spot][c] then return room(exits[spot][c]) end
+  if c == "look seam" then return say("The first seal was never a lock. It was a promise.") end
+  if c == "say brand" then
+    say("The archivist lowers his voice. 'Four parts. The cold trace lies on Vegeta. The old stone lies on Namek.'")
+    return
+  end
+  if c == "look tablet" then for _, t in ipairs(tablets[spot] or {}) do say(t) end; return end
+  if c:find("^inscribe ") then
+    inscribed[#inscribed + 1] = c:sub(10)
+    if #inscribed == 7 then return say("Seven threads lift from the floor and knot into ink.") end
+    return say(#inscribed .. " of seven older marks are in place.")
+  end
+  if c == "enter vortex" then spot = "surface"; return say("You step through the portal.") end
+  if c == "radar" then
+    if stone == 0 then return say("You lift a splinter of old stone from the dust.") end
+    say("Old stone: " .. stone .. " squares, north east."); return
+  end
+  if (c == "n" or c == "e") and spot == "surface" then stone = math.max(0, stone - 1); return end
+  if c == "survey 5 fly" then spot = "village"; return say("You land on the ground in front of Moori's Village.") end
+  if c == "e" and spot == "village" then spot = "door"; return end
+  if c == "enter" and spot == "door" then spot = "shrine"; return say("Dragon Clan Shrine Door") end
+  if c == "n" and spot == "shrine" then spot = "basin"; return say("Dragon Clan Basin Hall") end
+  if c == "s" and spot == "basin" then spot = "surface"; return end
+  if c == "survey 6 fly" then spot = "konaria"; return say("You land on the ground in front of Konaria Prime.") end
+  if c == "n" and spot == "konaria" then spot = "gate"; return say("A Konatsu pagoda gate stands among the trees here") end
+  if c == "enter pagoda" then spot = "pagoda"; return say("Konatsu Seal Hall Pagoda Gate") end
+  if c == "n" and spot == "pagoda" then spot = "drill"; return say("Konatsu Drill Hall") end
+  if c == "say longdrill" then return say("Hanaki calls: breath. Answer within four seconds.") end
+  if c == "sever breath" then return say("Hanaki calls: edge.") end
+  if c == "sever edge" then return say("Current call: root.") end
+  if c == "sever root" then return say("Hanaki places the severance cord in your hand.") end
+  if c == "calibrate" then
+    if not starNight then starNight = true; return say("The cold trace vanishes in the daylight.") end
+    return say("You gather the drained starlight.")
+  end
+end
+moro.stage("brand")
+run(400)
+local all = table.concat(sent, "|")
+ok(moro.brandWorld == "Vegeta", "clue: the cold trace world is read: " .. tostring(moro.brandWorld))
+ok(all:find("look seam", 1, true) and all:find("say brand", 1, true), "clue: look seam on the Seal Floor, say brand to the archivist")
+ok(table.concat(inscribed, ",") == "moon,hand,key,flame,sun,root,wave", "ink: the seven older marks in order: " .. table.concat(inscribed, ","))
+ok(all:find("radar", 1, true) and stone == 0, "stone: follows the radar to the splinter")
+ok(all:find("say longdrill|sever breath|sever edge|sever root", 1, true), "cord: Hanaki's longdrill answered")
+ok(all:find("calibrate", 1, true) and LOG:find("waiting for night", 1, true), "starlight: waits out the daylight, then calibrates")
+ok(LOG:find("the archivist, to set the Kai Brand", 1, true), "craft: back to the archivist")
+respond = nil
+say("The archivist takes the four parts and begins setting the mark."); run(1)
+ok(LOG:find("ready in twenty minutes", 1, true), "craft: twenty minutes")
+say("The archivist folds the finished Kai brand into your hand."); run(1)
+ok(moro.brandHeld, "the brand is in hand")
+sent = {}
+say("Moro, the World Devourer roars and the sky goes dark."); run(1)
+ok(sent[1] == "brand moro", "in the raid: brand moro")
+say("Moro, the World Devourer swings at you."); run(1)
+ok(#sent == 1, "not again within five seconds")
+say("The Kai brand sears into Moro's chest. Whatever he stole will fall from him whole."); run(6)
+say("Moro, the World Devourer swings at you."); run(1)
+ok(#sent == 1 and moro.branded, "branded: no more brand moro")
+moro.branded = nil
+
 -- gum repeat mid-stage: the case is held until moro has been idle a few seconds
 fresh()
 local held, released = {}, {}
