@@ -2,7 +2,16 @@
 
 Command: `cryon`
 
-Farms the **Confession of Cryon Frigidus** from the hidden lab under the Zero Nexus Research Facility on Iceria. You need the **Hidden Laboratory Access Card** (it opens the Hidden Hallway) and the **Needleless Syringe** (for `extract`). Type `cryon start` from anywhere.
+Farms the **Confession of Cryon Frigidus** from the hidden lab under the Zero Nexus Research Facility on Iceria. You need the **Hidden Laboratory Access Card** (it opens the Hidden Hallway). Type `cryon start` from anywhere.
+
+## Before the run
+
+It first reads `inventory`, `materials`, `weapons` and `equipment`:
+
+- **Justice weapon**: one of General Celcius's Frostbane ... of Justice weapons (carried or wielded) skips the samples. It goes straight to the Genetic chamber.
+- **Glacier glass**: the frozen citizen needs a piece. With none, it buys one at SubZero Supplies (`e n e` from the Inn, 36,000 zenni in our log). If you can't afford it, it stops.
+- **Needleless Syringe**: needed for `extract`. With none, it says `trust` to the Mad Scientist in the Control Room for a new one.
+- **FrostBite Gang Emblem**: if it isn't in your inventory, it warns you. Carry it loose (not in a bag) in case the way in needs it.
 
 ## Commands
 
@@ -22,8 +31,10 @@ Farms the **Confession of Cryon Frigidus** from the hidden lab under the Zero Ne
 4. **Pyrokinetic chamber** (north-east): `extract` from the citizen in the centre, then leave south straight away (the Fire Fields burn).
 5. **Electromagnetic chamber** (south-east): kill the **Electromagnetic Field** in each of the four rooms around the centre. An Elite Icerian Mercenary charges in each time, and auto-combat kills it. The fourth field shatters the barrier; then `extract` in the centre.
 6. **Cryogenic chamber** (south-west): `extract` frees the citizen from stasis, then takes the sample.
-7. **Genetic Amplification chamber** (north-west): wait for *How..did...I..get here?*, `say kidnapped`, wait for *"SMACK" him awake*, `smack citizen`. Cryon Frigidus hands over the confession.
+7. **Genetic Amplification chamber** (north-west): wait for *How..did...I..get here?*, `say kidnapped`, wait for *"SMACK" him awake*, `smack citizen`. Cryon Frigidus hands over the confession. If he says *here it is again*, that counts too.
 
-The citizens only come back with the respawn (the one `uptime` counts down to), so it's one confession per respawn. With the [BossHelpers](../BossHelpers) package installed it tells you after each confession how long until the next one. The Mad Scientist in the Control Room is a different quest (it uses the samples) and is ignored.
+If the burning citizen *combusts* or the frozen one *shatters to dust*, it stops at once: no sample until the respawn.
+
+The citizens only come back with the respawn (the one `uptime` counts down to), so it's one confession per respawn. With the [BossHelpers](../BossHelpers) package installed it tells you after each confession how long until the next one. The Mad Scientist in the Control Room is only used for a new syringe.
 
 Moves between stops go out together (the same as typing `n;;n;;e`), and every room that comes back is checked against the route. Each step waits for the room it expects (or the game's answer) and stops with a message if it doesn't come. The route is fixed, from one run in the log. If a move ends up somewhere unexpected, the room list in `C.ROUTE` needs updating.

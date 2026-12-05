@@ -82,7 +82,10 @@ ok(dirs(-3, 0) == "ens", "west Hallway Intersection: N E S, as in the log")
 ok(dirs(4, -2) == "sw" and dirs(2, -3) == "ensw" and dirs(3, -2) == "ensw", "Electromagnetic chamber rooms, as in the log")
 
 local W = { up = 0, x = nil, y = nil, fields = { ["3,-2"] = true, ["4,-3"] = true, ["3,-4"] = true, ["2,-3"] = true },
-            walls = 0, samples = 0, confessions = 0 }
+            walls = 0, samples = 0, confessions = 0, sp = 6, glass = true, syringe = true, emblem = true, zenni = true }
+-- SubZero Supplies, off the Inn: e, n, e there and w, s, w back
+local SHOP = { { "e", "Commerce Way" }, { "n", "Commerce Way" }, { "e", "SubZero Supplies" },
+               { "w", "Commerce Way" }, { "s", "Commerce Way" }, { "w", "Blizzards Edge Inn" } }
 local CENTRE = { ["3,3"] = "pyro", ["3,-3"] = "electro", ["-3,-3"] = "cryo", ["-3,3"] = "genetic" }
 local function show(title, extra)
   local lines = { title, "Status:  Normal", "Gravity: Normal    Regen: Normal", "Obvious exits:" }
@@ -102,8 +105,43 @@ local function showCell()
   end
 end
 
+-- What you carry, as the four lists show it
+local function lists(c)
+  if c == "inventory" then
+    local l = { "You are carrying:", "(12) a senzu bean" }
+    if W.syringe then l[#l + 1] = "A Needleless Syringe" end
+    if W.emblem then l[#l + 1] = "FrostBite Gang Emblem" end
+    l[#l + 1] = "To see additional inventory use:"
+    return out(l)
+  elseif c == "materials" then
+    local l = { "Materials you are carrying:", "( 2) perfect glass [13759]" }
+    if W.glass then l[#l + 1] = "a piece of glacier glass [300]" end
+    l[#l + 1] = "To see additional inventory use:"
+    return out(l)
+  elseif c == "weapons" then
+    local l = { "Weapons you are carrying:", "( 9) Battle Hardened Cestus (Tier 7)" }
+    if W.justice then l[#l + 1] = W.justice end
+    return out(l)
+  elseif c == "equipment" then
+    return out({ "You are using:", "[Wielded  Mainhand  ]     a Carving Knife of Plenty (Tier 10) (Celestial) [Keep]" })
+  end
+end
+
 respond = function(c)
-  if c == "it innkeeper" then W.up, W.x = 0, nil; return show("Blizzards Edge Inn") end
+  if c == "inventory" or c == "materials" or c == "weapons" or c == "equipment" then return lists(c) end
+  if c == "it innkeeper" then W.up, W.x, W.sp = 0, nil, 0; return show("Blizzards Edge Inn") end
+  -- the shop detour, from the Inn before the walk
+  if W.x == nil and W.up == 0 and W.sp < 6 and SHOP[W.sp + 1][1] == c and (W.sp > 0 or c == "e") then
+    W.sp = W.sp + 1
+    W.shopVisits = (W.shopVisits or 0) + (W.sp == 3 and 1 or 0)
+    return show(SHOP[W.sp][2])
+  end
+  if c == "buy glacier" and W.x == nil and W.sp == 3 then
+    if not W.zenni then return out({ "An Icerian Clerk tells you, 'You are too poor!'" }) end
+    W.glass = true
+    return out({ "You now have a piece of glacier glass." })
+  end
+  if W.x == nil and W.up == 0 and W.sp > 0 and W.sp < 6 then W.walls = W.walls + 1; return out({ "Alas, you cannot go that way..." }) end
   if W.x == nil then
     local nxt = UP[W.up + 1]
     if not nxt or nxt[1] ~= c then W.walls = W.walls + 1; return out({ "Alas, you cannot go that way..." }) end
@@ -136,7 +174,17 @@ respond = function(c)
           "Elite Icerian Mercenary is dead!  R.I.P." }, 3)
     return
   end
+  if c == "say trust" and key == "0,0" then
+    W.syringe = true
+    return out({ "You say, 'trust'", "A Mad Scientist hands you A Needleless Syringe." })
+  end
   if c == "extract" and CENTRE[key] and CENTRE[key] ~= "genetic" then
+    if not W.syringe then return out({ "You need a syringe to do that." }) end
+    if CENTRE[key] == "pyro" and W.pyroBurns then return out({ "The Kidnapped Icerian Citizen combusts in a burst of flame!" }) end
+    if CENTRE[key] == "cryo" and not W.glass then
+      return out({ "Vorrac reaches out and carefully releases the Kidnapped Icerian Citizen from its stasis.",
+                   "The Kidnapped Icerian Citizen shatters to dust." })
+    end
     W.samples = W.samples + 1
     if CENTRE[key] == "cryo" then
       out({ "Vorrac reaches out and carefully releases the Kidnapped Icerian Citizen from its stasis." })
@@ -154,6 +202,9 @@ respond = function(c)
   if c == "smack citizen" and CENTRE[key] == "genetic" then
     W.confessions = W.confessions + 1
     W.samples = W.samples + 1
+    if W.againOnly then
+      return out({ "Cryon Frigidus says, 'I have already given you my confession. But here it is again.'" })
+    end
     out({ "Cryon Frigidus says, 'I have already given you my confession. But here it is again.'",
           "Cryon Frigidus gives you Confession of Cryon Frigidus.",
           "Vorrac points the Needleless Syringe at the Kidnapped Icerian Citizen and collects a sample." })
@@ -201,5 +252,67 @@ C.command("attack", "fg f")
 C.command("resume")
 for _ = 1, 200 do if not C.active then break end wait(5) end
 ok(W.confessions == 1 and W.walls == 0, "cryon resume picks up from there and finishes")
+
+local function run() for _ = 1, 200 do if not C.active then break end wait(5) end end
+local function count(cmd) local n = 0 for _, c in ipairs(sent) do if c == cmd then n = n + 1 end end return n end
+
+-- "here it is again" on its own still means the confession is yours
+reset(); LOG = ""; W.againOnly = true
+local before = C.runs
+C.start(true); run()
+ok(C.runs == before + 1 and LOG:find("Done", 1, true) and not LOG:find("No confession", 1, true),
+  "\"here it is again\" alone counts as the confession")
+W.againOnly = nil
+
+-- The burning citizen combusts: stop there, don't wait out the timeout
+reset(); LOG = ""; W.pyroBurns = true
+C.start(true); local t0 = now; run()
+ok(not C.active and LOG:find("combusted", 1, true) and W.x == 3 and W.y == 3 and now - t0 < 120,
+  "\"combusts\": stops in the Pyrokinetic chamber with a message")
+W.pyroBurns = nil
+
+-- The frozen citizen shatters to dust (no glacier glass, and the shop won't sell): stop there
+reset(); LOG = ""; W.glass, W.zenni = false, false
+C.start(true); run()
+ok(not C.active and LOG:find("Not enough zenni for a piece of glacier glass", 1, true) and count("buy glacier") == 1,
+  "no glacier glass and too poor: stops in the shop")
+W.zenni = true
+C.buildRoute({})               -- as if the glass were carried, so it walks on to the frozen citizen
+reset(); LOG = ""; W.glass = false
+C.start(true, 2); run()
+ok(not C.active and LOG:find("shattered to dust", 1, true) and W.x == -3 and W.y == -3,
+  "\"shatters to dust\": stops in the Cryogenic chamber with a message")
+
+-- No glacier glass: buys one at SubZero Supplies on the way
+reset(); LOG = ""; W.glass = false
+C.start(true); run()
+ok(W.confessions == 1 and W.glass and W.shopVisits and count("buy glacier") == 1 and W.walls == 0,
+  "no glacier glass: buys one at SubZero Supplies, then the whole run")
+reset(); LOG = ""; W.shopVisits = nil
+C.start(true); run()
+ok(W.confessions == 1 and count("buy glacier") == 0 and not W.shopVisits, "glacier glass carried: no shopping")
+
+-- No syringe: say trust to the Mad Scientist in the Control Room
+reset(); LOG = ""; W.syringe = false
+C.start(true); run()
+ok(W.confessions == 1 and W.samples == 4 and count("say trust") == 1, "no syringe: say trust in the Control Room, then the samples")
+reset(); LOG = ""
+C.start(true); run()
+ok(count("say trust") == 0, "syringe carried: no say trust")
+
+-- A justice weapon from General Celcius skips the four samples (and the glass and the syringe)
+reset(); LOG = ""; W.justice = "Frostbane Whip of Justice (Tier 6) (Legendary)"; W.glass, W.syringe = false, false
+C.start(true); run()
+ok(W.confessions == 1 and W.walls == 0 and count("extract") == 0 and count("fg f") == 0 and count("buy glacier") == 0
+  and count("say trust") == 0 and W.fields["3,-2"], "justice weapon: straight to the Genetic chamber, no samples")
+ok(LOG:find("justice weapon", 1, true), "says the justice weapon skips the samples")
+W.justice, W.glass, W.syringe = nil, true, true
+ok(C.carrying({ "[wielded  mainhand  ]     frostbane sword of justice (tier 6)" }).justice, "a wielded justice weapon counts")
+
+-- No emblem: warns, carries on
+reset(); LOG = ""; W.emblem = false
+C.start(true); run()
+ok(W.confessions == 1 and LOG:find("No FrostBite Gang Emblem", 1, true), "no emblem in the inventory: warns and carries on")
+W.emblem = true
 
 print("cryon: ALL PASSED")

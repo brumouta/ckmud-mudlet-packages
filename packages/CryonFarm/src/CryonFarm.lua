@@ -9,6 +9,8 @@
 --   Genetic (NW)          wait for "How..did...I..get here?", say kidnapped, smack citizen
 -- and Cryon Frigidus hands over the confession. The citizens only come back with the respawn
 -- (`uptime`), so it's one run per respawn; with the BossHelpers package it says when the next one is.
+-- First it reads what you carry: no glacier glass, it buys one at SubZero Supplies; no syringe, it
+-- asks the Mad Scientist (`say trust`); one of General Celcius's justice weapons skips the samples.
 cryon = cryon or {}
 local C = cryon
 
@@ -16,6 +18,7 @@ local C = cryon
 C.attack = C.attack or "fg f"        -- kills an Electromagnetic Field (the Elite that charges in dies to auto-combat)
 C.stepTimeout = C.stepTimeout or 8   -- seconds to wait for each room
 C.fightTimeout = C.fightTimeout or 90
+C.checkTime = C.checkTime or 3       -- seconds to read inventory, materials, weapons and equipment
 C.runs = C.runs or 0                 -- confessions this session
 
 local function info(color, msg) cecho("\n<" .. color .. ">[cryon] " .. msg .. "\n") end
@@ -30,38 +33,61 @@ local CW, FP, RA, HH, HL = "Commerce Way", "Frost Plaza", "Research Facility Atr
 local HI, PC, EC, CC, GC = "Hallway Intersection", "Pyrokinetic Mutation Chamber", "Electromagnetic Mutation Chamber",
   "Cryogenic Mutation Chamber", "Genetic Amplification Chamber"
 
-C.ROUTE = {}
-local function add(step) C.ROUTE[#C.ROUTE + 1] = step end
-local function walk(list) for _, m in ipairs(moves(list)) do add(m) end end
+local SHOP, INN = "SubZero Supplies", "Blizzards Edge Inn"
 
-add({ send = "it innkeeper", title = "Blizzards Edge Inn", label = "the Inn" })
-walk({ { "s", CW }, { "e", CW }, { "e", CW }, { "s", CW }, { "s", CW }, { "e", CW }, { "e", CW }, { "e", FP }, { "e", FP },
-       { "n", "snow covered path" }, { "n", "Zero Nexus Research Facility" }, { "n", RA }, { "n", RA }, { "n", RA }, { "n", RA }, { "n", RA } })
-add({ title = HH, label = "the access card opens the Hidden Hallway" })        -- no command: it moves you
-walk({ { "e", HH }, { "e", HH }, { "e", HH }, { "e", HL }, { "s", HL }, { "s", HL }, { "e", HL }, { "e", HL }, { "e", HL },
-       { "n", HL }, { "n", HL }, { "e", "Incubation Chamber" } })
-add({ title = HL, label = "the trapdoor drops you into the lower lab" })       -- no command: the trapdoor
-walk({ { "e", HL }, { "e", HL }, { "e", HL }, { "e", HL }, { "d", "Control Room" } })
--- Pyrokinetic: up the north hallway, east into the chamber, the citizen is in the centre
-walk({ { "n", "Hallway" }, { "n", "Hallway" }, { "n", HI }, { "e", "Entrance to the " .. PC }, { "e", PC }, { "e", PC } })
-add({ extract = true, label = "Pyrokinetic sample" })
--- out south, down the east side into the Electromagnetic chamber
-walk({ { "s", PC }, { "s", "Entrance to the " .. PC }, { "s", HI }, { "s", "Entrance to the " .. EC }, { "s", EC } })
-add({ field = true })
-walk({ { "e", EC }, { "s", EC } })
-add({ field = true })
-walk({ { "s", EC }, { "w", EC } })
-add({ field = true })
-walk({ { "w", EC }, { "n", EC } })
-add({ field = true })
-walk({ { "e", EC } })
-add({ extract = true, label = "Electromagnetic sample" })
--- west along the south side into the Cryogenic chamber
-walk({ { "w", EC }, { "w", "Entrance to the " .. EC }, { "w", HI }, { "w", "Entrance to the " .. CC }, { "w", CC }, { "w", CC } })
-add({ extract = true, label = "Cryogenic sample" })
--- north up the west side into the Genetic Amplification chamber
-walk({ { "n", CC }, { "n", "Entrance to the " .. CC }, { "n", HI }, { "n", "Entrance to the " .. GC }, { "n", GC }, { "n", GC } })
-add({ genetic = true, label = "the last citizen and the confession" })
+-- The route for one run. o.glass: buy a piece of glacier glass first; o.trust: ask the Mad
+-- Scientist for a new syringe; o.justice: a justice weapon skips the three samples.
+function C.buildRoute(o)
+  o = o or {}
+  C.ROUTE = {}
+  local function add(step) C.ROUTE[#C.ROUTE + 1] = step end
+  local function walk(list) for _, m in ipairs(moves(list)) do add(m) end end
+
+  add({ check = true, label = "Checking what you carry" })
+  add({ send = "it innkeeper", title = INN, label = "the Inn" })
+  if o.glass then
+    -- SubZero Supplies, two rooms off the Inn (the Icerian Clerk sells glacier glass)
+    walk({ { "e", CW }, { "n", CW }, { "e", SHOP } })
+    add({ buy = true, label = "Buying a piece of glacier glass (the frozen citizen needs it)" })
+    walk({ { "w", CW }, { "s", CW }, { "w", INN } })
+  end
+  walk({ { "s", CW }, { "e", CW }, { "e", CW }, { "s", CW }, { "s", CW }, { "e", CW }, { "e", CW }, { "e", FP }, { "e", FP },
+         { "n", "snow covered path" }, { "n", "Zero Nexus Research Facility" }, { "n", RA }, { "n", RA }, { "n", RA }, { "n", RA }, { "n", RA } })
+  add({ title = HH, label = "the access card opens the Hidden Hallway" })        -- no command: it moves you
+  walk({ { "e", HH }, { "e", HH }, { "e", HH }, { "e", HL }, { "s", HL }, { "s", HL }, { "e", HL }, { "e", HL }, { "e", HL },
+         { "n", HL }, { "n", HL }, { "e", "Incubation Chamber" } })
+  add({ title = HL, label = "the trapdoor drops you into the lower lab" })       -- no command: the trapdoor
+  walk({ { "e", HL }, { "e", HL }, { "e", HL }, { "e", HL }, { "d", "Control Room" } })
+  if o.justice then
+    -- a justice weapon from General Celcius: straight to the Genetic chamber (north, then west)
+    walk({ { "n", "Hallway" }, { "n", "Hallway" }, { "n", HI }, { "w", "Entrance to the " .. GC }, { "w", GC }, { "w", GC } })
+    add({ genetic = true, label = "the justice weapon skips the samples: the last citizen and the confession" })
+    return C.ROUTE
+  end
+  if o.trust then add({ trust = true, label = "No syringe: asking the Mad Scientist for one" }) end
+  -- Pyrokinetic: up the north hallway, east into the chamber, the citizen is in the centre
+  walk({ { "n", "Hallway" }, { "n", "Hallway" }, { "n", HI }, { "e", "Entrance to the " .. PC }, { "e", PC }, { "e", PC } })
+  add({ extract = true, label = "Pyrokinetic sample" })
+  -- out south, down the east side into the Electromagnetic chamber
+  walk({ { "s", PC }, { "s", "Entrance to the " .. PC }, { "s", HI }, { "s", "Entrance to the " .. EC }, { "s", EC } })
+  add({ field = true })
+  walk({ { "e", EC }, { "s", EC } })
+  add({ field = true })
+  walk({ { "s", EC }, { "w", EC } })
+  add({ field = true })
+  walk({ { "w", EC }, { "n", EC } })
+  add({ field = true })
+  walk({ { "e", EC } })
+  add({ extract = true, label = "Electromagnetic sample" })
+  -- west along the south side into the Cryogenic chamber
+  walk({ { "w", EC }, { "w", "Entrance to the " .. EC }, { "w", HI }, { "w", "Entrance to the " .. CC }, { "w", CC }, { "w", CC } })
+  add({ extract = true, label = "Cryogenic sample" })
+  -- north up the west side into the Genetic Amplification chamber
+  walk({ { "n", CC }, { "n", "Entrance to the " .. CC }, { "n", HI }, { "n", "Entrance to the " .. GC }, { "n", GC }, { "n", GC } })
+  add({ genetic = true, label = "the last citizen and the confession" })
+  return C.ROUTE
+end
+C.buildRoute()
 
 -- ---------------------------------------------------------------- state
 C.active = false
@@ -114,6 +140,7 @@ function C.line(l)
   end
   if l:find("^An Electromagnetic Field is blocking the path") then C.fieldHere = true end
   if l:find("gives you Confession of Cryon Frigidus") then C.got = true end
+  if C.checking then C.checking[#C.checking + 1] = l:lower() end
   prev = l
   check(l)
 end
@@ -169,8 +196,63 @@ local function walkBatch()
   end)
 end
 
+-- What you carry, from `inventory`, `materials`, `weapons` and `equipment`
+C.ITEMS = {
+  justice = "frostbane %a+ of justice",   -- General Celcius's justice weapons (Sword, Mace, Blade, Fists, Whip, Staff, Cannon, Claws)
+  glass = "a piece of glacier glass",     -- the frozen citizen needs it (SubZero Supplies sells it)
+  syringe = "needleless syringe",         -- for extract; the Mad Scientist gives a new one for `say trust`
+  emblem = "frostbite gang emblem",       -- AutoQuest carries it loose before it goes in
+}
+function C.carrying(lines)
+  local have = {}
+  for _, l in ipairs(lines) do
+    for k, pat in pairs(C.ITEMS) do
+      if l:find(pat, 1, k ~= "justice") then have[k] = true end
+    end
+  end
+  return have
+end
+
 local function runStep(step)
   if step.label then info("cyan", step.label) end
+  if step.check then
+    C.checking = {}
+    for _, c in ipairs({ "inventory", "materials", "weapons", "equipment" }) do send(c, false) end
+    return later(C.checkTime, function()
+      local have = C.carrying(C.checking)
+      C.checking = nil
+      C.have = have
+      if not have.emblem then
+        info("yellow", "No FrostBite Gang Emblem in your inventory. AutoQuest carries it loose to get in: " ..
+          "if the Hidden Hallway doesn't open, take it out of your bag")
+      end
+      if have.justice then info("cyan", "You carry a justice weapon: no samples needed, straight to the Genetic chamber") end
+      C.buildRoute({ justice = have.justice, glass = not have.justice and not have.glass,
+                     trust = not have.justice and not have.syringe })
+      nextStep()
+    end)
+  end
+  if step.buy then
+    -- unconfirmed: the purchase lines are AutoQuest's (the shop list itself is from our log)
+    send("buy glacier", false)
+    return expect({ { "You now have a piece of glacier glass", "ok", plain = true },
+                    { "afford that", "poor", plain = true }, { "You are too poor", "poor", plain = true },
+                    { "I don't stock that item", "none", plain = true } }, 15, function(k)
+      if k == "poor" then return stop("Not enough zenni for a piece of glacier glass") end
+      if k == "none" then return stop("SubZero Supplies has no glacier glass") end
+      if k ~= "ok" then return stop("Couldn't buy a piece of glacier glass") end
+      later(0.5, nextStep)
+    end)
+  end
+  if step.trust then
+    -- unconfirmed: AutoQuest waits for the Mad Scientist's answer to mention the syringe
+    send("say trust", false)
+    return expect({ { "[Ss]yringe", "ok" } }, 20, function(k)
+      if k ~= "ok" then return stop("The Mad Scientist didn't give you a syringe (say trust)") end
+      send("get syringe", false)    -- in case he drops it
+      later(1, nextStep)
+    end)
+  end
   if step.send then send(step.send, false); return arrive(step) end
   if step.dir then return walkBatch() end
   if step.title then return arrive(step) end
@@ -188,7 +270,10 @@ local function runStep(step)
 
   if step.extract then
     send("extract", false)
-    return expect({ { "collects a sample", "ok" } }, 30, function(k)
+    -- unconfirmed: "shatters to dust" (frozen citizen) and "combusts" (burning citizen) are AutoQuest's
+    return expect({ { "collects a sample", "ok" }, { "shatters to dust", "dust" }, { "combusts", "burnt" } }, 30, function(k)
+      if k == "dust" then return stop("The frozen citizen shattered to dust: no sample (carry a piece of glacier glass). It comes back with the respawn") end
+      if k == "burnt" then return stop("The burning citizen combusted: no sample. It comes back with the respawn") end
       if k ~= "ok" then return stop("No sample collected - the citizens come back with the respawn") end
       later(0.5, nextStep)
     end)
@@ -202,7 +287,8 @@ local function runStep(step)
       expect({ { "begins to pass out", "smack" } }, 60, function(k2)
         if k2 ~= "smack" then return stop("The citizen never passed out") end
         send("smack citizen", false)
-        expect({ { "gives you Confession of Cryon Frigidus", "ok" } }, 15, function(k3)
+        -- "here it is again" also means you have the confession (unconfirmed alone: AutoQuest accepts it)
+        expect({ { "gives you Confession of Cryon Frigidus", "ok" }, { "here it is again", "ok", plain = true } }, 15, function(k3)
           if k3 ~= "ok" then return stop("No confession after the smack") end
           later(1, nextStep)
         end)
