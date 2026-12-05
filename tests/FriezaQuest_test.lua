@@ -44,7 +44,7 @@ local function locateCards()
   feed("Your scouter scans your inventory for 'card'...\n" .. SEP .. "\n#1. the Lucky Monkey Card Gloves (Tier 10) [Set] [Gear 5]\n" ..
        "#2. a Lucky M(*)nkey Casino VIP Card (Tier 6) [Gear 5]\n#3. Engine Module Access Card\n" .. SEP .. "\nTotal items displayed: 3")
 end
-local PW = "say dief | say epikoin | say kinitiras | say exousia"
+local ENGINE, STEER, COMMS, POWER = "say kinitiras", "say dief", "say epikoin", "say exousia"   -- one password per hatch
 local OPEN = "With the voice pattern confirmed, the hatch swings open."
 
 dofile("packages/FriezaQuest/src/FriezaQuest.lua")
@@ -105,11 +105,11 @@ fq.room("Gangway"); fq.exit("West", "Frieza's Spaceship: Elite Quarters"); fq.co
 fq.room("Engine Module"); fq.exit("West", "Frieza's Spaceship: Engine Hatch"); fq.command("go"); expect("w")
 fq.leg = nil
 -- Engine search
-fq.engineHatch(); expect(PW)
+fq.engineHatch(); expect(ENGINE)
 feed(OPEN); expect("d | search")
 feed("You search around the area, but fail to find anything."); expect("s | search")
 feed("After searching around you managed to uncover Engine Module Access Card!")
-expect("get card | n | " .. PW)
+expect("get card | n | " .. ENGINE)
 feed(OPEN); expect("u")
 fq.engineHatch(); expect("")       -- repeated room line ignored
 fq.engineerWantsCard(); locateCards(); expect("locate card | give 3.card engineer")
@@ -118,9 +118,9 @@ feed("Your scouter scans your inventory for 'uniform'...\n" .. SEP .. "\n#1. An 
 expect("wear 1.uniform | pursue steering")
 -- Steering: no clan, straight down
 fq.arrived("Steering Specialist"); expect("s | e")
-fq.technicianAsks(); expect(PW)
+fq.technicianAsks(); expect(STEER)
 feed(OPEN); expect("d | s | e | repair")
-fq.steeringOnline(); expect("w | n | " .. PW); feed(OPEN); expect("u")
+fq.steeringOnline(); expect("w | n | " .. STEER); feed(OPEN); expect("u")
 fq.steeringDone(); expect("w")
 for _ = 1, 30 do feed("Obvious exits:"); wait(0.5) end
 expect(table.concat(fq.TO_REJUV, " | ", 2))
@@ -133,13 +133,13 @@ fq.room("Dodoria's Personal Room"); fq.dodoriaDead(); wait(1); expect("s")
 for _ = 1, 30 do feed("Obvious exits:"); wait(0.5) end
 expect(table.concat(fq.DODORIA_TO_REJUV, " | ", 2))
 fq.avenged(); expect("pursue communications")
-fq.arrived("Communications Specialist"); expect("n | e | " .. PW); feed(OPEN); expect("d | s | e")
+fq.arrived("Communications Specialist"); expect("n | e | " .. COMMS); feed(OPEN); expect("d | s | e")
 fq.officerAsks(); expect("give dying comm")
-fq.needPower(); expect("w | n | " .. PW); feed(OPEN); expect("u | pursue power")
+fq.needPower(); expect("w | n | " .. COMMS); feed(OPEN); expect("u | pursue power")
 fq.room("Power Module"); fq.exit("North", "Frieza's Spaceship: Power Module")
-fq.arrived("Power Specialist"); expect("s | w | " .. PW); feed(OPEN); expect("d | n | e")
-fq.powerDone(); expect("w | s | " .. PW); feed(OPEN); expect("u | pursue communications")
-fq.arrived("Communications Specialist"); expect("n | e | " .. PW); feed(OPEN); expect("d | s | e")
+fq.arrived("Power Specialist"); expect("s | w | " .. POWER); feed(OPEN); expect("d | n | e")
+fq.powerDone(); expect("w | s | " .. POWER); feed(OPEN); expect("u | pursue communications")
+fq.arrived("Communications Specialist"); expect("n | e | " .. COMMS); feed(OPEN); expect("d | s | e")
 fq.officerAsks(); expect("give crum comm")
 fq.zarbonAlerted(); expect(""); assert(fq.stage == "zarbon"); wait(1); expect("w")
 for _ = 1, 4 do fq.zarbonAsks() end; expect("say surrender | say surrender | say surrender | say surrender")
@@ -150,8 +150,98 @@ fq.room("Communications Module"); fq.exit("West", "Frieza's Spaceship: Communica
 fq.bridgeCard(); assert(fq.stage == "bridge"); expect(""); wait(1)
 expect(table.concat(fq.TAIKO_TO_HATCH, " | ") .. " | " .. table.concat(fq.TO_BRIDGE, " | ") .. " | swipe")  -- all at once
 feed("Biometrics required."); expect("biometrics")
+fq.bridgeOpen(); assert(fq.stage == "guldo" and fq.active); expect("")
+-- Guldo's Chamber: say rock until moved to the Bridge (lines from AutoQuest, unconfirmed)
+fq.room("Guldo's Chamber"); expect(""); wait(1); expect("say rock")
+fq.room("Guldo's Chamber"); wait(1); expect("")          -- the room shown again: no second round
+fq.guldoAgain(false); wait(1); expect("say rock")        -- "we tied!"
+fq.guldoAgain(true); wait(1); expect(""); wait(2); expect("say rock")   -- "You lose!": waits 3s
+-- won: the Bridge, with Captain Ginyu absent: Burter, Recoome, Jeice in that order
+fq.room("Bridge"); assert(fq.stage == "ginyu")
+fq.ginyuSeen("jeice"); fq.ginyuSeen("burter"); fq.ginyuSeen("recoome"); wait(1); expect("ss burter")
+fq.ginyuDead("burter"); wait(2); expect("look")
+fq.room("Bridge"); fq.ginyuSeen("jeice"); fq.ginyuSeen("recoome"); wait(1); expect("ss recoome")
+fq.ginyuDead("recoome"); wait(2); expect("look")
+fq.room("Bridge"); fq.ginyuSeen("jeice"); wait(1); expect("ss jeice")
+fq.ginyuDead("jeice"); wait(2); expect("look")
+fq.room("Bridge"); fq.ginyuSeen("ginyu"); wait(1); expect("ss ginyu")
+fq.ginyuDead("ginyu"); wait(2); expect("look")
+fq.room("Bridge"); wait(1); expect("enter bridgedeck"); assert(fq.stage == "frieza")
+-- Bridge Deck: pursue Frieza, kill all three forms
+fq.room("Bridge Deck"); wait(1.5); expect("pursue frieza")
+fq.friezaHere(1); expect("ss frieza"); fq.arrived("Frieza"); expect("")   -- already attacking
+fq.friezaDead(); wait(2); expect("look")
+fq.friezaHere(2); expect("ss frieza"); wait(4); assert(fq.stage == "frieza")   -- the next form showed up
+fq.friezaHere(3); expect("")                    -- transformed mid-fight: still the same fight
+fq.friezaDead(); expect(""); assert(fq.stage == "cooler")   -- the final form: done at once
+-- Cooler: pursue, retry while he isn't on Namek yet, fight him and his adds
+wait(3); expect("pursue cooler")
+fq.noKi(); expect(""); wait(20); expect("pursue cooler")
+fq.arrived("Cooler"); fq.coolerHere(); expect("ss cooler"); fq.coolerHere(); expect("")
+fq.coolerAdd("neiz"); expect("target neiz"); fq.coolerAdd("bigete"); expect("ss bigete")
+fq.coolerDead(); assert(fq.stage == "done" and not fq.active)
+-- Frieza with no third form seen: dies, nothing shows on the look -> done
+fq.active = true; fq.setStage("frieza")
+fq.friezaHere(1); expect("ss frieza"); fq.friezaDead(); wait(2); expect("look"); wait(4)
+assert(fq.stage == "cooler"); fq.command("stop"); wait(5); expect("")      -- stop cancels the Cooler pursue
+-- Captain Ginyu already there: him first; the others only if they're still around
+fq.active = true; fq.setStage("ginyu")
+fq.room("Bridge"); fq.ginyuSeen("burter"); fq.ginyuSeen("ginyu"); wait(1); expect("ss ginyu")
+fq.command("stop")
+-- `fq continue off`: the Bridge is the end, as before
+fq.command("continue", "off"); fq.active = true; fq.setStage("bridge")
 fq.bridgeOpen(); assert(fq.stage == "done" and not fq.active)
+fq.command("continue", "on"); assert(fq.continueAfterBridge)
+-- fq go in the new stages
+fq.active = true; fq.setStage("guldo"); fq.command("go"); expect("say rock")
+fq.setStage("frieza"); fq.room("Bridge"); fq.command("go"); expect("enter bridgedeck")
+fq.setStage("cooler"); fq.room("Port"); fq.command("go"); expect("pursue cooler"); fq.pursuing = nil
 fq.active = true; fq.stage = "bridge"
 fq.room("Hatch"); fq.command("go"); expect(table.concat(fq.TO_BRIDGE, " | ") .. " | swipe"); fq.cancel()
 fq.room("Gangway"); fq.exit("North", "Frieza's Spaceship: Gangway"); fq.command("go"); expect("swipe"); fq.cancel()
+-- Bridge busy: wait and swipe again; purging waits twice as long; not a match stops
+fq.bridgeBusy("occupied"); wait(29); expect(""); wait(1); expect("swipe")
+feed("Biometrics required."); expect("biometrics")
+fq.bridgeBusy("purging"); wait(30); expect(""); wait(30); expect("swipe"); fq.cancel()
+fq.bridgeNoMatch(); assert(not fq.active)
+
+-- ---------------------------------------------------------------- branches
+-- Engine search: something else uncovered is not the card: search the same room again
+fq.active = true; fq.setStage("engine"); fq.haveCard = false
+fq.searchForCard(function(back) send("found:" .. table.concat(back, ",")) end); expect("search")
+feed("After searching around you managed to uncover a rusty bolt!"); expect("search")
+feed("After searching around you managed to uncover Engine Module Access Card!"); expect("found:")
+feed("After searching around you managed to uncover Engine Module Access Card!"); expect("")   -- triggers gone
+-- ...and on the walk: a non-card find searches again instead of moving on
+fq.cancel(); fq.run(fq.walkSteps({ "n", "w" })); expect("n")
+fq.room("Engine Module"); feed("Obvious exits:"); wait(0.5); expect("search")
+feed("After searching around you managed to uncover a rusty bolt!"); expect("search")
+feed("After searching around you managed to uncover Engine Module Access Card!"); expect("get card | w")
+fq.cancel()
+-- Hatch: wrong password -> the other three, then through
+fq.run(fq.hatch("d", "power")); expect(POWER)
+feed("Incorrect password."); expect("say dief | say epikoin | say kinitiras")
+feed("Incorrect password."); expect("")       -- only once
+feed(OPEN); expect("d")
+-- Hatch: no answer for 20s -> the others too
+fq.run(fq.hatch("u", "comms")); expect(COMMS); wait(20); expect("say dief | say kinitiras | say exousia")
+feed(OPEN); expect("u")
+-- Wrong door code after Cui Cui
+fq.setStage("cuicui"); fq.gotPassword("1111"); fq.cuiDead(); wait(1); expect("n | e | e | enter 1111")
+fq.incorrectPassword(); assert(fq.stage == "cuicui" and fq.password == nil); wait(5); expect("")
+fq.incorrectPassword(); expect("")
+-- Steering: no fusion cell stops; no repairs needed retries `repair` after 30s
+fq.setStage("steering"); fq.noCell(); assert(LOG:find("Evermore Fusion Cell %- get one"))
+fq.noRepairs(); wait(29); expect(""); wait(1); expect("repair")
+-- Dying man: "You must avenge me!" goes after Dodoria; "Go! Do this last thing" moves on
+fq.setStage("revenge"); fq.avengeMe(); wait(5); expect("pursue dodoria")
+fq.avengeMe(); wait(5); expect("")             -- already pursuing him
+fq.pursuing = nil; fq.lastThing(); assert(fq.stage == "comms"); expect("pursue communications")
+fq.lastThing(); expect("")
+-- Zarbon busy: wait 30s, step west again (or surrender again in the Holding Room)
+fq.setStage("zarbon"); fq.room("Communications Module")
+fq.zarbonBusy(); wait(30); expect("w")
+fq.room("Holding Room"); fq.zarbonBusy(); wait(30); expect("say surrender")
+-- Zarbon "innocent": a card is missing, plead innocent, helper off
+fq.zarbonInnocent(); expect("say innocent"); assert(not fq.active)
 print("\nSMOKE TEST PASSED")

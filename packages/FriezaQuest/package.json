@@ -1,8 +1,8 @@
 {
   "name": "FriezaQuest",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "title": "Frieza's Spaceship quest helper",
-  "description": "Automates the Frieza's Spaceship quest from Appule to the Bridge Access Card. Type `fq help` for commands.",
+  "description": "Automates the Frieza's Spaceship quest from Appule to the Bridge, then Guldo, the Ginyu Force, Frieza and Cooler. Type `fq help` for commands.",
   "author": "Vorrac",
   "scripts": [
     {
@@ -143,6 +143,16 @@
           "script": "fq.gotPassword(matches[2])"
         },
         {
+          "name": "fq Incorrect password",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Incorrect password"
+            }
+          ],
+          "script": "fq.incorrectPassword()"
+        },
+        {
           "name": "fq Cui Cui dead",
           "patterns": [
             {
@@ -223,6 +233,26 @@
           "script": "fq.steeringOnline()"
         },
         {
+          "name": "fq No cell",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Replacement cell not detected"
+            }
+          ],
+          "script": "fq.noCell()"
+        },
+        {
+          "name": "fq No repairs",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "No repairs needed"
+            }
+          ],
+          "script": "fq.noRepairs()"
+        },
+        {
           "name": "fq Steering card",
           "patterns": [
             {
@@ -251,6 +281,26 @@
             }
           ],
           "script": "fq.dodoriaNamed()"
+        },
+        {
+          "name": "fq Avenge me",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "You must avenge me!"
+            }
+          ],
+          "script": "fq.avengeMe()"
+        },
+        {
+          "name": "fq Last thing",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Go! Do this last thing for me"
+            }
+          ],
+          "script": "fq.lastThing()"
         },
         {
           "name": "fq Dodoria here",
@@ -373,6 +423,26 @@
           "script": "fq.zarbonHere()"
         },
         {
+          "name": "fq Zarbon busy",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "busy with someone else"
+            }
+          ],
+          "script": "fq.zarbonBusy()"
+        },
+        {
+          "name": "fq Zarbon innocent",
+          "patterns": [
+            {
+              "type": "regex",
+              "pattern": "^Zarbon .*innocent"
+            }
+          ],
+          "script": "fq.zarbonInnocent()"
+        },
+        {
           "name": "fq Bridge open",
           "patterns": [
             {
@@ -391,6 +461,176 @@
             }
           ],
           "script": "fq.bridgeCard()"
+        },
+        {
+          "name": "fq Bridge occupied",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "bridge is occupied"
+            }
+          ],
+          "script": "fq.bridgeBusy(\"occupied\")"
+        },
+        {
+          "name": "fq Bridge purging",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Security is purging it"
+            }
+          ],
+          "script": "fq.bridgeBusy(\"purging\")"
+        },
+        {
+          "name": "fq Biometrics no match",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Biometrics not a match"
+            }
+          ],
+          "script": "fq.bridgeNoMatch()"
+        },
+        {
+          "name": "fq Guldo tie",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "we tied!"
+            }
+          ],
+          "script": "fq.guldoAgain(false)"
+        },
+        {
+          "name": "fq Guldo lose",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "You lose!"
+            }
+          ],
+          "script": "fq.guldoAgain(true)"
+        },
+        {
+          "name": "fq Ginyu Force here",
+          "patterns": [
+            {
+              "type": "regex",
+              "pattern": "(Burter|Recoome|Jeice|Captain Ginyu) is standing here\\."
+            }
+          ],
+          "script": "fq.ginyuSeen(matches[2] == \"Captain Ginyu\" and \"ginyu\" or matches[2]:lower())"
+        },
+        {
+          "name": "fq Ginyu Force dead",
+          "patterns": [
+            {
+              "type": "regex",
+              "pattern": "(Burter|Recoome|Jeice|Captain Ginyu) is dead!  R\\.I\\.P\\."
+            }
+          ],
+          "script": "fq.ginyuDead(matches[2] == \"Captain Ginyu\" and \"ginyu\" or matches[2]:lower())"
+        },
+        {
+          "name": "fq Frieza here",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Frieza is here contemplating the eradication of the next planet."
+            }
+          ],
+          "script": "fq.friezaHere(1)"
+        },
+        {
+          "name": "fq Frieza golden",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Frieza screams as he powers up into his Golden Form."
+            }
+          ],
+          "script": "fq.friezaHere(2)"
+        },
+        {
+          "name": "fq Frieza black",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "A true Black Icer God stands here in all his glory."
+            }
+          ],
+          "script": "fq.friezaHere(3)"
+        },
+        {
+          "name": "fq Frieza dead",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Frieza is dead!  R.I.P."
+            }
+          ],
+          "script": "fq.friezaDead()"
+        },
+        {
+          "name": "fq Cooler here",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Cooler stands with his arms folded"
+            }
+          ],
+          "script": "fq.coolerHere()"
+        },
+        {
+          "name": "fq Cooler Big Gete",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "The Big Gete Star is feeding him."
+            }
+          ],
+          "script": "fq.coolerAdd(\"bigete\")"
+        },
+        {
+          "name": "fq Cooler Neiz",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "and Neiz is in the room before the sound of it is."
+            }
+          ],
+          "script": "fq.coolerAdd(\"neiz\")"
+        },
+        {
+          "name": "fq Cooler Dore",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "the step is Dore, planting himself square in front of his master."
+            }
+          ],
+          "script": "fq.coolerAdd(\"dore\")"
+        },
+        {
+          "name": "fq Cooler Salza",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Salza steps through it, straightening one glove."
+            }
+          ],
+          "script": "fq.coolerAdd(\"salza\")"
+        },
+        {
+          "name": "fq Cooler dead",
+          "patterns": [
+            {
+              "type": "substring",
+              "pattern": "Cooler is dead!  R.I.P."
+            }
+          ],
+          "script": "fq.coolerDead()"
         }
       ]
     }
